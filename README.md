@@ -7,6 +7,43 @@ arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/)
 Projekt jookseb täielikult **GitHub Actions'is** – eraldi serverit, kohalikku
 seadistust ega käsitsi haldamist pole vaja.
 
+## Mis on Internet Archive?
+
+[Internet Archive](https://archive.org) on 1996. aastal asutatud mittetulunduslik
+digitaalne raamatukogu, mille eesmärk on **"universaalne juurdepääs kogu
+teadmisele"**. See säilitab digitaalset ja digiteeritud kultuuripärandit:
+raamatuid, heli, videot, tarkvara ja – ehk kõige tuntumalt – veebi.
+
+**Wayback Machine** (web.archive.org) on Internet Archive'i veebiarhiiv, mis teeb
+veebilehtedest perioodilisi **snapshote** (hetketõmmiseid). Iga snapshot saab
+muutumatu ajatempli ja on hiljem kõigile tasuta kättesaadav.
+
+Miks see on tehtud? Veeb on püsimatu – lehti muudetakse, suletakse ja
+kustutatakse pidevalt ("link rot"). Ilma arhiveerimiseta kaoks suur osa avalikust
+infost, ajaloost ja tõendusmaterjalist jäädavalt. Wayback Machine säilitab selle
+ajalooliseks, teaduslikuks, ajakirjanduslikuks ja õiguslikuks kasutuseks.
+
+## Mida see projekt arhiveerib
+
+- **Meediaväljaanded** – üleriigilised uudisteportaalid, maakonnalehed,
+  kultuuri- ja erialaväljaanded, tele- ja raadiokanalid, ajakirjad ning
+  vene- ja ingliskeelsed Eesti väljaanded.
+- **Avaliku sektori asutused** – ministeeriumid, ametid ja inspektsioonid,
+  kohtud, prokuratuur, riigi IT-majad, avalik-õiguslikud asutused ning
+  kohalikud omavalitsused (linnad ja vallad).
+- **Kogukonna lingid** – URL-id, mida kogukond `community.txt` kaudu lisab.
+
+## Eesmärk
+
+Projekti eesmärk on muuta **avaliku sektori tegevus täielikult läbipaistvaks ja
+kontrollitavaks**. Asutuste veebilehed sisaldavad olulist avalikku teavet –
+kontakte, teadaandeid, otsuseid ja dokumente – mida aja jooksul muudetakse või
+eemaldatakse. Regulaarne ja ajatembeldatud arhiveerimine loob sellest infost
+sõltumatu, muutumatu jälje, mida igaüks saab hiljem Wayback Machine'is kontrollida.
+
+See toetab kodanikukontrolli, ajakirjandust, teadustööd ja ajaloolist täpsust –
+avalikku infot ei saa enam lihtsalt "kaduma panna".
+
 ## Kuidas see töötab
 
 Töövoog käivitub automaatselt **iga 12 tunni tagant** (00:00 ja 12:00 UTC) ja
