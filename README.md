@@ -41,7 +41,7 @@ https://www.postimees.ee/
 - `#` algusega read on kommentaarid ja neid ignoreeritakse.
 - Kasuta täisaadressi koos `https://` eesliitega.
 - **Kogukonna lingid lisa faili `community.txt`** – pull requestid on teretulnud
-  ja merge'itakse hea meelega.
+  ja merge'itakse hea meelega. Täpsem juhend: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Automaatne haldus
 
@@ -78,3 +78,7 @@ Skript on ehitatud eeldusega, et see jookseb aastaid ilma käsitsi sekkumiseta:
 
 - Mõned veebilehed suunavad ümber teisele aadressile – sel juhul salvestab
   Wayback Machine lõpliku (ümbersuunatud) URL-i.
+
+## Litsents
+
+[MIT](LICENSE) © 2026 accessone67
