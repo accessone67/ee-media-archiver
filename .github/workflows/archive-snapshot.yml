@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 360   # GitHubi maksimum – 263 URL-i jooksevad ~4–5 h
     steps:
       - name: Lae repositoorium alla
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Eemalda dublikaadid
         run: bash dedupe.sh

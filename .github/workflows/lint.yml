@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Lae repositoorium alla
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Bash süntaksikontroll
         run: bash -n archive.sh dedupe.sh
