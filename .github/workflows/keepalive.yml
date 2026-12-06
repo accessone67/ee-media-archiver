@@ -1,0 +1,34 @@
+# =============================================================================
+# Keepalive töövoog.
+#
+# GitHub peatab automaatselt ajastatud (cron) töövood avalikes repositooriumides,
+# kui repol pole 60 päeva jooksul toimunud ühtegi commit'i. See töövoog teeb
+# iga kahe nädala tagant (1. ja 15. kuupäeval) tühja commit'i, et hoida ajastatud
+# arhiveerimine aktiivsena – täiesti tasuta.
+# =============================================================================
+
+name: Keepalive
+
+on:
+  schedule:
+    - cron: '0 0 1,15 * *'   # Iga kuu 1. ja 15. päeval kell 00:00 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lae repositoorium alla
+        uses: actions/checkout@v4
+
+      - name: Uuenda ajatempel ja pushi commit
+        run: |
+          date -u +"%Y-%m-%d %H:%M:%S UTC" > .keepalive
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .keepalive
+          git commit -m "chore: keepalive $(date -u +%Y-%m-%d)" || echo "Muudatusi pole"
+          git push

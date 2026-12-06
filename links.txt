@@ -1,0 +1,7 @@
+# Veebilehed, mida arhiveeritakse Wayback Machine'i (Internet Archive).
+# Iga rida = üks URL. '#' alguses olevad read ja tühjad read jäetakse vahele.
+#
+# Uue lingi lisamiseks lisa lihtsalt uus rida (soovitatavalt koos https:// eesliitega).
+
+https://uudised.err.ee
+https://postimees.ee
