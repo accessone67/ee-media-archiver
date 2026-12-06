@@ -1,4 +1,4 @@
-# Eesti meedia arhiveerija
+# Eesti veebiarhiveerija
 
 [![Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
 
