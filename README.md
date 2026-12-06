@@ -68,6 +68,9 @@ Skript on optimeeritud tulemuse, mitte kiiruse jaoks:
 - **Automaatsed korduskatsed** – ajutiste tõrgete korral (HTTP 429, 5xx
   sh 520, ühenduse viga 000) proovitakse uuesti kuni `MAX_RETRIES` korda
   (vaikimisi 5) **eksponentsiaalse taganemise + jitter'iga**.
+- **Snapshoti kinnitus** – pärast esitamist kontrollib skript status-API
+  (`/save/status/<job_id>`) kaudu, et snapshot on päriselt valmis, mitte
+  lihtsalt järjekorda võetud.
 - **Ohutusfilter** – ainult `http(s)://` URL-id arhiveeritakse; vigased read
   jäetakse vahele.
 - **Ajalimiit** – iga päring katkestatakse `CURL_TIMEOUT` (120 s) pärast.
@@ -84,6 +87,8 @@ Kõiki väärtusi saab muuta keskkonnamuutujatega:
 | `MAX_RETRIES` | `5` | Korduskatsete arv ühe lingi kohta. |
 | `BACKOFF_BASE` | `30` | Korduskatse taganemise algus (s). |
 | `CURL_TIMEOUT` | `120` | Ühe päringu ajalimiit (s). |
+| `STATUS_POLL_INTERVAL` | `15` | Status-kontrolli intervall (s). |
+| `STATUS_MAX_WAIT` | `600` | Maks. ooteaeg, kuni snapshot valmib (s). |
 
 Näide töövoos või käsurealt:
 

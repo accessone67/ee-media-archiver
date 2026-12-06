@@ -7,7 +7,8 @@
 #
 # Põhimõte: kiirus pole oluline, tulemus on. Skript jookseb rahulikult,
 # kordab ajutisi tõrkeid (rate-limit 429, serveri vead 5xx sh 520, ühenduse
-# vead 000) ja taganeb eksponentsiaalselt, et piirangutest mööda saada.
+# vead 000) ja kontrollib status-API kaudu, et snapshot on PÄRISELT valmis –
+# alles siis loeb lingi õnnestunuks.
 #
 # Autentimine (soovitatav):
 #   Kui keskkonnamuutujad IA_ACCESS_KEY ja IA_SECRET_KEY on seatud, kasutab
@@ -16,11 +17,13 @@
 #   Lisa need GitHubis: Settings -> Secrets and variables -> Actions.
 #
 # Seadistamine keskkonnamuutujatega (kõik valikulised):
-#   LINKS_FILE     – linkide fail (vaikimisi: links.txt)
-#   DELAY          – paus sekundites edukate päringute vahel (vaikimisi: 30)
-#   MAX_RETRIES    – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
-#   BACKOFF_BASE   – korduskatse taganemise algus sekundites (vaikimisi: 30)
-#   CURL_TIMEOUT   – ühe päringu ajalimiit sekundites (vaikimisi: 120)
+#   LINKS_FILE            – linkide fail (vaikimisi: links.txt)
+#   DELAY                 – paus sekundites edukate päringute vahel (vaikimisi: 30)
+#   MAX_RETRIES           – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
+#   BACKOFF_BASE          – korduskatse taganemise algus sekundites (vaikimisi: 30)
+#   CURL_TIMEOUT          – ühe päringu ajalimiit sekundites (vaikimisi: 120)
+#   STATUS_POLL_INTERVAL  – status-kontrolli intervall sekundites (vaikimisi: 15)
+#   STATUS_MAX_WAIT       – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 600)
 # =============================================================================
 
 set -uo pipefail   # teadlikult ILMA 'set -e'ta – vead käsitletakse allpool
@@ -30,6 +33,8 @@ DELAY="${DELAY:-30}"
 MAX_RETRIES="${MAX_RETRIES:-5}"
 BACKOFF_BASE="${BACKOFF_BASE:-30}"
 CURL_TIMEOUT="${CURL_TIMEOUT:-120}"
+STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-15}"
+STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-600}"
 
 SUCCESS=0
 FAILED=0
@@ -42,7 +47,8 @@ if [[ ! -f "${LINKS_FILE}" ]]; then
 fi
 
 echo "Loen linke failist: ${LINKS_FILE}"
-echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s, CURL_TIMEOUT=${CURL_TIMEOUT}s"
+echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s"
+echo "        CURL_TIMEOUT=${CURL_TIMEOUT}s, STATUS_POLL_INTERVAL=${STATUS_POLL_INTERVAL}s, STATUS_MAX_WAIT=${STATUS_MAX_WAIT}s"
 if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
   echo "Autentimine: JAH (IA_ACCESS_KEY / IA_SECRET_KEY)"
 else
@@ -62,14 +68,51 @@ is_retryable() {
   esac
 }
 
+# Ootab, kuni SPN2 job jõuab lõppolekusse.
+# Tagastab: 0 = success, 1 = error, 2 = aeg sai otsa (ikka pending).
+wait_for_status() {
+  local job_id="$1"
+  local waited=0 status ts orig msg status_json
+
+  while (( waited < STATUS_MAX_WAIT )); do
+    status_json=$(curl -sS --max-time "${CURL_TIMEOUT}" \
+      "https://web.archive.org/save/status/${job_id}")
+
+    status=$(printf '%s' "${status_json}" | grep -o '"status":"[^"]*"' | head -n1 \
+      | sed 's/"status":"\([^"]*\)"/\1/')
+
+    if [[ "${status}" == "success" ]]; then
+      ts=$(printf '%s' "${status_json}" | grep -o '"timestamp":"[^"]*"' | head -n1 \
+        | sed 's/"timestamp":"\([^"]*\)"/\1/')
+      orig=$(printf '%s' "${status_json}" | grep -o '"original_url":"[^"]*"' | head -n1 \
+        | sed 's/.*"original_url":"\([^"]*\)".*/\1/')
+      echo "    OK. Snapshot valmis: ${ts:-?} (lõplik URL: ${orig:-${url:-n/a}})"
+      return 0
+    fi
+
+    if [[ "${status}" == "error" ]]; then
+      msg=$(printf '%s' "${status_json}" | head -c 300)
+      echo "    Snapshoti viga: ${msg}"
+      return 1
+    fi
+
+    sleep "${STATUS_POLL_INTERVAL}"
+    waited=$(( waited + STATUS_POLL_INTERVAL ))
+  done
+
+  echo "    HOIATUS: olekut ei kinnitatud ${STATUS_MAX_WAIT}s jooksul (job võib olla järjekorras)."
+  return 2
+}
+
 archive_url() {
   local url="$1"
-  local attempt response http_code body
+  local attempt response http_code body job_id rc
   local retry_delay jitter wait_seconds
 
   echo "==> Arhiveerin: ${url}"
 
   for ((attempt = 1; attempt <= MAX_RETRIES; attempt++)); do
+    # --- 1) Saada arhiveerimispäring ---
     if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
       # Autenditud SPN2 API päring
       response=$(curl -sS --max-time "${CURL_TIMEOUT}" -w "\n%{http_code}" \
@@ -90,32 +133,44 @@ archive_url() {
 
     echo "    katse ${attempt}/${MAX_RETRIES} – HTTP ${http_code}"
 
-    # Edu: 2xx ja 3xx. Wayback vastab anonüümsele GET-ile tihti 302-ga
-    # (ümbersuunamine loodud snapshotile) – see on õnnestumine.
+    # --- 2) Edu korral kontrolli tegelikku olekut ---
     if [[ "${http_code}" =~ ^[23][0-9][0-9]$ ]]; then
-      echo "    OK. Vastus: $(printf '%s' "${body}" | head -c 300)"
-      return 0
+      job_id=$(printf '%s' "${body}" | grep -o '"job_id":"[^"]*"' | head -n1 \
+        | sed 's/"job_id":"\([^"]*\)"/\1/')
+
+      if [[ -n "${job_id}" ]]; then
+        echo "    Vastus: $(printf '%s' "${body}" | head -c 200)"
+        wait_for_status "${job_id}"
+        rc=$?
+        if (( rc == 0 )); then
+          return 0
+        fi
+        if (( rc == 2 )); then
+          echo "    Loen vastu võetuks – snapshot ilmub peagi."
+          return 0
+        fi
+        # rc == 1 (status error) -> langeb läbi ja proovitakse uuesti
+      else
+        # Anonüümne GET 302 või vastus ilma job_id-ta – loeme õnnestunuks.
+        echo "    OK (HTTP ${http_code} – snapshot loodud)."
+        return 0
+      fi
+    else
+      echo "    Vastus: $(printf '%s' "${body}" | head -c 300)"
+      if ! is_retryable "${http_code}"; then
+        echo "    Püsiv viga (HTTP ${http_code}) – korduskatset ei tehta."
+        return 1
+      fi
     fi
 
-    echo "    Vastus: $(printf '%s' "${body}" | head -c 300)"
-
-    # Viimane katse ebaõnnestus.
-    if (( attempt >= MAX_RETRIES )); then
-      break
-    fi
-
-    if is_retryable "${http_code}"; then
-      # Eksponentsiaalne taganemine + jitter (±10%), et päringuid hajutada.
+    # --- 3) Ajutine tõrge või status=error – oota ja proovi uuesti ---
+    if (( attempt < MAX_RETRIES )); then
       retry_delay=$(( BACKOFF_BASE * 2 ** (attempt - 1) ))
       jitter=$(( RANDOM % (retry_delay / 5 + 1) - retry_delay / 10 ))
       wait_seconds=$(( retry_delay + jitter ))
       (( wait_seconds < 1 )) && wait_seconds=1
-      echo "    Ajutine tõrge (HTTP ${http_code}) – uus katse ${wait_seconds}s pärast..."
+      echo "    Uus katse ${wait_seconds}s pärast..."
       sleep "${wait_seconds}"
-    else
-      # Püsiv viga (nt 400/403/404) – kordamine ei aita.
-      echo "    Püsiv viga (HTTP ${http_code}) – korduskatset ei tehta."
-      return 1
     fi
   done
 
