@@ -2,8 +2,8 @@ name: Wayback arhiveerimine
 
 on:
   schedule:
-    # Käivitub iga 12 tunni tagant: 00:00 ja 12:00 UTC.
-    - cron: '0 */12 * * *'
+    # Käivitub iga 12 tunni tagant: 02:00 ja 14:00 UTC.
+    - cron: '0 2,14 * * *'
   workflow_dispatch: {}   # Võimaldab käsitsi käivitada
 
 # Ohutus: kui ajastatud ja käsitsi jooks satuvad kokku, ootab uus jooks
