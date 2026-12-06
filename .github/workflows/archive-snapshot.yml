@@ -6,12 +6,19 @@ on:
     - cron: '0 3 * * *'
   workflow_dispatch: {}   # Võimaldab käsitsi käivitada (Actions -> Run workflow)
 
+# Ohutus: kui ajastatud ja käsitsi jooks satuvad kokku, ootab uus jooks
+# eelmise lõppu, selle asemel et kaks arhiveerimist korraga jooksutada.
+concurrency:
+  group: wayback-archive
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
 jobs:
   archive:
     runs-on: ubuntu-latest
+    timeout-minutes: 180   # kaitse: väldib lõputult rippuvat töövoogu
     steps:
       - name: Lae repositoorium alla
         uses: actions/checkout@v5

@@ -1,29 +1,40 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Wayback Machine'i (Internet Archive) arhiveerimisskript.
+# Wayback Machine'i (Internet Archive) arhiveerimisskript – töökindel versioon.
 #
 # Loeb failist links.txt URL-id (iga rida = üks link) ja saadab iga URL-i
 # Wayback Machine'i Save Page Now (SPN2) API-le.
 #
-# Autentimine (valikuline, kuid soovitatav):
+# Põhimõte: kiirus pole oluline, tulemus on. Skript jookseb rahulikult,
+# kordab ajutisi tõrkeid (rate-limit 429, serveri vead 5xx sh 520, ühenduse
+# vead 000) ja taganeb eksponentsiaalselt, et piirangutest mööda saada.
+#
+# Autentimine (soovitatav):
 #   Kui keskkonnamuutujad IA_ACCESS_KEY ja IA_SECRET_KEY on seatud, kasutab
 #   skript autenditud päringuid (kõrgem rate-limit, stabiilsem).
 #   Võtmed saad tasuta: https://archive.org/account/s3.php
 #   Lisa need GitHubis: Settings -> Secrets and variables -> Actions.
 #
-# Kasutamine:
-#   bash archive.sh                 # loeb vaikimisi faili links.txt
-#   LINKS_FILE=muu.txt bash archive.sh
-#   DELAY=5 bash archive.sh         # ooteaeg (s) päringute vahel
+# Seadistamine keskkonnamuutujatega (kõik valikulised):
+#   LINKS_FILE     – linkide fail (vaikimisi: links.txt)
+#   DELAY          – paus sekundites edukate päringute vahel (vaikimisi: 30)
+#   MAX_RETRIES    – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
+#   BACKOFF_BASE   – korduskatse taganemise algus sekundites (vaikimisi: 30)
+#   CURL_TIMEOUT   – ühe päringu ajalimiit sekundites (vaikimisi: 120)
 # =============================================================================
 
-set -euo pipefail
+set -uo pipefail   # teadlikult ILMA 'set -e'ta – vead käsitletakse allpool
 
 LINKS_FILE="${LINKS_FILE:-links.txt}"
-DELAY="${DELAY:-10}"
+DELAY="${DELAY:-30}"
+MAX_RETRIES="${MAX_RETRIES:-5}"
+BACKOFF_BASE="${BACKOFF_BASE:-30}"
+CURL_TIMEOUT="${CURL_TIMEOUT:-120}"
 
 SUCCESS=0
 FAILED=0
+SKIPPED=0
+declare -a FAILED_URLS=()
 
 if [[ ! -f "${LINKS_FILE}" ]]; then
   echo "Viga: faili '${LINKS_FILE}' ei leitud." >&2
@@ -31,7 +42,7 @@ if [[ ! -f "${LINKS_FILE}" ]]; then
 fi
 
 echo "Loen linke failist: ${LINKS_FILE}"
-echo "Ooteaeg päringute vahel: ${DELAY}s"
+echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s, CURL_TIMEOUT=${CURL_TIMEOUT}s"
 if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
   echo "Autentimine: JAH (IA_ACCESS_KEY / IA_SECRET_KEY)"
 else
@@ -39,59 +50,113 @@ else
 fi
 echo "-------------------------------------------"
 
+# Kas tegemist on ajutise veaga, mille korral tasub korrata?
+#   429          – Too Many Requests (rate-limit)
+#   5xx (sh 520) – serveri/vahendaja vead
+#   000          – curl ei saanud vastust (ühenduse tõrge)
+is_retryable() {
+  local code="$1"
+  case "${code}" in
+    000|429|5*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 archive_url() {
   local url="$1"
-  local response http_code body
+  local attempt response http_code body
+  local retry_delay jitter wait_seconds
 
   echo "==> Arhiveerin: ${url}"
 
-  if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
-    # Autenditud SPN2 API päring
-    response=$(curl -sS -w "\n%{http_code}" -X POST "https://web.archive.org/save" \
-      -H "Accept: application/json" \
-      -H "Authorization: LOW ${IA_ACCESS_KEY}:${IA_SECRET_KEY}" \
-      --data-urlencode "url=${url}" \
-      -d "capture_all=1" \
-      -d "skip_first_archive=1")
-  else
-    # Anonüümne päring
-    response=$(curl -sS -w "\n%{http_code}" "https://web.archive.org/save/${url}")
-  fi
+  for ((attempt = 1; attempt <= MAX_RETRIES; attempt++)); do
+    if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
+      # Autenditud SPN2 API päring
+      response=$(curl -sS --max-time "${CURL_TIMEOUT}" -w "\n%{http_code}" \
+        -X POST "https://web.archive.org/save" \
+        -H "Accept: application/json" \
+        -H "Authorization: LOW ${IA_ACCESS_KEY}:${IA_SECRET_KEY}" \
+        --data-urlencode "url=${url}" \
+        -d "capture_all=1" \
+        -d "skip_first_archive=1")
+    else
+      # Anonüümne päring
+      response=$(curl -sS --max-time "${CURL_TIMEOUT}" -w "\n%{http_code}" \
+        "https://web.archive.org/save/${url}")
+    fi
 
-  http_code=$(echo "${response}" | tail -n1)
-  body=$(echo "${response}" | sed '$d')
+    http_code=$(echo "${response}" | tail -n1)
+    body=$(echo "${response}" | sed '$d')
 
-  echo "    HTTP staatus: ${http_code}"
-  echo "    Vastus: ${body}"
+    echo "    katse ${attempt}/${MAX_RETRIES} – HTTP ${http_code}"
 
-  if [[ "${http_code}" -ge 400 ]]; then
-    echo "    HOIATUS: arhiveerimine ebaõnnestus (HTTP ${http_code})." >&2
-    return 1
-  fi
+    # Edu: 2xx ja 3xx. Wayback vastab anonüümsele GET-ile tihti 302-ga
+    # (ümbersuunamine loodud snapshotile) – see on õnnestumine.
+    if [[ "${http_code}" =~ ^[23][0-9][0-9]$ ]]; then
+      echo "    OK. Vastus: $(printf '%s' "${body}" | head -c 300)"
+      return 0
+    fi
 
-  return 0
+    echo "    Vastus: $(printf '%s' "${body}" | head -c 300)"
+
+    # Viimane katse ebaõnnestus.
+    if (( attempt >= MAX_RETRIES )); then
+      break
+    fi
+
+    if is_retryable "${http_code}"; then
+      # Eksponentsiaalne taganemine + jitter (±10%), et päringuid hajutada.
+      retry_delay=$(( BACKOFF_BASE * 2 ** (attempt - 1) ))
+      jitter=$(( RANDOM % (retry_delay / 5 + 1) - retry_delay / 10 ))
+      wait_seconds=$(( retry_delay + jitter ))
+      (( wait_seconds < 1 )) && wait_seconds=1
+      echo "    Ajutine tõrge (HTTP ${http_code}) – uus katse ${wait_seconds}s pärast..."
+      sleep "${wait_seconds}"
+    else
+      # Püsiv viga (nt 400/403/404) – kordamine ei aita.
+      echo "    Püsiv viga (HTTP ${http_code}) – korduskatset ei tehta."
+      return 1
+    fi
+  done
+
+  echo "    Ebaõnnestus pärast ${MAX_RETRIES} katset."
+  return 1
 }
 
-while IFS= read -r line || [[ -n "${line}" ]]; do
+while IFS= read -r line || [[ -n "${line:-}" ]]; do
   # Trimmi tühikud rea algusest/lõpust.
   url=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 
   # Jäta vahele tühjad read ja kommentaarid.
   [[ -z "${url}" || "${url}" == \#* ]] && continue
 
+  # Ohutusfilter: luba ainult http(s) URL-id.
+  if [[ ! "${url}" =~ ^https?:// ]]; then
+    echo "==> JÄETAKSE VAHELE (pole http/https): ${url}" >&2
+    SKIPPED=$((SKIPPED + 1))
+    continue
+  fi
+
   if archive_url "${url}"; then
     SUCCESS=$((SUCCESS + 1))
   else
     FAILED=$((FAILED + 1))
+    FAILED_URLS+=("${url}")
   fi
 
+  # Paus päringute vahel – aeglane ja kindel, väldib rate-limit'i.
   sleep "${DELAY}"
 done < "${LINKS_FILE}"
 
 echo "-------------------------------------------"
-echo "Kokkuvõte: õnnestus ${SUCCESS}, ebaõnnestus ${FAILED}."
+echo "Kokkuvõte: õnnestus ${SUCCESS}, ebaõnnestus ${FAILED}, vahele jäetud ${SKIPPED}."
 
-if [[ "${FAILED}" -gt 0 ]]; then
+if (( FAILED > 0 )); then
+  echo ""
+  echo "Arhiveerimata jäänud URL-id:" >&2
+  for u in "${FAILED_URLS[@]}"; do
+    echo "  - ${u}" >&2
+  done
   echo "Mõni link jäi arhiveerimata – kontrolli ülaltoodud logi." >&2
   exit 1
 fi

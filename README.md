@@ -59,6 +59,38 @@ Kohalikus arvutis:
 bash archive.sh
 ```
 
+## Töökindlus- ja turvaseaded
+
+Skript on optimeeritud tulemuse, mitte kiiruse jaoks:
+
+- **Rahulik tempo** – iga eduka päringu vahel ootab `DELAY` sekundit
+  (vaikimisi 30 s), et vältida rate-limit'i.
+- **Automaatsed korduskatsed** – ajutiste tõrgete korral (HTTP 429, 5xx
+  sh 520, ühenduse viga 000) proovitakse uuesti kuni `MAX_RETRIES` korda
+  (vaikimisi 5) **eksponentsiaalse taganemise + jitter'iga**.
+- **Ohutusfilter** – ainult `http(s)://` URL-id arhiveeritakse; vigased read
+  jäetakse vahele.
+- **Ajalimiit** – iga päring katkestatakse `CURL_TIMEOUT` (120 s) pärast.
+- **Kattuvate jooksude kaitse** – töövoos on `concurrency` seade, nii et
+  ajastatud ja käsitsi jooks ei käi kunagi korraga.
+- **Töövoo ajalimiit** – `timeout-minutes: 180` hoiab ära lõputult rippuva jooksu.
+
+Kõiki väärtusi saab muuta keskkonnamuutujatega:
+
+| Muutuja | Vaikimisi | Kirjeldus |
+|---------|-----------|-----------|
+| `LINKS_FILE` | `links.txt` | Linkide fail. |
+| `DELAY` | `30` | Paus (s) edukate päringute vahel. |
+| `MAX_RETRIES` | `5` | Korduskatsete arv ühe lingi kohta. |
+| `BACKOFF_BASE` | `30` | Korduskatse taganemise algus (s). |
+| `CURL_TIMEOUT` | `120` | Ühe päringu ajalimiit (s). |
+
+Näide töövoos või käsurealt:
+
+```bash
+DELAY=60 MAX_RETRIES=7 bash archive.sh
+```
+
 ## Märkused
 
 - Anonüümsed päringud võivad saada HTTP 429/520; autenditud päringud
