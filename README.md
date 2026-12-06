@@ -116,6 +116,10 @@ Skript on ehitatud eeldusega, et see jookseb aastaid ilma käsitsi sekkumiseta:
 - Mõned veebilehed suunavad ümber teisele aadressile – sel juhul salvestab
   Wayback Machine lõpliku (ümbersuunatud) URL-i.
 
+## Turvalisus
+
+Turvaprobleemidest teavitamise juhised: [`SECURITY.md`](SECURITY.md).
+
 ## Litsents
 
 [MIT](LICENSE) © 2026 accessone67
