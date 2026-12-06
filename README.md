@@ -1,5 +1,7 @@
 # Wayback arhiveerija (tasuta, automaatne)
 
+[![Wayback arhiveerimine](https://github.com/accessone67/ee-media-archiver/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/ee-media-archiver/actions/workflows/archive-snapshot.yml)
+
 GitHub Actions'il põhinev projekt, mis arhiveerib `links.txt` failis loetletud
 veebilehed **Internet Archive'i Wayback Machine'i** (Save Page Now / SPN2 API)
 iga 24 tunni tagant – **täiesti tasuta**.
