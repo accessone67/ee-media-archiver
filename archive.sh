@@ -55,6 +55,7 @@ STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-300}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 STATE_FILE="${STATE_FILE:-archive-state.tsv}"
 STATUS_FILE="${STATUS_FILE:-STATUS.md}"
+START_TS=$(date -u +%s)
 
 # Autentimisrežiim. Kui IA võtmed on seatud, algab autenditult; HTTP 401 korral
 # lülitub jooks automaatselt anonüümsele režiimile.
@@ -311,10 +312,9 @@ collect_urls() {
 # Salvesta olekufail.
 write_state() {
   local key n
-  : > "${STATE_FILE}"
   {
-    echo "# URL<TAB>järjestikuste ebaõnnestumiste arv"
-    echo "# 0 tähendab, et link on korras. Faili haldab arhiveerimisskript automaatselt."
+    echo "# URL<TAB>järjestikuste ebaõnnestumiste arv (ainult aktiivsed loendurid)."
+    echo "# Faili haldab arhiveerimisskript automaatselt."
     for key in "${!FAILCOUNT[@]}"; do
       n=${FAILCOUNT["${key}"]:-0}
       (( n > 0 )) || continue
@@ -325,15 +325,35 @@ write_state() {
 
 # Kirjuta professionaalne STATUS.md aruanne (master + community eraldi).
 write_status() {
-  local now total line file url ts final snap reason printed
+  local now end dur dur_h dur_m total pct line file url ts final snap reason printed
+  local master_ok=0 community_ok=0 auth_label
 
   now=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
+  end=$(date -u +%s)
+  dur=$(( end - START_TS ))
+  dur_h=$(( dur / 3600 ))
+  dur_m=$(( (dur % 3600) / 60 ))
   total=$(( SUCCESS + FAILED + SKIPPED ))
+  pct=0
+  (( total > 0 )) && pct=$(( SUCCESS * 100 / total ))
+
+  if (( AUTH == 1 )); then auth_label="JAH (autenditud)"; else auth_label="EI (anonüümne)"; fi
+
+  # Loenda edukad master / community kaupa.
+  for line in "${R_OK[@]}"; do
+    IFS=$'\t' read -r file _ <<< "${line}"
+    if [[ "${file}" == *community* ]]; then
+      community_ok=$((community_ok + 1))
+    else
+      master_ok=$((master_ok + 1))
+    fi
+  done
 
   {
     echo "# Arhiivi staatus"
     echo ""
-    echo "> Viimane automaatne jooks: **${now}**"
+    echo "> **Viimane jooks:** ${now} · **Kestus:** ${dur_h} h ${dur_m} min · **Autentimine:** ${auth_label}"
+    echo "> **Järgmine jooks:** ~12 tundi hiljem (00:00 / 12:00 UTC)"
     echo ""
     echo "## Kokkuvõte"
     echo ""
@@ -343,13 +363,14 @@ write_status() {
     echo "| Õnnestus | ${SUCCESS} |"
     echo "| Ebaõnnestus | ${FAILED} |"
     echo "| Vahele jäetud (vigane rida) | ${SKIPPED} |"
+    echo "| Õnnestumise määr | ${pct}% |"
     echo "| Automaatselt välja kommenteeritud | ${#COMMENT_OUT[@]} |"
     echo ""
     echo "## Snapshotid"
     echo ""
 
     # ---- Master-nimekiri ----
-    echo "### Master-nimekiri"
+    echo "### Master-nimekiri (${master_ok})"
     echo ""
     echo "| URL | Ajatempel | Snapshot |"
     echo "|---|---|---|"
@@ -370,7 +391,7 @@ write_status() {
 
     # ---- Kogukonna nimekiri ----
     echo ""
-    echo "### Kogukonna nimekiri (community.txt)"
+    echo "### Kogukonna nimekiri (${community_ok})"
     echo ""
     echo "| URL | Ajatempel | Snapshot |"
     echo "|---|---|---|"
@@ -389,6 +410,16 @@ write_status() {
     done
     (( printed )) || echo "| – | – | – |"
 
+    # Automaatselt välja kommenteeritud.
+    if (( ${#COMMENT_OUT[@]} > 0 )); then
+      echo ""
+      echo "## Automaatselt välja kommenteeritud"
+      echo ""
+      for url in "${COMMENT_OUT[@]}"; do
+        echo "- [${url}](${url})"
+      done
+    fi
+
     if (( FAILED > 0 || SKIPPED > 0 )); then
       echo ""
       echo "## Ebaõnnestunud / vahele jäetud"
@@ -400,6 +431,17 @@ write_status() {
         echo "| ${file} | [${url}](${url}) | ${reason} |"
       done
     fi
+
+    echo ""
+    echo "## Süsteemi info"
+    echo ""
+    echo "| Olek | Väärtus |"
+    echo "|---|---|"
+    echo "| Autentimine | ${auth_label} |"
+    echo "| Linkide failid | ${FILES} |"
+    echo "| Järjestus | juhuslik (shuf) |"
+    echo "| Olekufail | ${STATE_FILE} |"
+    echo "| Väljakommenteerimise piir | ${MAX_FAILURES} kordset ebaõnnestumist |"
 
     echo ""
     echo "---"
