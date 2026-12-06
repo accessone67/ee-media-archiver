@@ -2,32 +2,29 @@
 
 [![Wayback arhiveerimine](https://github.com/accessone67/ee-media-archiver/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/ee-media-archiver/actions/workflows/archive-snapshot.yml)
 
-Automaatne lahendus Eesti veebiväljaannete arhiveerimiseks
-[Internet Archive'i Wayback Machine'i](https://web.archive.org/). Projekt on
-loodud jooksutamiseks **otse GitHub Actions'is** – eraldi serverit, kohalikku
-seadistust ega käsitsi käivitamist pole vaja.
+Automaatne lahendus Eesti veebiväljaannete ja avaliku sektori kontaktlehtede
+arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/).
+Projekt jookseb täielikult **GitHub Actions'is** – eraldi serverit, kohalikku
+seadistust ega käsitsi haldamist pole vaja.
 
 ## Kuidas see töötab
 
-Repositooriumis olev töövoog käivitub ajastatult **iga 6 tunni tagant**
-(vaikimisi) ja arhiveerib kõik `links.txt`-s loetletud veebilehed Wayback
-Machine'i. Kogu protsess toimub GitHubi taristus ja on avaliku repositooriumi
-puhul **tasuta**.
+Töövoog käivitub automaatselt **iga 12 tunni tagant** (00:00 ja 12:00 UTC) ja
+arhiveerib kõik nimekirjades loetletud URL-id.
 
 - Täisautomaatne ajastatud käivitus
-- Automaatsed korduskatsed ajutiste tõrgete korral (rate-limit, serveri vead)
+- Automaatsed korduskatsed ajutiste tõrgete korral
 - Snapshoti valmimise kinnitus enne õnnestunuks märkimist
-- Kattuvate jooksude vältimine
+- Katkiste linkide automaatne väljakommenteerimine pärast kolme päeva pidevat ebaõnnestumist
+- Iga jooksu järel genereeritakse `STATUS.md` aruanne
+- Töövoog commitib ja pushib oma muudatused ise
 
-## Repositooriumi struktuur
+## Nimekirjad
 
 | Fail | Kirjeldus |
 |------|-----------|
 | `links.txt` | Arhiveeritavad meediaväljaanded – iga rida üks URL. |
 | `avalikud_asutused.txt` | Arhiveeritavad avaliku sektori kontaktlehed – iga rida üks URL. |
-| `archive.sh` | Arhiveerimisskript (loeb mõlemat nimekirja). |
-| `.github/workflows/archive-snapshot.yml` | Ajastatud arhiveerimise töövoog. |
-| `.github/workflows/keepalive.yml` | Hoiab ajastatud töövoo aktiivsena. |
 
 ## URL-ide lisamine
 
@@ -46,12 +43,20 @@ https://www.postimees.ee/
 - Kasuta täisaadressi koos `https://` eesliitega.
 
 **Pull requestid uute URL-ide lisamiseks on teretulnud ja merge'itakse hea
-meelega.** Ava lihtsalt PR, kus `links.txt` on täiendatud.
+meelega.**
+
+## Automaatne haldus
+
+Projekt haldab end ise ega vaja käsitsi sekkumist:
+
+- **`STATUS.md`** – iga jooksu järel uuenev aruanne, kus on näha iga URL-i
+  olek ja otselink loodud snapshotile.
+- **`archive-state.tsv`** – järjestikuste ebaõnnestumiste loendur iga URL-i
+  kohta.
+- Kui link ebaõnnestub **6 korda järjest** (≈ kolm päeva 12 h intervalliga),
+  kommenteeritakse see nimekirjas automaatselt välja ja aruanne kajastab seda.
 
 ## Märkused
 
-- Ajastatud töövood võivad GitHubis peatuda, kui repositooriumis pole 60 päeva
-  jooksul toimunud ühtegi commit'i; `keepalive.yml` hoiab selle automaatselt
-  aktiivsena.
 - Mõned veebilehed suunavad ümber teisele aadressile – sel juhul salvestab
   Wayback Machine lõpliku (ümbersuunatud) URL-i.
