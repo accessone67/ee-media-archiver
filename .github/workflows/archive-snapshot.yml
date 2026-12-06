@@ -23,6 +23,9 @@ jobs:
       - name: Lae repositoorium alla
         uses: actions/checkout@v5
 
+      - name: Eemalda dublikaadid
+        run: bash dedupe.sh
+
       - name: Arhiveeri lingid Wayback Machine'i
         env:
           IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}

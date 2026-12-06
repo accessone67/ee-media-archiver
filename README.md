@@ -10,9 +10,12 @@ seadistust ega käsitsi haldamist pole vaja.
 ## Kuidas see töötab
 
 Töövoog käivitub automaatselt **iga 12 tunni tagant** (00:00 ja 12:00 UTC) ja
-arhiveerib kõik nimekirjades loetletud URL-id.
+arhiveerib kõik nimekirjades loetletud URL-id **juhuslikus järjekorras** – nii
+ei satu ühegi domeeni snapshotid alati samadele kellaaegadele.
 
 - Täisautomaatne ajastatud käivitus
+- Juhuslik töötlemisjärjekord igal jooksul
+- Dublikaatide automaatne tuvastamine ja väljakommenteerimine
 - Automaatsed korduskatsed ajutiste tõrgete korral
 - Snapshoti valmimise kinnitus enne õnnestunuks märkimist
 - Katkiste linkide automaatne väljakommenteerimine pärast kolme päeva pidevat ebaõnnestumist
@@ -23,38 +26,35 @@ arhiveerib kõik nimekirjades loetletud URL-id.
 
 | Fail | Kirjeldus |
 |------|-----------|
-| `links.txt` | Arhiveeritavad meediaväljaanded – iga rida üks URL. |
-| `avalikud_asutused.txt` | Arhiveeritavad avaliku sektori kontaktlehed – iga rida üks URL. |
+| `master.txt` | Peamine nimekiri – meediaväljaanded ja avaliku sektori asutused. |
+| `community.txt` | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
 
 ## URL-ide lisamine
 
-Uued lingid lisatakse vastavasse nimekirja – iga veebileht omaette reale:
-
-- meediaväljaanded → `links.txt`
-- avaliku sektori asutused → `avalikud_asutused.txt`
+Uued lingid lisatakse nimekirja – iga veebileht omaette reale:
 
 ```txt
-# Üleriigilised uudisteportaalid
 https://www.err.ee/
 https://www.postimees.ee/
 ```
 
 - `#` algusega read on kommentaarid ja neid ignoreeritakse.
 - Kasuta täisaadressi koos `https://` eesliitega.
-
-**Pull requestid uute URL-ide lisamiseks on teretulnud ja merge'itakse hea
-meelega.**
+- **Kogukonna lingid lisa faili `community.txt`** – pull requestid on teretulnud
+  ja merge'itakse hea meelega.
 
 ## Automaatne haldus
 
 Projekt haldab end ise ega vaja käsitsi sekkumist:
 
-- **`STATUS.md`** – iga jooksu järel uuenev aruanne, kus on näha iga URL-i
-  olek ja otselink loodud snapshotile.
-- **`archive-state.tsv`** – järjestikuste ebaõnnestumiste loendur iga URL-i
-  kohta.
+- **`dedupe.sh`** – kontrollib igal jooksul dublikaate üle kõigi nimekirjade.
+  Korduvad URL-id kommenteeritakse automaatselt välja (alles jääb esimene kirje,
+  `master.txt` on `community.txt` suhtes prioriteetne).
+- **`STATUS.md`** – iga jooksu järel uuenev aruanne, kus on näha iga URL-i olek
+  ja otselink loodud snapshotile.
+- **`archive-state.tsv`** – järjestikuste ebaõnnestumiste loendur iga URL-i kohta.
 - Kui link ebaõnnestub **6 korda järjest** (≈ kolm päeva 12 h intervalliga),
-  kommenteeritakse see nimekirjas automaatselt välja ja aruanne kajastab seda.
+  kommenteeritakse see nimekirjas automaatselt välja.
 
 ## Märkused
 

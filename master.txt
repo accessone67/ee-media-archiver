@@ -1,7 +1,88 @@
-# Eesti avaliku sektori asutuste otsesed kontaktlehed.
-# Iga rida = üks URL. '#' alguses olevad read ja tühjad read jäetakse vahele.
-# Uue lingi lisamiseks lisa lihtsalt uus rida (soovitatavalt koos https:// eesliitega).
+# Master-nimekiri – kõik arhiveeritavad URL-id (meedia + avalik sektor).
+# Iga rida = üks URL. '#' alguses read ja tühjad read jäetakse vahele.
+# Kogukonna lingid lisa faili community.txt (dublikaadid eemaldatakse automaatselt).
 
+# ===== Meediaväljaanded =====
+# Üleriigilised uudisteportaalid ja päeva-/nädalalehed
+https://www.err.ee/
+https://www.postimees.ee/
+https://www.delfi.ee/
+https://www.ohtuleht.ee/
+https://epl.delfi.ee/
+https://ekspress.delfi.ee/
+https://maaleht.delfi.ee/
+https://www.aripaev.ee/
+https://geenius.ee/
+https://www.bns.ee/
+
+# Maakonnalehed ja piirkondlikud portaalid
+https://tartu.postimees.ee/
+https://parnu.postimees.ee/
+https://sakala.postimees.ee/
+https://virumaateataja.postimees.ee/
+https://jarvateataja.postimees.ee/
+https://lounapostimees.postimees.ee/
+https://pohjarannik.postimees.ee/
+https://saartehaal.postimees.ee/
+https://online.le.ee/
+https://hiiuleht.ee/
+https://sonumid.ee/
+https://harjuelu.ee/
+https://sonumitooja.ee/
+https://www.vorumaateataja.ee/
+https://www.lounaleht.ee/
+https://www.vooremaa.ee/
+https://www.laanevirumaauudised.ee/
+https://tartuteataja.ee/
+
+# Kultuuri-, haridus- ja erialaväljaanded
+https://www.sirp.ee/
+https://www.muurileht.ee/
+https://opleht.ee/
+https://www.levila.ee/
+https://edasi.org/
+https://diplomaatia.ee/
+https://eestikirik.ee/
+https://www.mu.ee/
+https://www.ehitusuudised.ee/
+
+# Tele- ja raadiokanalid
+https://www.tv3.ee/
+https://kanal2.ee/
+https://vikerraadio.err.ee/
+https://kuku.pleier.ee/
+https://www.aripaev.ee/raadio
+
+# Ajakirjade veebiportaalid
+https://kroonika.delfi.ee/
+https://eestinaine.delfi.ee/
+https://annestiil.delfi.ee/
+https://perejakodu.delfi.ee/
+https://omamaitse.delfi.ee/
+https://maakodu.delfi.ee/
+https://naisteleht.ohtuleht.ee/
+https://imelineajalugu.ee/
+https://imelineteadus.ee/
+
+# Vene- ja ingliskeelsed Eesti väljaanded
+https://rus.err.ee/
+https://news.err.ee/
+https://rus.postimees.ee/
+https://rus.delfi.ee/
+https://www.dv.ee/
+https://www.mke.ee/
+https://estonianworld.com/
+
+# Alternatiiv- ja arvamusportaalid
+https://objektiiv.ee/
+https://uueduudised.ee/
+https://www.telegram.ee/
+
+# Registrid ja kataloogid
+https://meedialiit.ee/liikmed/
+https://www.neti.ee/teema/INFO_JA_MEEDIA/Ajalehed/
+
+# ===== Avaliku sektori asutused =====
 # Keskregistrid ja kontaktkataloogid
 https://www.eesti.ee/eraisik/et/kontaktid
 

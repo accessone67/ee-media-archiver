@@ -2,7 +2,7 @@
 # =============================================================================
 # Wayback Machine'i (Internet Archive) arhiveerimisskript – autonoomne versioon.
 #
-# 1. Loeb URL-id linkide failidest (vaikimisi links.txt ja avalikud_asutused.txt).
+# 1. Loeb URL-id linkide failidest (vaikimisi master.txt ja community.txt).
 # 2. Saadab iga URL-i Wayback Machine'i Save Page Now (SPN2) API-le.
 # 3. Kontrollib status-API kaudu, et snapshot on PÄRISELT valmis.
 # 4. Peab järge järjestikuste ebaõnnestumiste kohta (archive-state.tsv).
@@ -21,7 +21,7 @@
 #
 # Seadistamine keskkonnamuutujatega (kõik valikulised):
 #   LINKS_FILES           – linkide failid tühikuga eraldatult
-#                           (vaikimisi: links.txt avalikud_asutused.txt)
+#                           (vaikimisi: master.txt community.txt)
 #   LINKS_FILE            – üks linkide fail (legacy; LINKS_FILES on ülimuslik)
 #   DELAY                 – paus sekundites edukate päringute vahel (vaikimisi: 30)
 #   MAX_RETRIES           – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
@@ -43,7 +43,7 @@ if [[ -n "${LINKS_FILES:-}" ]]; then
 elif [[ -n "${LINKS_FILE:-}" ]]; then
   FILES="${LINKS_FILE}"
 else
-  FILES="links.txt avalikud_asutused.txt"
+  FILES="master.txt community.txt"
 fi
 
 DELAY="${DELAY:-30}"
@@ -156,7 +156,7 @@ extract_from_body() {
     G_FINAL=$(printf '%s' "${p}" | sed -E 's#/web/[0-9]+/##')
   else
     G_TS=""
-    G_FINAL=""
+    # G_FINAL jäta alles – archive_url on selle juba määranud (= url).
   fi
 }
 
@@ -289,13 +289,12 @@ comment_out_url() {
   return 1
 }
 
-# Töötleb ühe linkide faili.
-process_file() {
-  local file="$1"
-  local line url rc reason n
+# Kogu kõikide failide read ühte massiivi (fail<TAB>url).
+declare -a ENTRIES=()
 
-  echo ""
-  echo "########## Fail: ${file} ##########"
+collect_urls() {
+  local file="$1"
+  local line url n=0
 
   while IFS= read -r line || [[ -n "${line:-}" ]]; do
     url=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
@@ -303,46 +302,10 @@ process_file() {
 
     [[ -z "${url}" || "${url}" == \#* ]] && continue
 
-    if [[ ! "${url}" =~ ^https?:// ]]; then
-      echo "==> JÄETAKSE VAHELE (pole http/https): ${url}" >&2
-      SKIPPED=$((SKIPPED + 1))
-      R_FAIL+=("${url}|pole http/https URL")
-      # Vigane rida loetakse lingi veaks – kommenteeritakse vajadusel välja.
-      n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
-      FAILCOUNT["${url}"]=${n}
-      if (( n >= MAX_FAILURES )); then
-        COMMENT_OUT+=("${url}")
-        FAILCOUNT["${url}"]=0
-      fi
-      continue
-    fi
-
-    archive_url "${url}"
-    rc=$?
-
-    if (( rc == 0 )); then
-      SUCCESS=$((SUCCESS + 1))
-      FAILCOUNT["${url}"]=0
-      R_OK+=("${url}|${G_TS}|${G_FINAL}")
-    else
-      FAILED=$((FAILED + 1))
-      reason="${G_ERR:-teadmata põhjus}"
-      R_FAIL+=("${url}|${reason}")
-
-      # Loenda vaid tõelised lingi vead (mitte taristu tõrked).
-      if (( G_COUNT == 1 )); then
-        n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
-        FAILCOUNT["${url}"]=${n}
-        if (( n >= MAX_FAILURES )); then
-          COMMENT_OUT+=("${url}")
-          FAILCOUNT["${url}"]=0
-          echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
-        fi
-      fi
-    fi
-
-    sleep "${DELAY}"
+    ENTRIES+=("${file}"$'\t'"${url}")
+    n=$((n + 1))
   done < "${file}"
+  echo "    ${file}: ${n} rida"
 }
 
 # Salvesta olekufail.
@@ -360,9 +323,9 @@ write_state() {
   } > "${STATE_FILE}"
 }
 
-# Kirjuta professionaalne STATUS.md aruanne.
+# Kirjuta professionaalne STATUS.md aruanne (master + community eraldi).
 write_status() {
-  local now total line url ts final snap
+  local now total line file url ts final snap reason printed
 
   now=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
   total=$(( SUCCESS + FAILED + SKIPPED ))
@@ -384,36 +347,57 @@ write_status() {
     echo ""
     echo "## Snapshotid"
     echo ""
+
+    # ---- Master-nimekiri ----
+    echo "### Master-nimekiri"
+    echo ""
     echo "| URL | Ajatempel | Snapshot |"
     echo "|---|---|---|"
+    printed=0
+    for line in "${R_OK[@]}"; do
+      IFS=$'\t' read -r file url ts final <<< "${line}"
+      [[ "${file}" == *community* ]] && continue
+      final="${final:-${url}}"
+      if [[ -n "${ts}" ]]; then
+        snap="https://web.archive.org/web/${ts}/${final}"
+        echo "| [${url}](${url}) | \`${ts}\` | [Ava snapshot](${snap}) |"
+      else
+        echo "| [${url}](${url}) | – | [Otsi arhiivist](https://web.archive.org/web/*/${final}) |"
+      fi
+      printed=1
+    done
+    (( printed )) || echo "| – | – | – |"
 
-    if (( SUCCESS == 0 )); then
-      echo "| – | – | – |"
-    else
-      for line in "${R_OK[@]}"; do
-        url="${line%%|*}"
-        rest="${line#*|}"
-        ts="${rest%%|*}"
-        final="${rest#*|}"
-        if [[ -n "${ts}" ]]; then
-          snap="https://web.archive.org/web/${ts}/${final}"
-          echo "| [${url}](${url}) | \`${ts}\` | [Ava snapshot](${snap}) |"
-        else
-          echo "| [${url}](${url}) | – | [Otsi arhiivist](https://web.archive.org/web/*/${final}) |"
-        fi
-      done
-    fi
+    # ---- Kogukonna nimekiri ----
+    echo ""
+    echo "### Kogukonna nimekiri (community.txt)"
+    echo ""
+    echo "| URL | Ajatempel | Snapshot |"
+    echo "|---|---|---|"
+    printed=0
+    for line in "${R_OK[@]}"; do
+      IFS=$'\t' read -r file url ts final <<< "${line}"
+      [[ "${file}" != *community* ]] && continue
+      final="${final:-${url}}"
+      if [[ -n "${ts}" ]]; then
+        snap="https://web.archive.org/web/${ts}/${final}"
+        echo "| [${url}](${url}) | \`${ts}\` | [Ava snapshot](${snap}) |"
+      else
+        echo "| [${url}](${url}) | – | [Otsi arhiivist](https://web.archive.org/web/*/${final}) |"
+      fi
+      printed=1
+    done
+    (( printed )) || echo "| – | – | – |"
 
     if (( FAILED > 0 || SKIPPED > 0 )); then
       echo ""
       echo "## Ebaõnnestunud / vahele jäetud"
       echo ""
-      echo "| URL | Põhjus |"
-      echo "|---|---|"
+      echo "| Nimekiri | URL | Põhjus |"
+      echo "|---|---|---|"
       for line in "${R_FAIL[@]}"; do
-        url="${line%%|*}"
-        reason="${line#*|}"
-        echo "| [${url}](${url}) | ${reason} |"
+        IFS=$'\t' read -r file url reason <<< "${line}"
+        echo "| ${file} | [${url}](${url}) | ${reason} |"
       done
     fi
 
@@ -425,19 +409,74 @@ write_status() {
 
 # ---- Põhiprotsess ----
 FOUND_ANY=0
+echo "Loeb nimekirjad..."
 for f in ${FILES}; do
   if [[ ! -f "${f}" ]]; then
     echo "Hoiatus: faili '${f}' ei leitud – jätan vahele." >&2
     continue
   fi
   FOUND_ANY=1
-  process_file "${f}"
+  collect_urls "${f}"
 done
 
 if (( FOUND_ANY == 0 )); then
   echo "Viga: ühtegi linkide faili ei leitud (${FILES})." >&2
   exit 1
 fi
+
+# Sega URL-id igal jooksul juhuslikku järjekorda – nii ei tehta domeenide
+# snapshote alati samadel kellaaegadel.
+if (( ${#ENTRIES[@]} > 1 )); then
+  mapfile -t ENTRIES < <(printf '%s\n' "${ENTRIES[@]}" | shuf)
+fi
+
+echo "Kokku ${#ENTRIES[@]} URL-i – töötlen juhuslikus järjekorras."
+echo "-------------------------------------------"
+
+for entry in "${ENTRIES[@]}"; do
+  file="${entry%%$'\t'*}"
+  url="${entry#*$'\t'}"
+
+  if [[ ! "${url}" =~ ^https?:// ]]; then
+    echo "==> JÄETAKSE VAHELE (pole http/https): ${url}" >&2
+    SKIPPED=$((SKIPPED + 1))
+    R_FAIL+=("${file}"$'\t'"${url}"$'\t'"pole http/https URL")
+    # Vigane rida loetakse lingi veaks – kommenteeritakse vajadusel välja.
+    n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
+    FAILCOUNT["${url}"]=${n}
+    if (( n >= MAX_FAILURES )); then
+      COMMENT_OUT+=("${url}")
+      FAILCOUNT["${url}"]=0
+    fi
+    continue
+  fi
+
+  archive_url "${url}"
+  rc=$?
+
+  if (( rc == 0 )); then
+    SUCCESS=$((SUCCESS + 1))
+    FAILCOUNT["${url}"]=0
+    R_OK+=("${file}"$'\t'"${url}"$'\t'"${G_TS}"$'\t'"${G_FINAL}")
+  else
+    FAILED=$((FAILED + 1))
+    reason="${G_ERR:-teadmata põhjus}"
+    R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
+
+    # Loenda vaid tõelised lingi vead (mitte taristu tõrked).
+    if (( G_COUNT == 1 )); then
+      n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
+      FAILCOUNT["${url}"]=${n}
+      if (( n >= MAX_FAILURES )); then
+        COMMENT_OUT+=("${url}")
+        FAILCOUNT["${url}"]=0
+        echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
+      fi
+    fi
+  fi
+
+  sleep "${DELAY}"
+done
 
 # Rakenda automaatsed väljakommenteerimised.
 if (( ${#COMMENT_OUT[@]} > 0 )); then
