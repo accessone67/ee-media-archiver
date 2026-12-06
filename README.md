@@ -1,6 +1,6 @@
 # Eesti meedia arhiveerija
 
-[![Wayback arhiveerimine](https://github.com/accessone67/ee-media-archiver/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/ee-media-archiver/actions/workflows/archive-snapshot.yml)
+[![Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
 
 Automaatne lahendus Eesti veebiväljaannete ja avaliku sektori kontaktlehtede
 arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/).
