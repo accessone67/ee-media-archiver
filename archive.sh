@@ -10,13 +10,14 @@
 #    12 h intervalliga), kommenteerib selle nimekirjas automaatselt välja.
 # 6. Kirjutab iga jooksu järel professionaalse STATUS.md aruande.
 #
-# Põhimõte: kiirus pole oluline, tulemus on. Skript jookseb rahulikult,
-# kordab ajutisi tõrkeid (rate-limit 429, serveri vead 5xx sh 520, ühenduse
-# vead 000) ning haldab end ise – käsitsi sekkumist pole vaja.
-#
-# Autentimine (soovitatav):
-#   Kui keskkonnamuutujad IA_ACCESS_KEY ja IA_SECRET_KEY on seatud, kasutab
-#   skript autenditud päringuid (kõrgem rate-limit, stabiilsem).
+# Töökindluse põhimõtted (pikaks iseseisvaks tööks):
+#   - Kiirus pole oluline, tulemus on. Ajutisi tõrkeid korratakse taganemisega.
+#   - IA võtmete aegumisel (HTTP 401) lülitub skript automaatselt anonüümsele
+#     režiimile ega hakka linke massiliselt eemaldama.
+#   - Rate-limit (HTTP 429) ja ligipääsukeelud (HTTP 403) EI loeta lingi veaks –
+#     need on taristu, mitte lingi probleemid.
+#   - Link loetakse katkiseks ja kommenteeritakse välja vaid siis, kui domeen
+#     ei lahene (DNS viga) või tuleb püsiv HTTP 400/404/410/451.
 #
 # Seadistamine keskkonnamuutujatega (kõik valikulised):
 #   LINKS_FILES           – linkide failid tühikuga eraldatult
@@ -27,7 +28,7 @@
 #   BACKOFF_BASE          – korduskatse taganemise algus sekundites (vaikimisi: 30)
 #   CURL_TIMEOUT          – ühe päringu ajalimiit sekundites (vaikimisi: 120)
 #   STATUS_POLL_INTERVAL  – status-kontrolli intervall sekundites (vaikimisi: 15)
-#   STATUS_MAX_WAIT       – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 600)
+#   STATUS_MAX_WAIT       – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 300)
 #   MAX_FAILURES          – mitu kordset ebaõnnestumist enne väljakommenteerimist
 #                           (vaikimisi: 6)
 #   STATE_FILE            – olekufail (vaikimisi: archive-state.tsv)
@@ -50,19 +51,28 @@ MAX_RETRIES="${MAX_RETRIES:-5}"
 BACKOFF_BASE="${BACKOFF_BASE:-30}"
 CURL_TIMEOUT="${CURL_TIMEOUT:-120}"
 STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-15}"
-STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-600}"
+STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-300}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 STATE_FILE="${STATE_FILE:-archive-state.tsv}"
 STATUS_FILE="${STATUS_FILE:-STATUS.md}"
+
+# Autentimisrežiim. Kui IA võtmed on seatud, algab autenditult; HTTP 401 korral
+# lülitub jooks automaatselt anonüümsele režiimile.
+if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
+  AUTH=1
+else
+  AUTH=0
+fi
 
 SUCCESS=0
 FAILED=0
 SKIPPED=0
 
-# G_* – globaalsed väärtused, mille täidab archive_url / wait_for_status.
+# G_* – globaalid, mille täidab archive_url / wait_for_status.
 G_TS=""
 G_FINAL=""
 G_ERR=""
+G_COUNT=1   # 1 = loe ebaõnnestumiste hulka, 0 = taristu viga (ära loe)
 
 declare -A FAILCOUNT=()
 declare -a R_OK=()        # "url|timestamp|final_url"
@@ -73,7 +83,7 @@ echo "Linkide failid: ${FILES}"
 echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s"
 echo "        CURL_TIMEOUT=${CURL_TIMEOUT}s, STATUS_POLL_INTERVAL=${STATUS_POLL_INTERVAL}s, STATUS_MAX_WAIT=${STATUS_MAX_WAIT}s"
 echo "        MAX_FAILURES=${MAX_FAILURES} (väljakommenteerimise piir)"
-if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
+if (( AUTH == 1 )); then
   echo "Autentimine: JAH"
 else
   echo "Autentimine: EI (anonüümne – võib tabada rate-limit'i)"
@@ -155,12 +165,12 @@ archive_url() {
   local attempt response http_code body job_id rc
   local retry_delay jitter wait_seconds
 
-  G_TS=""; G_FINAL="${url}"; G_ERR=""
+  G_TS=""; G_FINAL="${url}"; G_ERR=""; G_COUNT=1
 
   echo "==> Arhiveerin: ${url}"
 
   for ((attempt = 1; attempt <= MAX_RETRIES; attempt++)); do
-    if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
+    if (( AUTH == 1 )); then
       response=$(curl -sS --max-time "${CURL_TIMEOUT}" -w "\n%{http_code}" \
         -X POST "https://web.archive.org/save" \
         -H "Accept: application/json" \
@@ -174,6 +184,7 @@ archive_url() {
     fi
 
     http_code=$(echo "${response}" | tail -n1)
+    [[ -z "${http_code}" ]] && http_code="000"
     body=$(echo "${response}" | sed '$d')
 
     echo "    katse ${attempt}/${MAX_RETRIES} – HTTP ${http_code}"
@@ -194,7 +205,7 @@ archive_url() {
           G_TS=""; G_FINAL="${url}"
           return 0
         fi
-        # rc == 1 -> G_ERR on seatud, langeb läbi ja proovitakse uuesti
+        # rc == 1 -> G_ERR seatud, langeb läbi ja proovitakse uuesti
       else
         extract_from_body "${body}"
         echo "    OK (HTTP ${http_code} – snapshot loodud)."
@@ -202,6 +213,39 @@ archive_url() {
       fi
     else
       echo "    Vastus: ${body:0:300}"
+
+      # IA võtmete tõrge -> anonüümne fallback (taristu viga, ei loeta).
+      if (( AUTH == 1 )) && [[ "${http_code}" == "401" ]]; then
+        AUTH=0
+        G_ERR="Autentimine ebaõnnestus (HTTP 401)"
+        G_COUNT=0
+        echo "    HOIATUS: IA võtmed ei tööta (HTTP 401) – jätkan anonüümselt."
+        if (( attempt < MAX_RETRIES )); then
+          sleep "${BACKOFF_BASE}"
+          continue
+        fi
+        return 1
+      fi
+
+      # Ühendus web.archive.org-iga ebaõnnestus -> taristu, ei loeta.
+      if [[ "${http_code}" == "000" ]]; then
+        G_ERR="Ühendus web.archive.org-iga ebaõnnestus (HTTP 000)"
+        G_COUNT=0
+      # Rate-limit / ligipääsukeeld -> taristu, ei loeta.
+      elif [[ "${http_code}" =~ ^(429|403)$ ]]; then
+        G_ERR="HTTP ${http_code} (rate-limit või ligipääsukeeld)"
+        G_COUNT=0
+      # Püsivad "link katki" koodid.
+      elif [[ "${http_code}" =~ ^(400|404|410|451)$ ]]; then
+        G_ERR="HTTP ${http_code} (link tõenäoliselt katki)"
+        G_COUNT=1
+        echo "    Püsiv viga (HTTP ${http_code}) – link loetakse katkiseks."
+        return 2
+      else
+        G_COUNT=1
+      fi
+
+      # Mitte-taastatav viga?
       if ! is_retryable "${http_code}"; then
         G_ERR="HTTP ${http_code} (püsiv viga)"
         echo "    Püsiv viga (HTTP ${http_code}) – korduskatset ei tehta."
@@ -219,25 +263,9 @@ archive_url() {
     fi
   done
 
-  G_ERR="Ei õnnestunud pärast ${MAX_RETRIES} katset (viimane HTTP ${http_code:-?})"
+  [[ -z "${G_ERR}" ]] && G_ERR="Ei õnnestunud pärast ${MAX_RETRIES} katset (viimane HTTP ${http_code:-?})"
   echo "    Ebaõnnestus pärast ${MAX_RETRIES} katset."
   return 1
-}
-
-# Registreeri ebaõnnestumine ja vajadusel märgi väljakommenteerimiseks.
-record_failure() {
-  local url="$1" reason="$2"
-  local n
-
-  R_FAIL+=("${url}|${reason}")
-  n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
-  FAILCOUNT["${url}"]=${n}
-
-  if (( n >= MAX_FAILURES )); then
-    COMMENT_OUT+=("${url}")
-    FAILCOUNT["${url}"]=0
-    echo "    Märkus: ${url} on ebaõnnestunud ${n} korda järjest – kommenteeritakse automaatselt välja."
-  fi
 }
 
 # Kommenteeri URL nimekirjas välja (täpne rea vaste).
@@ -264,30 +292,53 @@ comment_out_url() {
 # Töötleb ühe linkide faili.
 process_file() {
   local file="$1"
-  local line url
+  local line url rc reason n
 
   echo ""
   echo "########## Fail: ${file} ##########"
 
   while IFS= read -r line || [[ -n "${line:-}" ]]; do
     url=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+    url="${url%$'\r'}"   # CRLF-turvalisus (Windows'i reavahetused)
 
     [[ -z "${url}" || "${url}" == \#* ]] && continue
 
     if [[ ! "${url}" =~ ^https?:// ]]; then
       echo "==> JÄETAKSE VAHELE (pole http/https): ${url}" >&2
       SKIPPED=$((SKIPPED + 1))
-      record_failure "${url}" "pole http/https URL"
+      R_FAIL+=("${url}|pole http/https URL")
+      # Vigane rida loetakse lingi veaks – kommenteeritakse vajadusel välja.
+      n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
+      FAILCOUNT["${url}"]=${n}
+      if (( n >= MAX_FAILURES )); then
+        COMMENT_OUT+=("${url}")
+        FAILCOUNT["${url}"]=0
+      fi
       continue
     fi
 
-    if archive_url "${url}"; then
+    archive_url "${url}"
+    rc=$?
+
+    if (( rc == 0 )); then
       SUCCESS=$((SUCCESS + 1))
       FAILCOUNT["${url}"]=0
       R_OK+=("${url}|${G_TS}|${G_FINAL}")
     else
       FAILED=$((FAILED + 1))
-      record_failure "${url}" "${G_ERR:-teadmata põhjus}"
+      reason="${G_ERR:-teadmata põhjus}"
+      R_FAIL+=("${url}|${reason}")
+
+      # Loenda vaid tõelised lingi vead (mitte taristu tõrked).
+      if (( G_COUNT == 1 )); then
+        n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
+        FAILCOUNT["${url}"]=${n}
+        if (( n >= MAX_FAILURES )); then
+          COMMENT_OUT+=("${url}")
+          FAILCOUNT["${url}"]=0
+          echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
+        fi
+      fi
     fi
 
     sleep "${DELAY}"
