@@ -4,12 +4,12 @@
 
 GitHub Actions'il põhinev projekt, mis arhiveerib `links.txt` failis loetletud
 veebilehed **Internet Archive'i Wayback Machine'i** (Save Page Now / SPN2 API)
-iga 24 tunni tagant – **täiesti tasuta**.
+iga 6 tunni tagant – **täiesti tasuta**.
 
 ## Kuidas see töötab?
 
-1. GitHub Actions käivitab töövoo `archive-snapshot.yml` iga päev kell 03:00 UTC
-   (ajastus on seadistatav failis).
+1. GitHub Actions käivitab töövoo `archive-snapshot.yml` iga 6 tunni tagant
+   (00:00, 06:00, 12:00, 18:00 UTC; ajastus on seadistatav failis).
 2. Skript `archive.sh` loeb URL-id failist `links.txt` ja saadab igaühe
    Wayback Machine'i arhiveerimisele.
 3. Keepalive töövoog (`keepalive.yml`) teeb kaks korda kuus tühja commit'i,
