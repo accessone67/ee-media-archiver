@@ -18,7 +18,7 @@ permissions:
 jobs:
   archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 180   # kaitse: väldib lõputult rippuvat töövoogu
+    timeout-minutes: 360   # max limiit – 263 URL-i jooksevad ~4–5 h
     steps:
       - name: Lae repositoorium alla
         uses: actions/checkout@v5

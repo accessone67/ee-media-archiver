@@ -2,8 +2,9 @@
 # =============================================================================
 # Wayback Machine'i (Internet Archive) arhiveerimisskript – töökindel versioon.
 #
-# Loeb failist links.txt URL-id (iga rida = üks link) ja saadab iga URL-i
-# Wayback Machine'i Save Page Now (SPN2) API-le.
+# Loeb URL-id linkide failidest (vaikimisi links.txt ja avalikud_asutused.txt;
+# iga rida = üks link) ning saadab iga URL-i Wayback Machine'i Save Page Now
+# (SPN2) API-le.
 #
 # Põhimõte: kiirus pole oluline, tulemus on. Skript jookseb rahulikult,
 # kordab ajutisi tõrkeid (rate-limit 429, serveri vead 5xx sh 520, ühenduse
@@ -17,7 +18,9 @@
 #   Lisa need GitHubis: Settings -> Secrets and variables -> Actions.
 #
 # Seadistamine keskkonnamuutujatega (kõik valikulised):
-#   LINKS_FILE            – linkide fail (vaikimisi: links.txt)
+#   LINKS_FILES           – linkide failid tühikuga eraldatult
+#                           (vaikimisi: links.txt avalikud_asutused.txt)
+#   LINKS_FILE            – üks linkide fail (legacy; LINKS_FILES on ülimuslik)
 #   DELAY                 – paus sekundites edukate päringute vahel (vaikimisi: 30)
 #   MAX_RETRIES           – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
 #   BACKOFF_BASE          – korduskatse taganemise algus sekundites (vaikimisi: 30)
@@ -28,7 +31,15 @@
 
 set -uo pipefail   # teadlikult ILMA 'set -e'ta – vead käsitletakse allpool
 
-LINKS_FILE="${LINKS_FILE:-links.txt}"
+# Linkide failid: LINKS_FILES > LINKS_FILE > vaikimisi mõlemad nimekirjad.
+if [[ -n "${LINKS_FILES:-}" ]]; then
+  FILES="${LINKS_FILES}"
+elif [[ -n "${LINKS_FILE:-}" ]]; then
+  FILES="${LINKS_FILE}"
+else
+  FILES="links.txt avalikud_asutused.txt"
+fi
+
 DELAY="${DELAY:-30}"
 MAX_RETRIES="${MAX_RETRIES:-5}"
 BACKOFF_BASE="${BACKOFF_BASE:-30}"
@@ -41,12 +52,7 @@ FAILED=0
 SKIPPED=0
 declare -a FAILED_URLS=()
 
-if [[ ! -f "${LINKS_FILE}" ]]; then
-  echo "Viga: faili '${LINKS_FILE}' ei leitud." >&2
-  exit 1
-fi
-
-echo "Loen linke failist: ${LINKS_FILE}"
+echo "Linkide failid: ${FILES}"
 echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s"
 echo "        CURL_TIMEOUT=${CURL_TIMEOUT}s, STATUS_POLL_INTERVAL=${STATUS_POLL_INTERVAL}s, STATUS_MAX_WAIT=${STATUS_MAX_WAIT}s"
 if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
@@ -178,30 +184,48 @@ archive_url() {
   return 1
 }
 
-while IFS= read -r line || [[ -n "${line:-}" ]]; do
-  # Trimmi tühikud rea algusest/lõpust.
-  url=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+# Töötleb ühe linkide faili.
+process_file() {
+  local file="$1"
+  local line url
 
-  # Jäta vahele tühjad read ja kommentaarid.
-  [[ -z "${url}" || "${url}" == \#* ]] && continue
+  echo ""
+  echo "########## Fail: ${file} ##########"
 
-  # Ohutusfilter: luba ainult http(s) URL-id.
-  if [[ ! "${url}" =~ ^https?:// ]]; then
-    echo "==> JÄETAKSE VAHELE (pole http/https): ${url}" >&2
-    SKIPPED=$((SKIPPED + 1))
+  while IFS= read -r line || [[ -n "${line:-}" ]]; do
+    # Trimmi tühikud rea algusest/lõpust.
+    url=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+
+    # Jäta vahele tühjad read ja kommentaarid.
+    [[ -z "${url}" || "${url}" == \#* ]] && continue
+
+    # Ohutusfilter: luba ainult http(s) URL-id.
+    if [[ ! "${url}" =~ ^https?:// ]]; then
+      echo "==> JÄETAKSE VAHELE (pole http/https): ${url}" >&2
+      SKIPPED=$((SKIPPED + 1))
+      continue
+    fi
+
+    if archive_url "${url}"; then
+      SUCCESS=$((SUCCESS + 1))
+    else
+      FAILED=$((FAILED + 1))
+      FAILED_URLS+=("${url}")
+    fi
+
+    # Paus päringute vahel – aeglane ja kindel, väldib rate-limit'i.
+    sleep "${DELAY}"
+  done < "${file}"
+}
+
+# Käivita kõik nimekirjad järjest.
+for f in ${FILES}; do
+  if [[ ! -f "${f}" ]]; then
+    echo "Hoiatus: faili '${f}' ei leitud – jätan vahele." >&2
     continue
   fi
-
-  if archive_url "${url}"; then
-    SUCCESS=$((SUCCESS + 1))
-  else
-    FAILED=$((FAILED + 1))
-    FAILED_URLS+=("${url}")
-  fi
-
-  # Paus päringute vahel – aeglane ja kindel, väldib rate-limit'i.
-  sleep "${DELAY}"
-done < "${LINKS_FILE}"
+  process_file "${f}"
+done
 
 echo "-------------------------------------------"
 echo "Kokkuvõte: õnnestus ${SUCCESS}, ebaõnnestus ${FAILED}, vahele jäetud ${SKIPPED}."

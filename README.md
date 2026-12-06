@@ -23,14 +23,18 @@ puhul **tasuta**.
 
 | Fail | Kirjeldus |
 |------|-----------|
-| `links.txt` | Arhiveeritavad veebilehed – iga rida üks URL. |
-| `archive.sh` | Arhiveerimisskript (loeb `links.txt`). |
+| `links.txt` | Arhiveeritavad meediaväljaanded – iga rida üks URL. |
+| `avalikud_asutused.txt` | Arhiveeritavad avaliku sektori kontaktlehed – iga rida üks URL. |
+| `archive.sh` | Arhiveerimisskript (loeb mõlemat nimekirja). |
 | `.github/workflows/archive-snapshot.yml` | Ajastatud arhiveerimise töövoog. |
 | `.github/workflows/keepalive.yml` | Hoiab ajastatud töövoo aktiivsena. |
 
 ## URL-ide lisamine
 
-Uued lingid lisatakse faili `links.txt` – iga veebileht omaette reale:
+Uued lingid lisatakse vastavasse nimekirja – iga veebileht omaette reale:
+
+- meediaväljaanded → `links.txt`
+- avaliku sektori asutused → `avalikud_asutused.txt`
 
 ```txt
 # Üleriigilised uudisteportaalid
