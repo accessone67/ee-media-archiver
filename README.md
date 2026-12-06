@@ -1,6 +1,7 @@
 # Eesti veebiarhiveerija
 
 [![Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Automaatne lahendus Eesti veebiväljaannete ja avaliku sektori kontaktlehtede
 arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/).

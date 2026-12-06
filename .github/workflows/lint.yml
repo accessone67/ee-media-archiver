@@ -1,0 +1,48 @@
+name: Lint ja kontroll
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lae repositoorium alla
+        uses: actions/checkout@v5
+
+      - name: Bash süntaksikontroll
+        run: bash -n archive.sh dedupe.sh
+
+      - name: ShellCheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          shellcheck --severity=error archive.sh dedupe.sh
+
+      - name: YAML valideerimine
+        run: |
+          python3 - <<'PY'
+          import glob, yaml
+          for f in sorted(glob.glob('.github/workflows/*.yml')):
+              yaml.safe_load(open(f, encoding='utf-8'))
+              print('OK:', f)
+          PY
+
+      - name: Nimekirjade kontroll
+        run: |
+          set -euo pipefail
+          for f in master.txt community.txt; do
+            echo "Kontrollin: ${f}"
+            bad="$(grep -vE '^[[:space:]]*(#|$)' "${f}" | grep -vE '^https?://' || true)"
+            if [[ -n "${bad}" ]]; then
+              echo "Vigased read failis ${f}:" >&2
+              echo "${bad}" >&2
+              exit 1
+            fi
+          done
+          echo "Nimekirjad korras."

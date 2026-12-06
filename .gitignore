@@ -1,0 +1,12 @@
+# Operatsioonisüsteemi failid
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Redaktori failid
+*.swp
+*.swo
+*~
+
+# Ajutised failid
+*.tmp
