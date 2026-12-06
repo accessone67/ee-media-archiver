@@ -123,4 +123,5 @@ Turvaprobleemidest teavitamise juhised: [`SECURITY.md`](SECURITY.md).
 
 ## Litsents
 
-[MIT](LICENSE) © 2026 accessone67
+[MIT](LICENSE) © 2026 accessone67 – ingliskeelne originaal on õiguslikult siduv,
+failis on ka informatiivne eestikeelne tõlge.
