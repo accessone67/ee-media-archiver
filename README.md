@@ -47,7 +47,7 @@ avalikku infot ei saa enam lihtsalt "kaduma panna".
 
 ## Kuidas see töötab
 
-Töövoog käivitub automaatselt **iga 12 tunni tagant** (00:00 ja 12:00 UTC) ja
+Töövoog käivitub automaatselt **iga 12 tunni tagant** (02:00 ja 14:00 UTC) ja
 arhiveerib kõik nimekirjades loetletud URL-id **juhuslikus järjekorras** – nii
 ei satu ühegi domeeni snapshotid alati samadele kellaaegadele.
 

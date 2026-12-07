@@ -16,6 +16,8 @@
 #     režiimile ega hakka linke massiliselt eemaldama.
 #   - Rate-limit (HTTP 429) ja ligipääsukeelud (HTTP 403) EI loeta lingi veaks –
 #     need on taristu, mitte lingi probleemid.
+#   - Sihtserveri ajutised vead (gateway-timeout / 5xx) EI loeta lingi veaks –
+#     neid korratakse, kuid need ei vii lingi väljakommenteerimiseni.
 #   - Link loetakse katkiseks ja kommenteeritakse välja vaid siis, kui domeen
 #     ei lahene (DNS viga) või tuleb püsiv HTTP 400/404/410/451.
 #
@@ -113,7 +115,7 @@ is_retryable() {
 # Täidab globaalid G_TS / G_FINAL (edu) või G_ERR (viga).
 wait_for_status() {
   local job_id="$1" url="$2"
-  local waited=0 status ts orig msg status_json
+  local waited=0 status ts orig msg status_json ext
 
   while (( waited < STATUS_MAX_WAIT )); do
     status_json=$(curl -sS --max-time "${CURL_TIMEOUT}" \
@@ -134,8 +136,15 @@ wait_for_status() {
     fi
 
     if [[ "${status}" == "error" ]]; then
+      ext=$(printf '%s' "${status_json}" | grep -o '"status_ext":"[^"]*"' | head -n1 \
+        | sed 's/.*"status_ext":"\([^"]*\)".*/\1/')
       msg="${status_json:0:300}"
       G_ERR="Snapshoti viga: ${msg}"
+      # Sihtserveri ajutised vead (timeout / 5xx) on taristu, mitte lingi viga –
+      # korratakse, kuid need ei suurenda ebaõnnestumiste loendurit.
+      case "${ext}" in
+        *gateway-timeout*|*timeout*) G_COUNT=0 ;;
+      esac
       echo "    Snapshoti viga: ${msg}"
       return 1
     fi
@@ -353,7 +362,8 @@ write_status() {
     echo "# Arhiivi staatus"
     echo ""
     echo "> **Viimane jooks:** ${now} · **Kestus:** ${dur_h} h ${dur_m} min · **Autentimine:** ${auth_label}"
-    echo "> **Järgmine jooks:** ~12 tundi hiljem (00:00 / 12:00 UTC)"
+    # NB! Hoia kellaajad kooskõlas .github/workflows/archive-snapshot.yml cron-iga.
+    echo "> **Järgmine jooks:** ~12 tundi hiljem (02:00 / 14:00 UTC)"
     echo ""
     echo "## Kokkuvõte"
     echo ""

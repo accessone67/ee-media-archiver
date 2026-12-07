@@ -1,7 +1,7 @@
 # Arhiivi staatus
 
 > **Viimane jooks:** 2026-12-06 22:38:15 UTC · **Kestus:** 4 h 38 min · **Autentimine:** JAH (autenditud)
-> **Järgmine jooks:** ~12 tundi hiljem (00:00 / 12:00 UTC)
+> **Järgmine jooks:** ~12 tundi hiljem (02:00 / 14:00 UTC)
 
 ## Kokkuvõte
 
