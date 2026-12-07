@@ -57,7 +57,7 @@ ei satu ühegi domeeni snapshotid alati samadele kellaaegadele.
 - Automaatsed korduskatsed ajutiste tõrgete korral
 - Snapshoti valmimise kinnitus enne õnnestunuks märkimist
 - Katkiste linkide automaatne väljakommenteerimine pärast kolme päeva pidevat ebaõnnestumist
-- Iga jooksu järel genereeritakse `STATUS.md` aruanne
+- Iga jooksu järel genereeritakse [`STATUS.md`](STATUS.md) aruanne
 - Töövoog commitib ja pushib oma muudatused ise
 
 ## Nimekirjad
@@ -88,7 +88,7 @@ Projekt haldab end ise ega vaja käsitsi sekkumist:
 - **`dedupe.sh`** – kontrollib igal jooksul dublikaate üle kõigi nimekirjade.
   Korduvad URL-id kommenteeritakse automaatselt välja (alles jääb esimene kirje,
   `master.txt` on `community.txt` suhtes prioriteetne).
-- **`STATUS.md`** – iga jooksu järel uuenev aruanne: kokkuvõte (sh õnnestumise
+- **[`STATUS.md`](STATUS.md)** – iga jooksu järel uuenev aruanne: kokkuvõte (sh õnnestumise
   määr ja kestus), master- ja kogukonna nimekirja snapshotid eraldi, ebaõnnestunud
   lingid koos põhjustega ning süsteemi info.
 - **`archive-state.tsv`** – järjestikuste ebaõnnestumiste loendur iga URL-i kohta.
