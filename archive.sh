@@ -8,7 +8,9 @@
 # 4. Peab järge järjestikuste ebaõnnestumiste kohta (archive-state.tsv).
 # 5. Kui link on ebaõnnestunud MAX_FAILURES korda järjest (vaikimisi 6 ≈ 3 päeva
 #    12 h intervalliga), kommenteerib selle nimekirjas automaatselt välja.
-# 6. Kirjutab iga jooksu järel professionaalse STATUS.md aruande.
+# 6. Proovib välja kommenteeritud (surnud) linke DEAD_RETRY_AFTER möödudes
+#    uuesti ning taastab need nimekirja, kui need jälle töötavad.
+# 7. Kirjutab iga jooksu järel professionaalse STATUS.md aruande.
 #
 # Töökindluse põhimõtted (pikaks iseseisvaks tööks):
 #   - Kiirus pole oluline, tulemus on. Ajutisi tõrkeid korratakse taganemisega.
@@ -18,6 +20,7 @@
 #     need on taristu, mitte lingi probleemid.
 #   - Sihtserveri ajutised vead (gateway-timeout / 5xx) EI loeta lingi veaks –
 #     neid korratakse, kuid need ei vii lingi väljakommenteerimiseni.
+#   - Surnud linke ei unustata – neid proovitakse DEAD_RETRY_AFTER möödudes uuesti.
 #   - Link loetakse katkiseks ja kommenteeritakse välja vaid siis, kui domeen
 #     ei lahene (DNS viga) või tuleb püsiv HTTP 400/404/410/451.
 #
@@ -34,6 +37,11 @@
 #   MAX_FAILURES          – mitu kordset ebaõnnestumist enne väljakommenteerimist
 #                           (vaikimisi: 6)
 #   STATE_FILE            – olekufail (vaikimisi: archive-state.tsv)
+#   DEAD_FILE             – välja kommenteeritud linkide olekufail
+#                           (vaikimisi: archive-dead.tsv)
+#   DEAD_RETRY_AFTER      – sekundid, kui kaua oodata, enne kui välja
+#                           kommenteeritud linki uuesti proovida
+#                           (vaikimisi: 604800 = 7 päeva)
 #   STATUS_FILE           – aruanne (vaikimisi: STATUS.md)
 # =============================================================================
 
@@ -56,6 +64,8 @@ STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-15}"
 STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-300}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 STATE_FILE="${STATE_FILE:-archive-state.tsv}"
+DEAD_FILE="${DEAD_FILE:-archive-dead.tsv}"
+DEAD_RETRY_AFTER="${DEAD_RETRY_AFTER:-604800}"   # 7 päeva sekundites
 STATUS_FILE="${STATUS_FILE:-STATUS.md}"
 START_TS=$(date -u +%s)
 
@@ -70,6 +80,8 @@ fi
 SUCCESS=0
 FAILED=0
 SKIPPED=0
+RECOVERED=0
+STILL_DEAD=0
 
 # G_* – globaalid, mille täidab archive_url / wait_for_status.
 G_TS=""
@@ -78,14 +90,17 @@ G_ERR=""
 G_COUNT=1   # 1 = loe ebaõnnestumiste hulka, 0 = taristu viga (ära loe)
 
 declare -A FAILCOUNT=()
+declare -A DEAD=()        # url -> unix-aeg, millal link kommenteeriti välja
 declare -a R_OK=()        # "url|timestamp|final_url"
 declare -a R_FAIL=()      # "url|põhjus"
+declare -a R_RETRIES=()   # "url|tulemus" (surnud linkide taastamiskatsed)
 declare -a COMMENT_OUT=()
 
 echo "Linkide failid: ${FILES}"
 echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s"
 echo "        CURL_TIMEOUT=${CURL_TIMEOUT}s, STATUS_POLL_INTERVAL=${STATUS_POLL_INTERVAL}s, STATUS_MAX_WAIT=${STATUS_MAX_WAIT}s"
 echo "        MAX_FAILURES=${MAX_FAILURES} (väljakommenteerimise piir)"
+echo "        DEAD_RETRY_AFTER=${DEAD_RETRY_AFTER}s (surnud linkide taastamiskatse)"
 if (( AUTH == 1 )); then
   echo "Autentimine: JAH"
 else
@@ -100,6 +115,15 @@ if [[ -f "${STATE_FILE}" ]]; then
     [[ "${n}" =~ ^[0-9]+$ ]] || n=1
     FAILCOUNT["${u}"]=$((n))
   done < "${STATE_FILE}"
+fi
+
+# Laadi välja kommenteeritud (surnud) linkide olek: URL -> kommenteerimise aeg.
+if [[ -f "${DEAD_FILE}" ]]; then
+  while IFS=$'\t' read -r u ts; do
+    [[ -z "${u}" || "${u}" == \#* ]] && continue
+    [[ "${ts}" =~ ^[0-9]+$ ]] || ts=$(date -u +%s)
+    DEAD["${u}"]=$((ts))
+  done < "${DEAD_FILE}"
 fi
 
 # Kas tegemist on ajutise veaga, mille korral tasub korrata?
@@ -299,6 +323,28 @@ comment_out_url() {
   return 1
 }
 
+# Taasta URL nimekirjas (eemalda väljakommenteerimine). Vaste: '# url' või '#url'.
+uncomment_url() {
+  local file="$1" url="$2"
+  local tmp="${file}.tmp"
+
+  awk -v u="${url}" '
+    {
+      t = $0
+      gsub(/^[ \t]+|[ \t]+$/, "", t)
+      if (t == ("# " u) || t == ("#" u)) { print u; next }
+      print $0
+    }
+  ' "${file}" > "${tmp}"
+
+  if grep -qxF "${url}" "${tmp}"; then
+    mv "${tmp}" "${file}"
+    return 0
+  fi
+  rm -f "${tmp}"
+  return 1
+}
+
 # Kogu kõikide failide read ühte massiivi (fail<TAB>url).
 declare -a ENTRIES=()
 
@@ -330,6 +376,18 @@ write_state() {
       printf '%s\t%s\n' "${key}" "${n}"
     done
   } > "${STATE_FILE}"
+}
+
+# Salvesta surnud linkide olekufail (URL -> kommenteerimise unix-aeg).
+write_dead() {
+  local key
+  {
+    echo "# URL<TAB>unix-aeg (millal link kommenteeriti välja)."
+    echo "# Faili haldab arhiveerimisskript automaatselt."
+    for key in "${!DEAD[@]}"; do
+      printf '%s\t%s\n' "${key}" "${DEAD["${key}"]}"
+    done
+  } > "${DEAD_FILE}"
 }
 
 # Kirjuta professionaalne STATUS.md aruanne (master + community eraldi).
@@ -442,6 +500,18 @@ write_status() {
       done
     fi
 
+    if (( ${#R_RETRIES[@]} > 0 )); then
+      echo ""
+      echo "## Surnud linkide taastamiskatsed"
+      echo ""
+      echo "| URL | Tulemus |"
+      echo "|---|---|"
+      for line in "${R_RETRIES[@]}"; do
+        IFS=$'\t' read -r url result <<< "${line}"
+        echo "| [${url}](${url}) | ${result} |"
+      done
+    fi
+
     echo ""
     echo "## Süsteemi info"
     echo ""
@@ -451,12 +521,72 @@ write_status() {
     echo "| Linkide failid | ${FILES} |"
     echo "| Järjestus | juhuslik (shuf) |"
     echo "| Olekufail | ${STATE_FILE} |"
+    echo "| Surnud linkide fail | ${DEAD_FILE} |"
+    echo "| Taastamiskatse intervall | ${DEAD_RETRY_AFTER}s |"
     echo "| Väljakommenteerimise piir | ${MAX_FAILURES} kordset ebaõnnestumist |"
 
     echo ""
     echo "---"
     echo "_Aruanne genereeritakse automaatselt GitHub Actions'i poolt pärast iga jooksu._"
   } > "${STATUS_FILE}"
+}
+
+# Proovi DEAD_RETRY_AFTER möödudes uuesti välja kommenteeritud (surnud) linke.
+# Kui link jälle töötab, jääb see nimekirja; muidu kommenteeritakse tagasi ja
+# proovitakse hiljem uuesti.
+retry_dead_links() {
+  local now url ts f handled rc reason
+
+  (( ${#DEAD[@]} > 0 )) || return 0
+  now=$(date -u +%s)
+
+  echo ""
+  echo "---------- Surnud linkide taastamiskatse ----------"
+
+  for url in "${!DEAD[@]}"; do
+    ts=${DEAD["${url}"]}
+    (( now - ts >= DEAD_RETRY_AFTER )) || continue
+
+    # Taasta URL nimekirja (eemalda kommentaar), et seda proovida.
+    handled=0
+    for f in ${FILES}; do
+      [[ -f "${f}" ]] || continue
+      if uncomment_url "${f}" "${url}"; then
+        echo "Proovin uuesti: ${url} (taastatud failis ${f})"
+        handled=1
+        break
+      fi
+    done
+
+    if (( handled == 0 )); then
+      echo "HOIATUS: ${url} taastamiseks ei leitud (rida failist kadunud?) – jätan meelde." >&2
+      DEAD["${url}"]=$((now))
+      continue
+    fi
+
+    archive_url "${url}"
+    rc=$?
+    if (( rc == 0 )); then
+      echo "    TAAS: link töötab taas – jääb nimekirja."
+      unset "DEAD[${url}]"
+      RECOVERED=$((RECOVERED + 1))
+      R_RETRIES+=("${url}"$'\t'"taastatud")
+    else
+      reason="${G_ERR:-teadmata põhjus}"
+      echo "    Link endiselt ei tööta (${reason}) – kommenteerin tagasi."
+      for f in ${FILES}; do
+        [[ -f "${f}" ]] || continue
+        if comment_out_url "${f}" "${url}"; then break; fi
+      done
+      DEAD["${url}"]=$((now))
+      STILL_DEAD=$((STILL_DEAD + 1))
+      R_RETRIES+=("${url}"$'\t'"ei tööta: ${reason}")
+    fi
+
+    sleep "${DELAY}"
+  done
+
+  echo "Taastatud: ${RECOVERED} | endiselt surnud: ${STILL_DEAD}"
 }
 
 # ---- Põhiprotsess ----
@@ -522,6 +652,7 @@ for entry in "${ENTRIES[@]}"; do
       if (( n >= MAX_FAILURES )); then
         COMMENT_OUT+=("${url}")
         FAILCOUNT["${url}"]=0
+        DEAD["${url}"]=$(date -u +%s)
         echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
       fi
     fi
@@ -548,14 +679,19 @@ if (( ${#COMMENT_OUT[@]} > 0 )); then
   done
 fi
 
+# Proovi tähtaja ületanud surnud linke uuesti.
+retry_dead_links
+
 write_state
+write_dead
 write_status
 
 echo ""
 echo "-------------------------------------------"
 echo "Kokkuvõte: õnnestus ${SUCCESS}, ebaõnnestus ${FAILED}, vahele jäetud ${SKIPPED},"
 echo "           automaatselt kommenteeritud ${#COMMENT_OUT[@]}."
-echo "Olek: ${STATE_FILE} | Aruanne: ${STATUS_FILE}"
+echo "           surnud linke taastatud ${RECOVERED}, endiselt surnud ${STILL_DEAD}."
+echo "Olek: ${STATE_FILE} | Surnud: ${DEAD_FILE} | Aruanne: ${STATUS_FILE}"
 
 # Autonoomne töö: üksikud ebaõnnestunud lingid ei peata süsteemi –
 # neid jälgitakse olekufailis ja kommenteeritakse vajadusel hiljem välja.
