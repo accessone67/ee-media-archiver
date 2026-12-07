@@ -149,22 +149,22 @@ jobs:
 
           # Kõik 7 kohustuslikku faili peavad olemas ja mittetühjad olema.
           for f in "${required[@]}"; do
-            if [[ ! -s "docs/wiki/${f}" ]]; then
-              echo "Viga: kohustuslik Wiki fail docs/wiki/${f} puudub või on tühi." >&2
+            if [[ ! -s "wiki/${f}" ]]; then
+              echo "Viga: kohustuslik Wiki fail wiki/${f} puudub või on tühi." >&2
               exit 1
             fi
           done
 
           # Suhtelised (../../) lingid on Wiki keskkonnas katkised.
-          if grep -rnE '\]\(\.\./' docs/wiki/; then
-            echo "Viga: docs/wiki/ sisaldab suhtelisi (../) linke – kasuta Wiki-sisestel linkidel ilma .md-laiendita nime või täis-URL-e." >&2
+          if grep -rnE '\]\(\.\./' wiki/; then
+            echo "Viga: wiki/ sisaldab suhtelisi (../) linke – kasuta Wiki-sisestel linkidel ilma .md-laiendita nime või täis-URL-e." >&2
             exit 1
           fi
 
           # .md-lõpuga SISElinkid Wiki lehtedele on katkised; täis-URL-id (http...) on lubatud.
-          broken_md_links="$(grep -rnE '\]\([^)]*\.md\)' docs/wiki/ | grep -vE '\]\(https?://' || true)"
+          broken_md_links="$(grep -rnE '\]\([^)]*\.md\)' wiki/ | grep -vE '\]\(https?://' || true)"
           if [[ -n "${broken_md_links}" ]]; then
-            echo "Viga: docs/wiki/ sisaldab .md-lõpuga siselinke Wiki lehtedele (kasuta linke ilma .md-laiendita):" >&2
+            echo "Viga: wiki/ sisaldab .md-lõpuga siselinke Wiki lehtedele (kasuta linke ilma .md-laiendita):" >&2
             printf '%s\n' "${broken_md_links}" >&2
             exit 1
           fi

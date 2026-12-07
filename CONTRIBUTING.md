@@ -14,7 +14,7 @@ Kui soovid lihtsalt uut lehte soovitada, ei ole Gitit ega tehnilisi oskusi vaja:
 Täida vorm (veebiaadress, asutuse või väljaande nimi, valdkond ja lühike
 põhjendus). Vorm loob GitHubi teate (`issue`), mille ülevaataja vaatab üle ja
 lisab sobiva lehe arhiivi. Lähemad valikukriteeriumid on kirjas käsiraamatu
-lehel [Kogukonna panus](docs/wiki/Kogukonna-panus.md).
+lehel [Kogukonna panus](wiki/Kogukonna-panus.md).
 
 ## 2. Arendajatele (Pull Request)
 
@@ -42,6 +42,9 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
 - Kasuta täisaadressi koos `https://` eesliitega (URL-i osa ei tohi sisaldada
   tühikuid).
 - `#` algusega read ja tühjad read jäetakse vahele.
+- `master.txt` struktuuri moodustavad sektsioonid (`# ===== Pealkiri =====`) ja
+  nende sees olevad alarühmapealkirjad (`# Alarühm`); `STATUS.md` kuvab lingid
+  nende alarühmade kaupa samas järjekorras nagu failis.
 - Duplikaadid eemaldatakse automaatselt – `master.txt` on `community.txt`
   suhtes prioriteetne (esimene kirje jääb alles).
 - `community.txt` võib sisaldada kuni **500** aktiivset URL-i.
@@ -68,13 +71,13 @@ CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral
 - kõigi `.github/**/*.yml` failide YAML-i kehtivust,
 - nimekirjade (`master.txt`, `community.txt`) vormingut: CRLF-i puudumine,
   `https://` eesliide, ohtlike märkide puudumine ja `community.txt` 500 reegel,
-- kõigi seitsme `docs/wiki/*.md` lehe olemasolu ja Wiki-lingireegleid,
+- kõigi seitsme `wiki/*.md` lehe olemasolu ja Wiki-lingireegleid,
 - duplikaate (`bash dedupe.sh --check`),
 - suitsutesti (`archive.sh` kuivkäivitus + ekspordifailide kontroll).
 
 ## Käsiraamatu (Wiki) muutmine
 
-Käsiraamat asub kaustas **`docs/wiki/`** ja sünkroonitakse automaatselt
+Käsiraamat asub kaustas **`wiki/`** ja sünkroonitakse automaatselt
 GitHub Wiki-sse (töövoog `wiki-sync.yml`). Wiki-lehtede muutmisel:
 
 - siselingid Wiki lehtedele kirjuta **ilma `.md` laiendita** (nt

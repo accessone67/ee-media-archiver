@@ -43,17 +43,17 @@
 #                             (vaikimisi: master.txt community.txt)
 #   LINKS_FILE              – üks linkide fail (legacy; LINKS_FILES on ülimuslik)
 #   DELAY                   – paus sekundites edukate päringute vahel
-#                             (vaikimisi: 15 autenditult, 30 anonüümselt)
+#                             (vaikimisi: 8 autenditult, 30 anonüümselt)
 #   MAX_RETRIES             – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
 #   BACKOFF_BASE            – korduskatse taganemise algus sekundites (vaikimisi: 30)
 #   BACKOFF_MAX             – korduskatse viivituse ülempiir sekundites (vaikimisi: 300)
 #   CURL_TIMEOUT            – ühe päringu ajalimiit sekundites (vaikimisi: 120)
 #   CONNECT_TIMEOUT         – ühenduse loomise ajalimiit (vaikimisi: 30)
-#   STATUS_POLL_INTERVAL    – status-kontrolli intervall sekundites (vaikimisi: 15)
+#   STATUS_POLL_INTERVAL    – status-kontrolli intervall sekundites (vaikimisi: 10)
 #   STATUS_MAX_WAIT         – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 300)
 #   MAX_FAILURES            – mitu kordset ebaõnnestumist enne väljakommenteerimist
 #                             (vaikimisi: 6)
-#   MAX_RUNTIME             – pehme ajapiirang sekundites (vaikimisi: 18000 = 5 h)
+#   MAX_RUNTIME             – pehme ajapiirang sekundites (vaikimisi: 20000 ≈ 5 h 33 min)
 #   CIRCUIT_BREAKER_LIMIT   – mitu järjestikust taristuviga enne seiskamist (vaikimisi: 10)
 #   MAX_DEAD_RETRIES_PER_RUN– mitu surnud linki tohib ühes jooksus proovida (vaikimisi: 15)
 #   CAPTURE_ALL             – 1 = saada capture_all=1 (vaikimisi: 0)
@@ -125,7 +125,7 @@ read -ra FILES_ARR <<< "${FILES}"
 
 # Adaptiivne DELAY: autenditud režiimis kiirem, anonüümses aeglasem.
 if (( AUTH == 1 )); then
-  DELAY="${DELAY:-15}"
+  DELAY="${DELAY:-8}"
 else
   DELAY="${DELAY:-30}"
 fi
@@ -134,10 +134,10 @@ BACKOFF_BASE="${BACKOFF_BASE:-30}"
 BACKOFF_MAX="${BACKOFF_MAX:-300}"
 CURL_TIMEOUT="${CURL_TIMEOUT:-120}"
 CONNECT_TIMEOUT="${CONNECT_TIMEOUT:-30}"
-STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-15}"
+STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-10}"
 STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-300}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
-MAX_RUNTIME="${MAX_RUNTIME:-18000}"
+MAX_RUNTIME="${MAX_RUNTIME:-20000}"
 CIRCUIT_BREAKER_LIMIT="${CIRCUIT_BREAKER_LIMIT:-10}"
 MAX_DEAD_RETRIES_PER_RUN="${MAX_DEAD_RETRIES_PER_RUN:-15}"
 CAPTURE_ALL="${CAPTURE_ALL:-0}"
@@ -241,7 +241,9 @@ declare -A LAST_OK=()       # url -> "last_unix_ts<TAB>wayback_ts<TAB>final_url"
 declare -A ACTIVE_URLS=()   # url -> fail (aktiivsete linkide mälus-dedup)
 declare -A RUN_OK=()        # url -> "wayback_ts<TAB>final_url" (selle jooksu edu)
 declare -A URL_CATEGORY=()  # url -> sektsiooni pealkiri (inimloetav kategooria)
+declare -A URL_GROUP=()     # url -> alarühma pealkiri (sektsiooni sees)
 declare -A URL_LABEL=()     # url -> inimloetav nimetus (failis valikuline)
+declare -a ORDERED_URLS=()  # URL-id faili ilmumise järjekorras (deterministlik esitus)
 declare -A FAIL_SET=()      # url -> inimloetav põhjus (selle jooksu tõrked)
 declare -A QUEUE_SET=()     # url -> 1 (järjekorda jäänud)
 declare -a R_FAIL=()        # "file<TAB>url<TAB>põhjus"
@@ -885,7 +887,7 @@ uncomment_url() {
 # -----------------------------------------------------------------------------
 collect_urls() {
   local file="$1" line url label n=0
-  local section="" base fallback t
+  local section="" group="" base fallback t
 
   base="${file##*/}"
   fallback="${base}"
@@ -911,8 +913,14 @@ collect_urls() {
         section="${section//=/ }"
         section=$(printf '%s' "${section}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
         [[ -n "${section}" ]] || section=""
+        group=""
+      else
+        # alarühma pealkiri kujul '# Pealkiri' – kehtib vaid sektsiooni sees
+        if [[ -n "${section}" ]]; then
+          group="${t#\#}"
+          group=$(printf '%s' "${group}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+        fi
       fi
-      # muud selgitavad read enne/sektsioonide vahel – ignoreeri
       continue
     fi
 
@@ -936,6 +944,7 @@ collect_urls() {
     fi
 
     ACTIVE_URLS["${url}"]="${file}"
+    ORDERED_URLS+=("${url}")
 
     # Kategooria: jooksev sektsioon või faili nimetus.
     if [[ -n "${section}" ]]; then
@@ -943,6 +952,9 @@ collect_urls() {
     else
       URL_CATEGORY["${url}"]="${fallback}"
     fi
+
+    # Alarühm: jooksev '#' pealkiri sektsiooni sees (võib jääda tühjaks).
+    URL_GROUP["${url}"]="${group}"
 
     # Nimetus: valikuline '# Nimetus' või puhas domeen/tee.
     if [[ -n "${label}" ]]; then
@@ -1320,6 +1332,41 @@ write_json() {
 }
 
 # -----------------------------------------------------------------------------
+# Ühe arhiivirea renderdamine STATUS.md "Kogu arhiiv" tabelisse.
+# -----------------------------------------------------------------------------
+render_link_row() {
+  local u="$1" icon name short final wayback unix fresh redirect time_disp links rec rest
+  icon="–"; name="${URL_LABEL[$u]:-$(default_label "$u")}"; short=$(default_label "$u")
+  final="$u"; wayback=""; unix=""; fresh=0
+  if [[ -n "${RUN_OK[$u]:-}" ]]; then
+    fresh=1; icon="🟢"
+    wayback="${RUN_OK[$u]%%$'\t'*}"; final="${RUN_OK[$u]#*$'\t'}"; [[ -z "$final" ]] && final="$u"
+    rec="${LAST_OK[$u]:-}"; unix="${rec%%$'\t'*}"
+  elif [[ -n "${LAST_OK[$u]:-}" ]]; then
+    icon="🟡"
+    rec="${LAST_OK[$u]}"; unix="${rec%%$'\t'*}"; rest="${rec#*$'\t'}"; wayback="${rest%%$'\t'*}"; final="${rest#*$'\t'}"; [[ -z "$final" ]] && final="$u"
+  elif [[ -n "${QUEUE_SET[$u]:-}" ]]; then
+    icon="⏳"
+  elif [[ -n "${FAIL_SET[$u]:-}" ]]; then
+    icon="🔴"
+  fi
+  redirect=""
+  [[ "${final}" != "${u}" ]] && redirect=" ↪️"
+  time_disp=""
+  if [[ -n "${unix}" && "${unix}" =~ ^[0-9]+$ ]]; then
+    time_disp=$(ee_time "${unix}")
+    [[ "$fresh" == 1 ]] || time_disp="${time_disp} _(eelmine)_"
+  fi
+  links=""
+  if [[ -n "${wayback}" ]]; then
+    links="[Ava koopia](https://web.archive.org/web/${wayback}/$(md_url "${final}"))"
+  fi
+  [[ -n "$links" ]] && links+=" · "
+  links+="[Võrdle muudatusi](https://web.archive.org/web/changes/$(md_url "${u}")) · [Ajalugu](https://web.archive.org/web/*/$(md_url "${u}"))"
+  echo "| ${icon} | **$(md_text "$name")** ($(md_text "$short"))${redirect} | ${time_disp:-–} | ${links} |"
+}
+
+# -----------------------------------------------------------------------------
 # STATUS.md aruanne – kogukonna- ja ajakirjandussõbralik, 11-osaline struktuur
 # -----------------------------------------------------------------------------
 write_status() {
@@ -1329,8 +1376,8 @@ write_status() {
   local alert_kind alert_text
   local u name short final wayback unix fresh icon time_disp redirect links rec rest
   local cat c total fresh_cnt
-  local -a CAT_LIST url_list xlabels bars
-  declare -A CATS SEEN_LABEL
+  local -a CAT_LIST url_list group_list render_urls xlabels bars
+  declare -A SEEN_LABEL CAT_SEEN GROUP_SEEN SEEN_ORDER
   local i e iso ev f d t_ts t_eet
   local dead_ts retry_unix retry_eet
   local key runs snaps sum_pct sum_dur avg_pct
@@ -1563,61 +1610,58 @@ write_status() {
     echo ""
   } >> "${tmp}"
 
-  CATS=()
+  # Deterministlik esitus: URL-id faili ilmumise järjekorras; lisaks taastatud
+  # linke, mis jooksus DEAD-ist tagasi kanti (neid pole ORDERED_URLS-is).
+  render_urls=("${ORDERED_URLS[@]}")
+  for u in "${ORDERED_URLS[@]}"; do SEEN_ORDER["$u"]=1; done
   for u in "${!ACTIVE_URLS[@]}"; do
-    c="${URL_CATEGORY[$u]:-Muu}"
-    CATS["${c}"]=1
+    [[ -n "${SEEN_ORDER[$u]:-}" ]] && continue
+    render_urls+=("$u")
   done
-  mapfile -t CAT_LIST < <(printf '%s\n' "${!CATS[@]}" | LC_ALL=C sort)
+
+  # Kategooriad ilmumisjärjekorras (sama järjekord nagu linkide failis).
+  CAT_LIST=()
+  for u in "${render_urls[@]}"; do
+    cat="${URL_CATEGORY[$u]:-Muu}"
+    [[ -n "${CAT_SEEN[$cat]:-}" ]] && continue
+    CAT_SEEN["$cat"]=1
+    CAT_LIST+=("$cat")
+  done
 
   for cat in "${CAT_LIST[@]}"; do
-    url_list=(); total=0; fresh_cnt=0
-    for u in "${!ACTIVE_URLS[@]}"; do
-      c="${URL_CATEGORY[$u]:-Muu}"
-      [[ "${c}" == "${cat}" ]] || continue
-      url_list+=("${u}")
+    url_list=(); group_list=(); total=0; fresh_cnt=0
+    for u in "${render_urls[@]}"; do
+      [[ "${URL_CATEGORY[$u]:-Muu}" == "$cat" ]] || continue
+      url_list+=("$u")
       total=$((total+1))
       [[ -n "${RUN_OK[$u]:-}" ]] && fresh_cnt=$((fresh_cnt+1))
+      g="${URL_GROUP[$u]:-}"
+      if [[ -z "${GROUP_SEEN[$g]:-}" ]]; then
+        GROUP_SEEN["$g"]=1
+        group_list+=("$g")
+      fi
     done
+
     {
       echo "<details><summary><b>$(md_text "${cat}")</b> — 🟢 ${fresh_cnt} / ${total} värskendatud</summary>"
       echo ""
-      echo "| Olek | Nimetus (domeen/tee) | Ajatempel (Eesti) | Lingid |"
-      echo "|---|---|---|---|"
     } >> "${tmp}"
-    while IFS= read -r u; do
-      [[ -z "$u" ]] && continue
-      icon="–"; name="${URL_LABEL[$u]:-$(default_label "$u")}"; short=$(default_label "$u")
-      final="$u"; wayback=""; unix=""; fresh=0
-      if [[ -n "${RUN_OK[$u]:-}" ]]; then
-        fresh=1; icon="🟢"
-        wayback="${RUN_OK[$u]%%$'\t'*}"; final="${RUN_OK[$u]#*$'\t'}"; [[ -z "$final" ]] && final="$u"
-        rec="${LAST_OK[$u]:-}"; unix="${rec%%$'\t'*}"
-      elif [[ -n "${LAST_OK[$u]:-}" ]]; then
-        icon="🟡"
-        rec="${LAST_OK[$u]}"; unix="${rec%%$'\t'*}"; rest="${rec#*$'\t'}"; wayback="${rest%%$'\t'*}"; final="${rest#*$'\t'}"; [[ -z "$final" ]] && final="$u"
-      elif [[ -n "${QUEUE_SET[$u]:-}" ]]; then
-        icon="⏳"
-      elif [[ -n "${FAIL_SET[$u]:-}" ]]; then
-        icon="🔴"
+
+    for g in "${group_list[@]}"; do
+      if [[ -n "$g" ]]; then
+        echo "#### $(md_text "$g")" >> "${tmp}"
+        echo "" >> "${tmp}"
       fi
-      redirect=""
-      [[ "${final}" != "${u}" ]] && redirect=" ↪️"
-      time_disp=""
-      if [[ -n "${unix}" && "${unix}" =~ ^[0-9]+$ ]]; then
-        time_disp=$(ee_time "${unix}")
-        [[ "$fresh" == 1 ]] || time_disp="${time_disp} _(eelmine)_"
-      fi
-      links=""
-      if [[ -n "${wayback}" ]]; then
-        links="[Ava koopia](https://web.archive.org/web/${wayback}/$(md_url "${final}"))"
-      fi
-      [[ -n "$links" ]] && links+=" · "
-      links+="[Võrdle muudatusi](https://web.archive.org/web/changes/$(md_url "${u}")) · [Ajalugu](https://web.archive.org/web/*/$(md_url "${u}"))"
-      echo "| ${icon} | **$(md_text "$name")** ($(md_text "$short"))${redirect} | ${time_disp:-–} | ${links} |" >> "${tmp}"
-    done < <(printf '%s\n' "${url_list[@]}" | LC_ALL=C sort)
+      echo "| Olek | Nimetus (domeen/tee) | Ajatempel (Eesti) | Lingid |" >> "${tmp}"
+      echo "|---|---|---|---|" >> "${tmp}"
+      for u in "${url_list[@]}"; do
+        [[ "${URL_GROUP[$u]:-}" == "$g" ]] || continue
+        render_link_row "$u" >> "${tmp}"
+      done
+      echo "" >> "${tmp}"
+    done
+
     {
-      echo ""
       echo "</details>"
       echo ""
     } >> "${tmp}"

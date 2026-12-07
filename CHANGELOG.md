@@ -13,19 +13,28 @@ standardit.
 - `CHANGELOG.md` (Keep a Changelog 1.1.0 + SemVer 2.0.0) kogu senise töö kirjeldamiseks.
 - Autori tagasihoidlik äramärkimine standardsetes kohtades: `LICENSE`
   (autoriõiguse rida), `README.md` (Autor ja litsents) ja käsiraamatu leht
-  `docs/wiki/Metoodika-ja-piirangud.md` (sõltumatuse jaotis).
+  `wiki/Metoodika-ja-piirangud.md` (sõltumatuse jaotis).
 
 ### Muudetud
 
+- Käsiraamatu kataloog `docs/wiki/` nimetati ümber `wiki/`-ks; viited
+  `README.md`-s, `CONTRIBUTING.md`-s, `lint.yml`-s ja `wiki-sync.yml`-s uuendati.
 - `CONTRIBUTING.md` kirjutati ümber nii, et see kajastab mõlemat
   panustamisteekonda (veebivorm `lisa-url.yml` ilma Gitita + Pull Request faili
   `community.txt`), valikulist `URL # Asutuse nimi` vormingut,
-  `bash dedupe.sh --check` käsku, `lint.yml` reegleid ja `docs/wiki/` muutmist.
+  `bash dedupe.sh --check` käsku, `lint.yml` reegleid ja `wiki/` muutmist.
 - `SECURITY.md` õiguste kirjeldus viidi vastavusse töövooga (`contents: write`
   + `issues: write`) ja täpsustati aegunud linkide automaatset käsitlust.
 - `STATUS.md` (automaatselt genereeritav aruanne) aegunud tehnilised viited
   parandati: `juhuslik (shuf)` → vanim-enne + juhuslik nihe (LRU) ning
   `archive-state.tsv` → `state/archive-state.tsv`.
+- `archive.sh` aruandlus: `STATUS.md` „Kogu arhiiv valdkondade kaupa“ osas
+  rühmitatakse lingid nüüd sektsiooni sees olevate alarühmade kaupa (`# Pealkiri`
+  read `# ===== Sektsioon =====` blokkides) ja kuvatakse `#### Alarühm`
+  pealkirjade all, säilitades linkide faili ilmumisjärjekorra.
+- `archive.sh` läbilaske vaikeväärtusi suurendati: autenditud `DELAY` 15 → 8 s,
+  `STATUS_POLL_INTERVAL` 15 → 10 s ning `MAX_RUNTIME` 18000 → 20000 s
+  (≈ 5 h 33 min), et 262 lingi nimekiri mahuks ühte jooksu.
 
 ### Parandatud
 

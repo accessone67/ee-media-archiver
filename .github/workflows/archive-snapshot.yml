@@ -12,7 +12,7 @@ on:
         type: boolean
         default: false
       max_runtime:
-        description: 'Pehme ajapiirang sekundites (tühi = vaikimisi 18000)'
+        description: 'Pehme ajapiirang sekundites (tühi = vaikimisi 20000)'
         required: false
         type: string
         default: ''

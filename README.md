@@ -126,13 +126,12 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
 | [`STATUS.md`](STATUS.md) | Reaalajas seis ja muudatused – genereeritakse iga jooksu järel. |
 | [`master.txt`](master.txt) | Peamine nimekiri – meediaväljaanded ja avaliku sektori asutused. |
 | [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
-| `exports/` | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `status.json`. |
-| `docs/wiki/` | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
-| `state/` | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
+| [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `status.json`. |
+| [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
+| [`state/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/state) | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
 | [`archive.sh`](archive.sh) | Peamine arhiveerimisskript. |
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
-| `.github/` | Töövood (`archive-snapshot.yml`, `lint.yml`, `dependabot-auto-merge.yml`) ja veebivorm (`ISSUE_TEMPLATE/lisa-url.yml`). |
 
 ## Turvalisus
 
@@ -161,8 +160,8 @@ keskkonnamuutujad (kõik valikulised):
 | Muutuja | Vaikimisi | Kirjeldus |
 |---|---|---|
 | `LINKS_FILES` | `master.txt community.txt` | Linkide failid tühikuga eraldatult. |
-| `DELAY` | `15` (autenditud) / `30` (anonüümne) | Paus sekundites edukate päringute vahel. |
-| `MAX_RUNTIME` | `18000` | Pehme ajapiirang sekundites (5 h). |
+| `DELAY` | `8` (autenditud) / `30` (anonüümne) | Paus sekundites edukate päringute vahel. |
+| `MAX_RUNTIME` | `20000` | Pehme ajapiirang sekundites (≈ 5 h 33 min). |
 | `MAX_FAILURES` | `6` | Kordsete ebaõnnestumiste arv enne väljakommenteerimist. |
 | `DEAD_RETRY_AFTER` | `604800` | Minimaalne vanus sekundites enne surnud lingi taaskatset (7 p). |
 | `DEAD_RETRY_PROB` | `25` | Tõenäosus protsentides, et surnud linki jooksus uuesti proovitakse. |
