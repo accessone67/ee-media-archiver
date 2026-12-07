@@ -1,0 +1,56 @@
+# Metoodika ja piirangud
+
+See leht selgitab inimkeeles, kuidas automaatne arhiveerimine töötab, kuidas
+süsteem tõrgetega käitub ja millised on selle ausad piirangud. Läbipaistvus on
+projekti alus – seepärast on kõik siin kirjeldatud reeglid avalikud.
+
+## Kuidas automaatne arhiveerimine töötab
+
+- **Kaks korda ööpäevas** – süsteem käivitub umbes kell **02:00** ja **14:00 UTC**.
+- **Vanim-enne järjekord** – lehti töödeldakse nii, et kõige kauem ilma uue
+  koopiata olnud lehed saavad järje esimesena.
+- **Juhuslik nihe** – igale lehele lisatakse juhuslik ajavahemik, nii et
+  arhiveerimise täpne hetk ei ole ette aimatav ega manipuleeritav.
+- **Automaatne duplikaatide välistamine** – korduvad aadressid eemaldatakse iga
+  jooksu käigus, nii et ühte lehte ei salvestata tarbetult mitu korda.
+
+## Kuidas süsteem tõrkeid kohtleb
+
+- **Ajutised tõrked ei kustuta lehte** – kui server või võrk korraks ebaõnnestub,
+  proovib süsteem hiljem uuesti ega märgi lehte kadunuks.
+- **Püsiva vea korral paus** – kui leht ebaõnnestub korduvalt (6 järjestikust
+  kontrolli, ligikaudu 3 päeva), pannakse see automaatselt pausile.
+- **Taastamiskatse** – pausil olevaid lehti proovitakse pärast vähemalt **7 päeva**
+  juhuslikel hetkedel uuesti; kui leht jälle töötab, taastatakse see arhiivi.
+- **Varasem koopia säilib** – isegi kui leht on pausil või tõrkunud, jääb viimane
+  õnnestunud koopia Internet Archive'i alles ja on edasi kättesaadav.
+
+## Tehnilised ja sisulised piirangud
+
+- **Tulemüürid ja WAF (HTTP 403)** – mõni asutus tõkestab automaatseid
+  arhiveerijaid tulemüüri või veebirakenduse kaitsesüsteemiga. Selliseid lehti ei
+  saa salvestada, kuigi need on tavainimesele sirvides kättesaadavad.
+- **`robots.txt` piirangud** – kui veebiserver keelab robots.txt reegliga
+  automaatse kopeerimise, austab süsteem seda ega salvesta lehte.
+- **Maksumüürid meediaportaalides** – tasuliste artiklite puhul salvestub see,
+  mis on avalikult nähtav (näiteks pealkiri ja sissejuhatuse eelvaade), mitte
+  kogu tasuline sisu.
+- **Keerulised JavaScripti rakendused ja dünaamilised kaardid** – täielikult
+  dünaamiliselt joonistatud sisu (näiteks interaktiivsed kaardid) ei pruugi
+  salvestatud koopias täielikult taasesitada.
+- **Failimanused** – arhiveeritakse konkreetne HTML-leht, mitte kogu domeeni
+  PDF-arhiiv; üksikud manused (PDF-id, dokumendid) ei pruugi alati kaasa
+  talletuda.
+
+## Andmekaitse ja sõltumatus
+
+- **Ainult avalik veeb** – projekt arhiveerib üksnes lehti, mis on ilma
+  sisselogimiseta kõigile nähtavad; eraelulist ega suletud sisu ei koguta.
+- **Avatud lähtekood** – kogu süsteem on avalik ja avatud lähtekoodiga
+  (MIT-litsents), nii et igaüks saab selle tööpõhimõtteid kontrollida.
+- **Iseseisev** – projekt on sõltumatu: see ei kuulu ühelegi asutusele ega
+  meediaväljaandele ning selle eesmärk on olla neutraalne ja usaldusväärne
+  avaliku teabe talletaja.
+
+Tegemist on sõltumatu avatud lähtekoodiga kodanikualgatusega, mille autor ja
+haldaja on **Tambet Paide** (`@accessone67`).

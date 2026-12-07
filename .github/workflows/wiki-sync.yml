@@ -1,0 +1,48 @@
+name: Wiki sünkroonimine
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/wiki/**']
+  workflow_dispatch: {}
+
+concurrency:
+  group: wiki-sync
+  cancel-in-progress: true
+
+jobs:
+  sync-wiki:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Lae põhirepositoorium alla
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Sünkrooni docs/wiki -> GitHub Wiki
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          WIKI_DIR="$(mktemp -d)"
+          trap 'rm -rf "${WIKI_DIR}"' EXIT
+
+          if ! git clone "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.wiki.git" "${WIKI_DIR}"; then
+            echo "::error::Wiki-kloon ebaõnnestus. Wiki pole tõenäoliselt veel loodud. Ava GitHubis repositooriumi seaded (Settings -> Features -> Wikis), lülita Wikis sisse ning loo Wiki vahekaardil üks algleht (nt 'Home'). Seejärel käivita töövoog uuesti." >&2
+            exit 1
+          fi
+
+          rsync -av --delete --exclude='.git/' docs/wiki/ "${WIKI_DIR}/"
+
+          cd "${WIKI_DIR}"
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "Sünkrooni Wiki lehed (docs/wiki)"
+            git push
+          else
+            echo "Wiki on juba ajakohane – muudatusi ei ole."
+          fi

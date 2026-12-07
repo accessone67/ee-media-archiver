@@ -3,7 +3,19 @@ name: Lint ja kontroll
 on:
   push:
     branches: [main]
+    # Olekufailid, state/ ja exports/ ei pea linti käivitama – need uuenevad
+    # iga arhiveerimisjooksu järel automaatselt.
+    paths-ignore:
+      - 'STATUS.md'
+      - 'state/**'
+      - 'exports/**'
   pull_request:
+    # Teadlikult ILMA paths-ignore'ita, et Branch Protectioni nõutud kontroll
+    # ei jääks kunagi rippuma.
+
+concurrency:
+  group: lint-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -20,29 +32,239 @@ jobs:
 
       - name: ShellCheck
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq shellcheck
-          shellcheck --severity=error archive.sh dedupe.sh
+          set -euo pipefail
+          if ! command -v shellcheck >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq shellcheck
+          fi
+          shellcheck --severity=warning archive.sh dedupe.sh
 
       - name: YAML valideerimine
         run: |
-          python3 - <<'PY'
-          import glob, yaml
-          for f in sorted(glob.glob('.github/workflows/*.yml')):
-              yaml.safe_load(open(f, encoding='utf-8'))
+          set -euo pipefail
+          if command -v ruby >/dev/null 2>&1; then
+            ruby -ryaml -e 'ARGV.each { |f| YAML.load_file(f); puts "OK: #{f}" }' \
+              .github/workflows/*.yml .github/dependabot.yml .github/ISSUE_TEMPLATE/*.yml
+          else
+            python3 - <<'PY'
+          import glob, sys
+          try:
+              import yaml
+          except ImportError:
+              sys.exit("PyYAML puudub (ja ruby samuti) – YAML-i ei saa valideerida")
+          files = sorted(
+              glob.glob('.github/workflows/*.yml')
+              + ['.github/dependabot.yml']
+              + glob.glob('.github/ISSUE_TEMPLATE/*.yml')
+          )
+          for f in files:
+              with open(f, encoding='utf-8') as fh:
+                  yaml.safe_load(fh)
               print('OK:', f)
           PY
+          fi
 
       - name: Nimekirjade kontroll
         run: |
           set -euo pipefail
+
+          # master.txt on kohustuslik, community.txt valikuline.
+          if [[ ! -f master.txt ]]; then
+            echo "Viga: master.txt puudub." >&2
+            exit 1
+          fi
+
+          # Keelatud märgid URL-is (shelli/Markdowni oht): $ ` ; | & < > \ " ' [ ]
+          bad_re='[]$`;|&<>\\"'\''[]'
+
           for f in master.txt community.txt; do
+            [[ -f "${f}" ]] || continue
             echo "Kontrollin: ${f}"
-            bad="$(grep -vE '^[[:space:]]*(#|$)' "${f}" | grep -vE '^https?://' || true)"
-            if [[ -n "${bad}" ]]; then
-              echo "Vigased read failis ${f}:" >&2
-              echo "${bad}" >&2
+
+            if grep -q $'\r' "${f}"; then
+              printf 'Viga: %s sisaldab CRLF (\\r) reavahetusi.\n' "${f}" >&2
+              exit 1
+            fi
+
+            while IFS= read -r line; do
+              t=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+              [[ -z "${t}" || "${t}" == \#* ]] && continue
+
+              # Valikuline ' # Nimetus' rea lõpus: eralda URL-i osa (enne '[[:space:]]+#').
+              if [[ "${t}" =~ ^(https?://[^[:space:]]+)[[:space:]]+#(.*)$ ]]; then
+                url="${BASH_REMATCH[1]}"
+              else
+                url="${t}"
+              fi
+              [[ -z "${url}" ]] && continue
+
+              if [[ ! "${url}" =~ ^https?:// ]]; then
+                echo "Viga: ${f} sisaldab URL-i, mis ei alga http(s)-ga: ${url}" >&2
+                exit 1
+              fi
+
+              if [[ "${url}" =~ [[:space:]] ]]; then
+                echo "Viga: ${f} sisaldab tühikuid/TAB-e URL-i osas: ${url}" >&2
+                exit 1
+              fi
+
+              if [[ "${url}" =~ ${bad_re} ]]; then
+                echo "Viga: ${f} sisaldab shelli/Markdowni-ohtlikke märke: ${url}" >&2
+                exit 1
+              fi
+
+              hostport="${url#*://}"
+              host="${hostport%%/*}"
+              if [[ -z "${host}" ]]; then
+                echo "Viga: ${f} sisaldab tühja hostiga URL-i: ${url}" >&2
+                exit 1
+              fi
+            done < "${f}"
+          done
+
+          # community.txt aktiivsete ridade piirang.
+          if [[ -f community.txt ]]; then
+            cnt=$(grep -cE '^[[:space:]]*https?://' community.txt || true)
+            if (( cnt > 500 )); then
+              echo "Viga: community.txt sisaldab ${cnt} aktiivset URL-i (lubatud kuni 500)." >&2
+              exit 1
+            fi
+          fi
+
+          echo "Nimekirjad korras."
+
+      - name: Wiki lehtede kontroll
+        run: |
+          set -euo pipefail
+
+          required=(
+            Home.md
+            _Sidebar.md
+            Ajakirjaniku-kiirjuhend.md
+            Kogutavad-andmed-ja-kasutusjuhud.md
+            Viitamine-ja-toendatavus.md
+            Kogukonna-panus.md
+            Metoodika-ja-piirangud.md
+          )
+
+          # Kõik 7 kohustuslikku faili peavad olemas ja mittetühjad olema.
+          for f in "${required[@]}"; do
+            if [[ ! -s "docs/wiki/${f}" ]]; then
+              echo "Viga: kohustuslik Wiki fail docs/wiki/${f} puudub või on tühi." >&2
               exit 1
             fi
           done
-          echo "Nimekirjad korras."
+
+          # Suhtelised (../../) lingid on Wiki keskkonnas katkised.
+          if grep -rnE '\]\(\.\./' docs/wiki/; then
+            echo "Viga: docs/wiki/ sisaldab suhtelisi (../) linke – kasuta Wiki-sisestel linkidel ilma .md-laiendita nime või täis-URL-e." >&2
+            exit 1
+          fi
+
+          # .md-lõpuga SISElinkid Wiki lehtedele on katkised; täis-URL-id (http...) on lubatud.
+          broken_md_links="$(grep -rnE '\]\([^)]*\.md\)' docs/wiki/ | grep -vE '\]\(https?://' || true)"
+          if [[ -n "${broken_md_links}" ]]; then
+            echo "Viga: docs/wiki/ sisaldab .md-lõpuga siselinke Wiki lehtedele (kasuta linke ilma .md-laiendita):" >&2
+            printf '%s\n' "${broken_md_links}" >&2
+            exit 1
+          fi
+
+          echo "Wiki lehed korras."
+
+      - name: Duplikaatide kontroll (mitte-destruktiivne)
+        run: bash dedupe.sh --check
+
+      - name: Suitsutest (dedupe.sh + archive.sh dry-run)
+        run: |
+          set -euo pipefail
+          tmpd="$(mktemp -d)"
+          trap 'rm -rf "${tmpd}"' EXIT
+          cp dedupe.sh archive.sh "${tmpd}/"
+          cd "${tmpd}"
+
+          # ---- dedupe.sh testid (sh. ' # Nimetus' kommentaarid) ----
+          cat > master.txt <<'EOF'
+          https://www.example.com/ # Näide
+          https://www.example.com
+          https://EXAMPLE.com:443/foo # Suur näide
+          https://example.com/foo#frag
+          https://example.com/bar
+          EOF
+          # eemalda heredoc'i sissetungiv taane (tühikud ridade alguses)
+          sed -i 's/^[[:space:]]*//' master.txt
+
+          printf '# community\nhttps://www.example.com/ # Kogukonna näide\nhttps://unique.example.org/\n' > community.txt
+          printf 'https://crlf.example.org/page # Nimi\r\nhttps://crlf.example.org/page/\r\n' > crlf.txt
+
+          LINKS_FILES='master.txt community.txt crlf.txt' bash dedupe.sh
+
+          # failisisene duplikaat: 1. kirje alles koos nimetusega, 2. kommenteeritud.
+          grep -q '^https://www.example.com/ # Näide$' master.txt
+          grep -q '^# https://www.example.com$' master.txt
+          # suurtähed + vaikeport jäävad esimeseks (nimetus säilib), #fragment duplikaadiks.
+          grep -q '^https://EXAMPLE.com:443/foo # Suur näide$' master.txt
+          grep -q '^# https://example.com/foo#frag$' master.txt
+          # failidevaheline duplikaat – nimetus säilib kommentaaris.
+          grep -q '^# https://www.example.com/ # Kogukonna näide$' community.txt
+          # CRLF käsitletakse duplikaadina (nimetus säilib).
+          grep -q '^https://crlf.example.org/page # Nimi' crlf.txt
+          grep -q '^# https://crlf.example.org/page/$' crlf.txt
+
+          # --check väljumiskood: duplikaadid -> 1
+          printf 'https://dup.example.org/a # Nimi\nhttps://dup.example.org/a/\n' > check_dup.txt
+          if LINKS_FILES='check_dup.txt' bash dedupe.sh --check; then
+            echo "Viga: --check ei tuvastanud duplikaate." >&2
+            exit 1
+          fi
+
+          # puhas komplekt -> 0
+          printf 'https://x.example.org/ # Nimi\n' > check_clean.txt
+          LINKS_FILES='check_clean.txt' bash dedupe.sh --check
+
+          # ---- archive.sh dry-run suitsutest (sh. ' # Nimetus') ----
+          cat > master.txt <<'EOF'
+          # ===== Avaliku sektori asutused =====
+          https://www.riigikohus.ee/et/kontaktid # Riigikohus
+          https://ojk.ee/kontakt # Ohutusjuurdluse Keskus
+          # ===== Meediaväljaanded =====
+          https://www.err.ee/
+          EOF
+          sed -i 's/^[[:space:]]*//' master.txt
+          printf '# Kogukonna nimekiri\n' > community.txt
+
+          DRY_RUN=1 DRY_RUN_WRITE=1 bash archive.sh
+
+          # Olekufailid on nüüd state/ all, ekspordid exports/ all.
+          test -f STATUS.md
+          test -f state/archive-state.tsv
+          test -f state/archive-dead.tsv
+          test -f state/archive-last.tsv
+          test -f state/archive-history.tsv
+          test -f state/archive-monthly.tsv
+          test -f state/archive-events.tsv
+          test -f state/archive-totals.json
+          grep -q 'Täielik' STATUS.md
+          grep -q 'Riigikohus' STATUS.md
+
+          # exports/snapshots.csv peab olema UTF-8 koos BOM-iga.
+          test -f exports/snapshots.csv
+          bom="$(head -c 3 exports/snapshots.csv | od -An -tx1 | tr -d ' \n')"
+          if [[ "${bom}" != "efbbbf" ]]; then
+            echo "Viga: snapshots.csv ei alga UTF-8 BOM-iga (${bom})." >&2
+            exit 1
+          fi
+          head -1 exports/snapshots.csv | grep -q 'nimekiri,kategooria,nimetus'
+
+          # exports/events.xml peab olema kehtiv XML.
+          python3 - <<'PY'
+          import xml.dom.minidom, sys
+          try:
+              xml.dom.minidom.parse('exports/events.xml')
+          except Exception as e:
+              sys.exit(f'Viga: events.xml ei ole kehtiv XML: {e}')
+          PY
+
+          # exports/status.json peab olema kehtiv JSON.
+          python3 -c "import json; json.load(open('exports/status.json'))"
+
+          echo "Suitsutest läbis edukalt."

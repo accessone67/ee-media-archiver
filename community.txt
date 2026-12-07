@@ -1,6 +1,9 @@
 # Kogukonna nimekiri – siia saab igaüks lisada arhiveeritavaid URL-e.
 # Iga rida = üks URL. '#' alguses read ja tühjad read jäetakse vahele.
-# Dublikaadid eemaldab skript automaatselt (alles jääb esimene kirje).
+# Duplikaadid eemaldab skript automaatselt (alles jääb esimene kirje).
 #
-# Näide (eemalda # ja lisa oma link):
+# Näide lihtsa lingina (eemalda # ja lisa oma link):
 # https://naide.ee/mingi-leht
+#
+# Näide koos inimloetava nimetusega (URL-i järele tühik, siis # ja nimi):
+# https://naide.ee/kontakt # Näidisasutus

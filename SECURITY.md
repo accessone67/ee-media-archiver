@@ -31,14 +31,17 @@ Vastan nii kiiresti kui võimalik ja kinnitan paranduse enne avalikustamist.
 - Internet Archive'i / Wayback Machine'i kättesaadavus või nende teenuste vead.
 - Kolmandate osapoolte veebilehtede sisu või käitumine.
 - GitHub Actions'i platvormi enda probleemid.
-- Aegunud linkide olemasolu nimekirjades (need eemaldatakse automaatselt).
+- Aegunud linkide olemasolu nimekirjades (need kommenteeritakse automaatselt
+  välja ja neid proovitakse hiljem uuesti).
 
 ## Turvapõhimõtted
 
 - **Saladusi ei hoita repositooriumis** – IA võtmed on ainult GitHub Secrets'is
   ja neid ei logita ega kirjutata ühtegi faili.
-- **Minimaalsed õigused** – töövoog kasutab ainult `contents: write`, mis on
-  vajalik `STATUS.md`, olekufaili ja nimekirjade automaatseks uuendamiseks.
+- **Minimaalsed õigused** – arhiveerimistöövoog kasutab ainult
+  `contents: write` (automaatne uuendus: `STATUS.md`, `state/`, `exports/` ja
+  nimekirjad) ning `issues: write` (HTTP 401 automaatne teavitus). Teised
+  töövood piiravad õigused oma töö minimaalselt vajalikuni.
 - **Kogukonna sisend on piiratud** – välised panused lisatakse üksnes
   `community.txt` andmefaili ning pull requestid vaadatakse enne merge'imist üle.
 - **Skript ei käivita välist koodi** – see töötleb ainult URL-ide nimekirju ja

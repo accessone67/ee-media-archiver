@@ -10,3 +10,19 @@ desktop.ini
 
 # Ajutised failid
 *.tmp
+*.tmp.*
+# Skriptide atommilised ajutised failid (mktemp mustrid)
+.cmt.*
+.unc.*
+.state.*
+.dead.*
+.last.*
+.ev.*
+.hist.*
+.mon.*
+.tot.*
+.csv.*
+.csvrows.*
+.xml.*
+.json.*
+.status.*

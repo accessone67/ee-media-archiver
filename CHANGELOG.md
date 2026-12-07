@@ -1,0 +1,140 @@
+# CHANGELOG
+
+Kõik olulised muudatused selles projektis on kirjas selles failis.
+
+Vorming järgib standardit [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/)
+ning versiooninumbrid järgivad [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
+standardit.
+
+## [Avaldamata]
+
+### Lisatud
+
+- `CHANGELOG.md` (Keep a Changelog 1.1.0 + SemVer 2.0.0) kogu senise töö kirjeldamiseks.
+- Autori tagasihoidlik äramärkimine standardsetes kohtades: `LICENSE`
+  (autoriõiguse rida), `README.md` (Autor ja litsents) ja käsiraamatu leht
+  `docs/wiki/Metoodika-ja-piirangud.md` (sõltumatuse jaotis).
+
+### Muudetud
+
+- `CONTRIBUTING.md` kirjutati ümber nii, et see kajastab mõlemat
+  panustamisteekonda (veebivorm `lisa-url.yml` ilma Gitita + Pull Request faili
+  `community.txt`), valikulist `URL # Asutuse nimi` vormingut,
+  `bash dedupe.sh --check` käsku, `lint.yml` reegleid ja `docs/wiki/` muutmist.
+- `SECURITY.md` õiguste kirjeldus viidi vastavusse töövooga (`contents: write`
+  + `issues: write`) ja täpsustati aegunud linkide automaatset käsitlust.
+- `STATUS.md` (automaatselt genereeritav aruanne) aegunud tehnilised viited
+  parandati: `juhuslik (shuf)` → vanim-enne + juhuslik nihe (LRU) ning
+  `archive-state.tsv` → `state/archive-state.tsv`.
+
+### Parandatud
+
+- Sõnastus ühtlustati üle kogu projekti: `dublikaat` → `duplikaat`.
+- GFM-i sisukorra ankur `STATUS.md` mallis: `#️-tehniline-info-ja-arendajatele`
+  → `#tehniline-info-ja-arendajatele` (emotikoni variatsioonivalija eemaldatud).
+- `archive.sh` ShellChecki hoiatused (SC2155, SC2034, SC1111) kõrvaldati –
+  skript läbib nüüd `shellcheck --severity=warning` null veaga.
+- Aegunud `shuf`-viited eemaldati (skript ei kasuta seda enam; juhuslikkuse
+  annab `RANDOM`-põhine nihe).
+- `archive.sh` JSON-validatsioon: `jq -e empty` → `jq empty` (autenditud
+  `POST /save` ja `status`-API vastuste tuvastamine ei jäänud enam bash 5.x-is
+  valesti „vigaseks JSON-iks").
+- `archive.sh` assotsiatiivse massiivi `unset` topeltjutumärgid: üksikjutumärgid
+  koos `shopt -s assoc_expand_once`-ga ei eemaldanud bash 5.2-s võtit; nüüd
+  eemalduvad surnud/taastatud linkide olekud korrektselt.
+- `archive.sh` aktiivsete linkide elutsükkel: automaatselt peatatud link
+  eemaldatakse `ACTIVE_URLS`-ist, taastatud link kantakse sinna tagasi ning
+  peatatud linkide viimane edukas koopia säilib aruannetes.
+- `.github/workflows/lint.yml` sisseehitatud skriptid läbivad nüüd ka
+  `actionlint`/ShellChecki info-tasemel: parandati Python heredoc'i taane,
+  `echo`→`printf` ning ohtlike märkide kontroll (regex-põhine).
+
+### Eemaldatud
+
+- `shuf` sõltuvuskontroll `archive.sh`-st ja sõltuvuste loetelust `README.md`-s.
+
+## [1.0.0] - 2026-12-07
+
+Tootmisvalmis autonoomne arhiveerija: kataloogistruktuur, masinloetavad
+ekspordid, kogukonnale ja ajakirjanikele suunatud käsiraamat ning töökindel
+tõrketöötlus.
+
+### Lisatud
+
+- Kataloogistruktuur `state/` (masinloetavad olekufailid) ja `exports/`
+  (kogukonna/ajakirjanduse ekspordid).
+- Ekspordifailid: `exports/snapshots.csv` (UTF-8 koos BOM-iga, Exceli-valmis),
+  `exports/events.xml` (RFC 4287 Atom voog) ja `exports/status.json`
+  (masinloetav koondseis).
+- 7-leheline Wiki käsiraamat kataloogis `docs/wiki/` ning sünkroonimistöövoog
+  `.github/workflows/wiki-sync.yml`.
+- Veebivorm `.github/ISSUE_TEMPLATE/lisa-url.yml` uute lehtede soovitamiseks
+  ilma Gitita.
+- `.github/workflows/dependabot-auto-merge.yml` (github-actions uuenduste
+  automaatne kinnitamine ja squash-liitmine).
+- `master.txt` inimloetavad `# Nimetus` sildid koos sektsioonipealkirjadega.
+- Pehme ajapiirang `MAX_RUNTIME` (vaikimisi 18000 s = 5 h).
+- Kaitselüliti `CIRCUIT_BREAKER_LIMIT` (vaikimisi 10 järjestikust taristuviga).
+- HTTP 401 automaatne teavitus: aegunud Internet Archive'i võtmete korral avab
+  töövoog sildiga `auth-expired` GitHubi teate.
+- Ajaloofailid `state/archive-history.tsv`, `state/archive-monthly.tsv`,
+  `state/archive-events.tsv` ja `state/archive-totals.json`.
+- CI suitsutestid (`.github/workflows/lint.yml`): Bashi süntaks, ShellCheck,
+  YAML-i valideerimine, nimekirjade ja Wiki lehtede kontroll, duplikaatide
+  kontroll ning kuivkäivituse suitsutest.
+
+### Muudetud
+
+- `STATUS.md` kujundati ümber kogukonna- ja ajakirjandussõbralikuks
+  armatuurlauaks: Eesti kohalik aeg (`EET`/`EEST`) + UTC, kategooriad,
+  Mermaid trendigraafik ning Waybacki „Võrdle muudatusi“ lingid.
+- `README.md` ja `CONTRIBUTING.md` uuendati.
+- Töötlemisjärjekord: vanim-enne (LRU) + juhuslik nihe – `shuf` asendati
+  numbrilise sortimise ja `RANDOM`-põhise nihkega.
+- Adaptiivne `DELAY` (15 s autenditult / 30 s anonüümselt; 429 korral suureneb).
+- Whitelist-põhine veaklassifikatsioon SPN2 `.status_ext` väärtuste järgi.
+- JSON-parsimine `jq` abil (asendab `grep`/`sed`).
+- Töövoog: `fetch-depth: 20` ja 3-kordne konflikti-ohutu rebase/push tsükkel
+  koos rikkeartefakti varundamisega (säilitusaeg 7 päeva).
+
+### Parandatud
+
+- `dedupe.sh` failisisese duplikaadi andmekao viga: ühekäiguline töötlus ja
+  `--check` režiim.
+- `wait_for_status` seinakella ajalimiit ja ühesed tagastuskoodid.
+- `POST /save` HTTP 200 JSON-vea ja `curl_rc != 0` käsitlus.
+- Katkestatav `smart_sleep()` (SIGTERM/SIGINT) ning korrektne signaalikäsitlus.
+- CRLF-, kaheksandarvu- ja `awk -v` vältimise vead.
+- `retry_dead_links` ja zombie-kirjete puhastus olekufailides.
+- `master.txt` `#kontakt` fragmendi ja duplikaat-ümbersuunamise käsitlus.
+- Dokumentatsiooni ja linkide audit.
+
+### Turvalisus
+
+- Bashi assotsiatiivse massiivi Command Injection ja aritmeetilise süstimise
+  kõrvaldamine (`assoc_expand_once`, üksikjutumärgid `unset`-is).
+- `curl` API-võtmete edastamine `chmod 600` konfiguratsioonifailiga (`-K`).
+- Range URL-i sisendivalideerimine (skeem, tühikud, ohtlikud märgid).
+- Job'i taseme `permissions` iga töövoo jaoks.
+- `workflow_dispatch` sisendite edastamine ainult `env:` kaudu (mitte
+  vahetult käsureale).
+
+### Eemaldatud
+
+- Vanad juurkataloogi `archive-*.tsv` olekufailid (automaatne ränne `state/` alla).
+- Vaikimisi `capture_all=1` lipp (nüüd valikuline `CAPTURE_ALL=1`, vaikimisi väljas).
+- `grep`/`sed`-põhine JSON-parsimine.
+
+## [0.1.0] - 2026-12-06
+
+Esialgne seadistus.
+
+### Lisatud
+
+- `archive.sh` – Wayback Machine'i Save Page Now arhiveerimisskript.
+- `.github/workflows/archive-snapshot.yml` – ajastatud arhiveerimistöövoog.
+- Esimesed Eesti meediaväljaannete lingid.
+
+[1.0.0]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v0.1.0...v1.0.0
+[0.1.0]: https://github.com/accessone67/eesti-veebiarhiveerija/releases/tag/v0.1.0
+[Avaldamata]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.0.0...HEAD

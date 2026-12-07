@@ -2,30 +2,88 @@
 
 Aitäh, et soovid projekti panustada! Projekt arhiveerib Eesti veebiväljaandeid
 ja avaliku sektori kontaktlehti Internet Archive'i Wayback Machine'i ning
-jookseb täisautomaatselt GitHub Actions'is.
+jookseb täisautomaatselt GitHub Actions'is. Panustada saab kahel viisil:
+lihtsalt veebivormi kaudu või Git'i ja pull request'iga.
 
-## Kuidas linke lisada
+## 1. Lihtne viis (ilma Gitita)
 
-1. Tee repositooriumist **fork**.
-2. Ava fail **`community.txt`**.
-3. Lisa oma URL-id – iga link omaette reale:
+Kui soovid lihtsalt uut lehte soovitada, ei ole Gitit ega tehnilisi oskusi vaja:
 
-   ```txt
-   https://naide.ee/mingi-leht
-   ```
+👉 **[Lisa uus veebileht](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=lisa-url.yml)**
 
-4. Tee **pull request**.
+Täida vorm (veebiaadress, asutuse või väljaande nimi, valdkond ja lühike
+põhjendus). Vorm loob GitHubi teate (`issue`), mille ülevaataja vaatab üle ja
+lisab sobiva lehe arhiivi. Lähemad valikukriteeriumid on kirjas käsiraamatu
+lehel [Kogukonna panus](docs/wiki/Kogukonna-panus.md).
 
-## Reeglid
+## 2. Arendajatele (Pull Request)
 
-- Kasuta täisaadressi koos `https://` eesliitega.
-- `#` algusega read on kommentaarid ja neid ignoreeritakse.
-- Dublikaadid eemaldatakse automaatselt – `master.txt` on `community.txt`
+Tehnilise panuse tegemiseks tee repositooriumist **fork**, muuda soovitud faile
+ja esita **pull request** (PR). Sagedasim panus on uute linkide lisamine faili
+**`community.txt`** – iga link omaette reale:
+
+```txt
+https://naide.ee/mingi-leht
+```
+
+### Valikuline inimloetav nimetus
+
+Soovi korral lisa URL-i järele tühik, siis `#` ja asutuse nimi – seda kuvatakse
+arhiivi aruandes ja Exceli tabelis:
+
+```txt
+https://www.riigikohus.ee/et/kontaktid # Riigikohus
+```
+
+`#` algusega read on kommentaarid ja neid ignoreeritakse.
+
+## Reeglid nimekirjadele
+
+- Kasuta täisaadressi koos `https://` eesliitega (URL-i osa ei tohi sisaldada
+  tühikuid).
+- `#` algusega read ja tühjad read jäetakse vahele.
+- Duplikaadid eemaldatakse automaatselt – `master.txt` on `community.txt`
   suhtes prioriteetne (esimene kirje jääb alles).
-- Katkised lingid eemaldatakse automaatselt pärast kolme päeva pidevat
-  ebaõnnestumist.
+- `community.txt` võib sisaldada kuni **500** aktiivset URL-i.
+- Katkised lingid ei eemalda keegi käsitsi: need kommenteeritakse automaatselt
+  välja pärast **6** kordset ebaõnnestumist (ligikaudu 3 päeva) ja neid
+  proovitakse hiljem automaatselt uuesti.
+
+## Kuidas muudatust kontrollida
+
+Enne PR-i esitamist kontrolli oma muudatus lokaalselt:
+
+```bash
+# 1. Duplikaatide kontroll (ei muuda faile; väljub koodiga 1, kui leidub duplikaate)
+bash dedupe.sh --check
+
+# 2. Lint (käivitab ka CI-s – .github/workflows/lint.yml)
+bash -n archive.sh dedupe.sh
+shellcheck --severity=warning archive.sh dedupe.sh
+```
+
+CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral:
+
+- Bashi süntaksit (`bash -n`) ja ShellChecki (`--severity=warning`),
+- kõigi `.github/**/*.yml` failide YAML-i kehtivust,
+- nimekirjade (`master.txt`, `community.txt`) vormingut: CRLF-i puudumine,
+  `https://` eesliide, ohtlike märkide puudumine ja `community.txt` 500 reegel,
+- kõigi seitsme `docs/wiki/*.md` lehe olemasolu ja Wiki-lingireegleid,
+- duplikaate (`bash dedupe.sh --check`),
+- suitsutesti (`archive.sh` kuivkäivitus + ekspordifailide kontroll).
+
+## Käsiraamatu (Wiki) muutmine
+
+Käsiraamat asub kaustas **`docs/wiki/`** ja sünkroonitakse automaatselt
+GitHub Wiki-sse (töövoog `wiki-sync.yml`). Wiki-lehtede muutmisel:
+
+- siselingid Wiki lehtedele kirjuta **ilma `.md` laiendita** (nt
+  `[Avaleht](Home)`),
+- ära kasuta suhtelisi `../` linke põhirepositooriumi failidele – kasuta
+  täis-URL-e (`https://github.com/.../blob/main/...`).
 
 ## Aruandlus
 
-Iga jooksu järel uueneb **`STATUS.md`**, kus on näha kõik snapshotid (sh
-kogukonna nimekirja omad) ja ebaõnnestunud lingid koos põhjustega.
+Iga jooksu järel uueneb **`STATUS.md`** ning `state/` ja `exports/` kataloogid.
+Need on automaatselt genereeritud failid – ära muuda neid käsitsi, sest järgmine
+arhiveerimisjooks kirjutab need üle.

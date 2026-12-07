@@ -1,12 +1,24 @@
 # Eesti veebiarhiveerija
 
 [![Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
+[![Lint ja kontroll](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml)
+[![Arhiivi seis](https://img.shields.io/badge/arhiivi_seis-STATUS.md-informational)](STATUS.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 Automaatne lahendus Eesti veebiväljaannete ja avaliku sektori kontaktlehtede
 arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/).
 Projekt jookseb täielikult **GitHub Actions'is** – eraldi serverit, kohalikku
 seadistust ega käsitsi haldamist pole vaja.
+
+## Kiirligipääs (kogukonnale ja ajakirjanikele)
+
+| Mida vajad? | Link |
+|---|---|
+| 📖 Käsiraamat ajakirjanikele ja kogukonnale | [Ava Wiki](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) |
+| 🟢 Reaalajas arhiivi seis ja muudatused | [STATUS.md](STATUS.md) |
+| 📊 Exceli-valmis tabel kõigist lehtedest | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
+| 🔔 Muudatuste RSS/Atom voog | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |
+| ➕ Uue lehe soovitamise veebivorm | [Lisa uus veebileht](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=lisa-url.yml) |
 
 ## Mis on Internet Archive?
 
@@ -45,90 +57,119 @@ sõltumatu, muutumatu jälje, mida igaüks saab hiljem Wayback Machine'is kontro
 See toetab kodanikukontrolli, ajakirjandust, teadustööd ja ajaloolist täpsust –
 avalikku infot ei saa enam lihtsalt "kaduma panna".
 
-## Kuidas see töötab
-
-Töövoog käivitub automaatselt **iga 12 tunni tagant** (02:00 ja 14:00 UTC) ja
-arhiveerib kõik nimekirjades loetletud URL-id **juhuslikus järjekorras** – nii
-ei satu ühegi domeeni snapshotid alati samadele kellaaegadele.
-
-- Täisautomaatne ajastatud käivitus
-- Juhuslik töötlemisjärjekord igal jooksul
-- Dublikaatide automaatne tuvastamine ja väljakommenteerimine
-- Automaatsed korduskatsed ajutiste tõrgete korral
-- Snapshoti valmimise kinnitus enne õnnestunuks märkimist
-- Katkiste linkide automaatne väljakommenteerimine pärast kolme päeva pidevat ebaõnnestumist
-- Iga jooksu järel genereeritakse [`STATUS.md`](STATUS.md) aruanne
-- Töövoog commitib ja pushib oma muudatused ise
-
-## Nimekirjad
-
-| Fail | Kirjeldus |
-|------|-----------|
-| `master.txt` | Peamine nimekiri – meediaväljaanded ja avaliku sektori asutused. |
-| `community.txt` | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
-
 ## URL-ide lisamine
 
-Uued lingid lisatakse nimekirja – iga veebileht omaette reale:
+### 1. Lihtne viis (ilma Gitita)
+
+Täida veebivorm – tehnilisi oskusi pole vaja:
+
+👉 **[Lisa uus veebileht](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=lisa-url.yml)**
+
+Vormis küsin veebiaadressi, asutuse või väljaande nime, valdkonna ja lühikese
+põhjenduse. Pärast ülevaatust lisatakse leht arhiivi.
+
+### 2. Arendajatele (Pull Request)
+
+Lisa rida faili `community.txt` – iga link omaette reale:
 
 ```txt
-https://www.err.ee/
-https://www.postimees.ee/
+https://naide.ee/mingi-leht
+```
+
+Võid lisada ka valikulise inimloetava nimetuse (URL-i järele tühik, siis `#` ja
+nimi) – seda kuvatakse arhiivi aruandes ja Exceli tabelis:
+
+```txt
+https://www.riigikohus.ee/et/kontaktid # Riigikohus
 ```
 
 - `#` algusega read on kommentaarid ja neid ignoreeritakse.
 - Kasuta täisaadressi koos `https://` eesliitega.
-- **Kogukonna lingid lisa faili `community.txt`** – pull requestid on teretulnud
-  ja merge'itakse hea meelega. Täpsem juhend: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Duplikaadid eemaldab skript automaatselt – `master.txt` on `community.txt`
+  suhtes prioriteetne (esimene kirje jääb alles).
+- Täpsem juhend: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-## Automaatne haldus
+## Kuidas süsteem töötab ja töökindlus
 
-Projekt haldab end ise ega vaja käsitsi sekkumist:
+- **Ajastus** – töövoog käivitub 2× ööpäevas: kell **02:00 ja 14:00 UTC**.
+- **Töötlemisjärjekord** – URL-id töödeldakse **LRU** põhimõttel (vanim-enne)
+  koos **juhusliku nihkega**, nii et ühegi domeeni snapshotid ei satu alati
+  samale kellaajale.
+- **Duplikaadid** – `dedupe.sh` eemaldab korduvad URL-id igal jooksul
+  (single-pass, atomaarne; esimene kirje jääb alles).
+- **Kategooriad ja nimetused** – nimekirjades toetatakse sektsioone ja
+  valikulist `URL # Nimetus` vormingut, nii et aruanded kuvavad inimloetavaid
+  nimesid ja valdkondi.
+- **Muudatuste jälgimine** – sündmuste logisse salvestatakse
+  `REDIRECT_CHANGED` (ümbersuunamine muutus), `COMMENTED_OUT` (link peatati),
+  `RECOVERED` (link taastus), `AUTH_EXPIRED` / `AUTH_RECOVERED` ja
+  `CIRCUIT_BREAKER` sündmused.
+- **Ajaeelarve** – pehme ajapiirang **`MAX_RUNTIME` = 5 tundi** hoiab jooksu
+  GitHub Actions'i eelarves.
+- **Kaitselüliti** – liiga palju järjestikuseid taristuvigu peatab jooksu
+  puhtalt, et vältida mõttetut API koormust.
+- **Adaptiivne viivitus** – viivitus suureneb rate-limit'i (HTTP 429) korral
+  automaatselt.
+- **HTTP 401 fallback** – Internet Archive'i võtmete aegumisel lülitub skript
+  automaatselt anonüümsele režiimile **ega hakka linke massiliselt eemaldama**;
+  töövoog avab vajadusel automaatse Issue teavituse.
+- **Katkised lingid** – kommenteeritakse välja alles pärast **6 kordset
+  püsivat ebaõnnestumist** (≈ 3 päeva); surnud linke proovitakse uuesti pärast
+  minimaalselt **7 päeva** juhusliku tõenäosusega (**25%** jooksus).
+- **Hooldus** – Dependabot hoiab tegevused ajakohasena ja CI (`lint.yml`)
+  kontrollib skripte, YAML-e ja nimekirju iga muudatuse korral.
 
-- **`dedupe.sh`** – kontrollib igal jooksul dublikaate üle kõigi nimekirjade.
-  Korduvad URL-id kommenteeritakse automaatselt välja (alles jääb esimene kirje,
-  `master.txt` on `community.txt` suhtes prioriteetne).
-- **[`STATUS.md`](STATUS.md)** – iga jooksu järel uuenev aruanne: kokkuvõte (sh õnnestumise
-  määr ja kestus), master- ja kogukonna nimekirja snapshotid eraldi, ebaõnnestunud
-  lingid koos põhjustega ning süsteemi info.
-- **`archive-state.tsv`** – järjestikuste ebaõnnestumiste loendur iga URL-i kohta.
-- Kui link ebaõnnestub **6 korda järjest** (≈ kolm päeva 12 h intervalliga),
-  kommenteeritakse see nimekirjas automaatselt välja.
-- **`archive-dead.tsv`** – välja kommenteeritud (surnud) linkide meelespea.
-  Pärast minimaalset **7 päeva** proovitakse neid linke igal jooksul **juhusliku
-  tõenäosusega** (vaikimisi 25%) uuesti ning need, mis jälle töötavad,
-  taastatakse – nii pole taastamiskatse hetk ette tuletatav
-  (`DEAD_RETRY_AFTER`, `DEAD_RETRY_PROB`).
+## Repositooriumi ülesehitus
 
-## Töökindlus (pikaks autonoomseks tööks)
-
-Skript on ehitatud eeldusega, et see jookseb aastaid ilma käsitsi sekkumiseta:
-
-- **IA võtmete aegumine** – kui autentimine ebaõnnestub (HTTP 401), lülitub
-  skript automaatselt anonüümsele režiimile ega hakka linke massiliselt eemaldama.
-- **Rate-limit ja ligipääsukeelud** – HTTP 429 / 403 / 000 loetakse taristu
-  tõrgeteks, mitte lingi vigadeks; neid korratakse, kuid need ei vii lingi
-  väljakommenteerimiseni.
-- **Katkised lingid** – eemaldatakse automaatselt alles pärast 6 kordset
-  ebaõnnestumist (≈ 3 päeva).
-- **Surnud lingid** – neid ei unustata: pärast minimaalset ooteaega proovitakse
-  neid juhusliku tõenäosusega uuesti, nii et hetk pole ette tuletatav.
-- **Dublikaadid** – `dedupe.sh` eemaldab korduvad URL-id igal jooksul.
-- **Juhuslik järjekord** – URL-id segatakse `shuf`-iga, et domeenide snapshotid
-  ei tekiks alati samadel kellaaegadel.
-- **Iseseisev commitimine** – töövoog kirjutab ja commitib oma muudatused ise,
-  hoides repositooriumi ka GitHubi 60-päeva inaktiivsusreegli vastu aktiivsena.
-
-## Märkused
-
-- Mõned veebilehed suunavad ümber teisele aadressile – sel juhul salvestab
-  Wayback Machine lõpliku (ümbersuunatud) URL-i.
+| Fail / kataloog | Kirjeldus |
+|---|---|
+| [`STATUS.md`](STATUS.md) | Reaalajas seis ja muudatused – genereeritakse iga jooksu järel. |
+| [`master.txt`](master.txt) | Peamine nimekiri – meediaväljaanded ja avaliku sektori asutused. |
+| [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
+| `exports/` | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `status.json`. |
+| `docs/wiki/` | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
+| `state/` | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
+| [`archive.sh`](archive.sh) | Peamine arhiveerimisskript. |
+| [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
+| [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
+| `.github/` | Töövood (`archive-snapshot.yml`, `lint.yml`, `dependabot-auto-merge.yml`) ja veebivorm (`ISSUE_TEMPLATE/lisa-url.yml`). |
 
 ## Turvalisus
 
 Turvaprobleemidest teavitamise juhised: [`SECURITY.md`](SECURITY.md).
 
-## Litsents
+## Autor ja litsents
 
-[MIT](LICENSE) © 2026 accessone67 – ingliskeelne originaal on õiguslikult siduv,
-failis on ka informatiivne eestikeelne tõlge.
+Projekti autor ja haldaja: **Tambet Paide** ([@accessone67](https://github.com/accessone67)) · Litsents: [MIT](LICENSE)
+
+[MIT](LICENSE) © 2026 Tambet Paide (accessone67) – ingliskeelne originaal on
+õiguslikult siduv, failis on ka informatiivne eestikeelne tõlge.
+
+<details>
+<summary><b>⚙️ Tehniline seadistus ja kohalik käivitamine (arendajatele)</b></summary>
+
+Kohalik kuivkäivitus (ei tee päringuid ega muuda linkide faile, kuid kirjutab
+oleku- ja aruandefailid):
+
+```bash
+DRY_RUN=1 DRY_RUN_WRITE=1 bash archive.sh
+```
+
+Skript vajab `bash`, `curl`, `jq` ja `awk`. Olulisemad
+keskkonnamuutujad (kõik valikulised):
+
+| Muutuja | Vaikimisi | Kirjeldus |
+|---|---|---|
+| `LINKS_FILES` | `master.txt community.txt` | Linkide failid tühikuga eraldatult. |
+| `DELAY` | `15` (autenditud) / `30` (anonüümne) | Paus sekundites edukate päringute vahel. |
+| `MAX_RUNTIME` | `18000` | Pehme ajapiirang sekundites (5 h). |
+| `MAX_FAILURES` | `6` | Kordsete ebaõnnestumiste arv enne väljakommenteerimist. |
+| `DEAD_RETRY_AFTER` | `604800` | Minimaalne vanus sekundites enne surnud lingi taaskatset (7 p). |
+| `DEAD_RETRY_PROB` | `25` | Tõenäosus protsentides, et surnud linki jooksus uuesti proovitakse. |
+| `CIRCUIT_BREAKER_LIMIT` | `10` | Järjestikuste taristuvigade arv enne seiskamist. |
+| `DRY_RUN` | `0` | `1` = ei tee curl päringuid ega muuda linkide faile. |
+| `DRY_RUN_WRITE` | `0` | `1` = kirjuta oleku-/aruandefailid ka DRY_RUN korral. |
+
+Kogu seadistuste loetelu koos selgitustega on `archive.sh` päises.
+
+</details>

@@ -4,7 +4,18 @@ on:
   schedule:
     # Käivitub iga 12 tunni tagant: 02:00 ja 14:00 UTC.
     - cron: '0 2,14 * * *'
-  workflow_dispatch: {}   # Võimaldab käsitsi käivitada
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry-run (ei tee päringuid ega muuda faile)'
+        required: false
+        type: boolean
+        default: false
+      max_runtime:
+        description: 'Pehme ajapiirang sekundites (tühi = vaikimisi 18000)'
+        required: false
+        type: string
+        default: ''
 
 # Ohutus: kui ajastatud ja käsitsi jooks satuvad kokku, ootab uus jooks
 # eelmise lõppu, selle asemel et kaks arhiveerimist korraga jooksutada.
@@ -12,36 +23,130 @@ concurrency:
   group: wayback-archive
   cancel-in-progress: false
 
-permissions:
-  contents: write   # skript kommenteerib linke, kirjutab STATUS.md ja commitib ise
-
 jobs:
   archive:
     runs-on: ubuntu-latest
-    timeout-minutes: 360   # GitHubi maksimum – 263 URL-i jooksevad ~4–5 h
+    timeout-minutes: 350   # GitHubi maksimum – suur nimekiri jookseb mitu tundi
+    permissions:
+      contents: write
+      issues: write
     steps:
       - name: Lae repositoorium alla
+        id: checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 20   # piisab rebase'iks, hoiab kloonimise kiirena
 
-      - name: Eemalda dublikaadid
+      - name: Kontrolli duplikaate (mitte-destruktiivne)
+        if: inputs.dry_run == true
+        run: bash dedupe.sh --check
+
+      - name: Eemalda duplikaadid
+        if: inputs.dry_run != true
         run: bash dedupe.sh
 
       - name: Arhiveeri lingid Wayback Machine'i
         env:
           IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
           IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
+          DRY_RUN: ${{ inputs.dry_run == true && '1' || '0' }}
+          MAX_RUNTIME: ${{ inputs.max_runtime }}
         run: bash archive.sh
 
       - name: Committi ja pushi automaatsed muudatused
-        if: success() || failure()
+        if: (success() || failure()) && steps.checkout.outcome == 'success' && inputs.dry_run != true
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if [[ -n "$(git status --porcelain)" ]]; then
-            git add -A
-            git commit -m "chore: uuenda arhiivi olekut ja staatust [$(date -u +%Y-%m-%dT%H:%M:%SZ)]" || true
-            git pull --rebase origin main --no-edit || true
-            git push
-          else
+
+          # Sihitud failid: inimloetavad põhifailid + masinloetav state/ +
+          # kogukonna ekspordid exports/ (lisatakse ainult olemasolevad).
+          existing=()
+          for f in master.txt community.txt STATUS.md; do
+            [[ -f "${f}" ]] && existing+=("${f}")
+          done
+          [[ -d state ]] && existing+=(state)
+          [[ -d exports ]] && existing+=(exports)
+
+          if (( ${#existing[@]} == 0 )); then
             echo "Muudatusi pole – pushi ei tehta."
+            exit 0
+          fi
+
+          git add -- "${existing[@]}"
+
+          # Ränne state/ alla: eemalda vanad juurkataloogi olekufailid,
+          # kui need on veel repositooriumis (git rm --ignore-unmatch).
+          git rm --ignore-unmatch --quiet \
+            archive-state.tsv archive-dead.tsv archive-last.tsv 2>/dev/null || true
+
+          if git diff --cached --quiet; then
+            echo "Muudatusi pole – pushi ei tehta."
+            exit 0
+          fi
+
+          git commit -m "chore: uuenda arhiivi olekut ja staatust [$(date -u +%Y-%m-%dT%H:%M:%SZ)]"
+
+          # 3-kordne fetch + rebase + push tsükkel (konflikti korral lõpeta puhtalt).
+          pushed=0
+          for i in 1 2 3; do
+            if ! git fetch origin "${{ github.ref_name }}" --depth=20; then
+              echo "::error::git fetch ebaõnnestus (katse ${i})."
+              exit 1
+            fi
+
+            if ! git rebase "origin/${{ github.ref_name }}"; then
+              echo "::error::git rebase konflikt – tühistan ja lõpetan."
+              git rebase --abort
+              exit 1
+            fi
+
+            if git push origin "HEAD:${{ github.ref_name }}"; then
+              pushed=1
+              break
+            fi
+          done
+
+          if (( pushed != 1 )); then
+            echo "::error::git push ebaõnnestus pärast 3 katset."
+            exit 1
+          fi
+
+      - name: Varunda artefaktid (ebaõnnestunud push)
+        if: failure() && steps.checkout.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: archive-state-${{ github.run_id }}
+          path: |
+            STATUS.md
+            state/
+            exports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Teavita IA võtmete olekust
+        if: always() && inputs.dry_run != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${IA_AUTH_EXPIRED:-}" == "1" ]]; then
+            gh label create auth-expired \
+              --description "Internet Archive API võtmed aegunud (HTTP 401)" >/dev/null 2>&1 || true
+
+            open_count="$(gh issue list --label auth-expired --state open --json number --jq 'length')"
+            if [[ "${open_count}" == "0" ]]; then
+              gh issue create \
+                --title "Internet Archive API võtmed ei tööta (HTTP 401)" \
+                --label auth-expired \
+                --body "Automaatne teavitus: arhiveerimistöövoog tuvastas HTTP 401 – Internet Archive'i võtmed on aegunud või valed. Palun uuenda salajased võtmed (\`IA_ACCESS_KEY\` / \`IA_SECRET_KEY\`)."
+            fi
+          elif [[ "${IA_AUTH_OK:-}" == "1" ]]; then
+            gh issue list --label auth-expired --state open --json number --jq '.[].number' \
+              | while read -r n; do
+                  [[ -z "${n}" ]] && continue
+                  gh issue close "${n}" --comment "Autentimine toimib taas – võtmed on korras."
+                done
           fi

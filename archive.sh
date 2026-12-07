@@ -5,12 +5,23 @@
 # 1. Loeb URL-id linkide failidest (vaikimisi master.txt ja community.txt).
 # 2. Saadab iga URL-i Wayback Machine'i Save Page Now (SPN2) API-le.
 # 3. Kontrollib status-API kaudu, et snapshot on PÄRISELT valmis.
-# 4. Peab järge järjestikuste ebaõnnestumiste kohta (archive-state.tsv).
+# 4. Peab järge järjestikuste ebaõnnestumiste kohta (state/archive-state.tsv).
 # 5. Kui link on ebaõnnestunud MAX_FAILURES korda järjest (vaikimisi 6 ≈ 3 päeva
 #    12 h intervalliga), kommenteerib selle nimekirjas automaatselt välja.
 # 6. Proovib välja kommenteeritud (surnud) linke DEAD_RETRY_AFTER möödudes
 #    juhusliku tõenäosusega uuesti ning taastab need, kui need jälle töötavad.
-# 7. Kirjutab iga jooksu järel professionaalse STATUS.md aruande.
+# 7. Kirjutab iga jooksu järel kogukonna-/ajakirjandussõbraliku STATUS.md aruande
+#    ning masinloetavad ekspordifailid exports/ alla (CSV, Atom/RSS, JSON).
+# 8. Peab arvet viimase eduka snapshoti kohta (state/archive-last.tsv) ja töötleb
+#    URL-e vanim-enne põhimõttel juhusliku nihkega.
+# 9. Peab sündmuste logi (state/archive-events.tsv) ja jooksu ajaloo ringpuhvreid
+#    (state/archive-history.tsv, state/archive-monthly.tsv, state/archive-totals.json).
+#
+# Kataloogistruktuur:
+#   repositooriumi juur – ainult inimloetavad põhifailid:
+#       STATUS.md, README.md, master.txt, community.txt, archive.sh, dedupe.sh
+#   state/  – masinloetavad olekufailid
+#   exports/ – kogukonna/ajakirjanduse ekspordifailid (CSV, Atom, JSON)
 #
 # Töökindluse põhimõtted (pikaks iseseisvaks tööks):
 #   - Kiirus pole oluline, tulemus on. Ajutisi tõrkeid korratakse taganemisega.
@@ -24,31 +35,82 @@
 #     juhusliku tõenäosusega uuesti, nii et hetk pole ette ennustatav.
 #   - Link loetakse katkiseks ja kommenteeritakse välja vaid siis, kui domeen
 #     ei lahene (DNS viga) või tuleb püsiv HTTP 400/404/410/451.
+#   - Kaitselüliti katkestab jooksu puhtalt, kui tekib liiga palju järjestikuseid
+#     taristuvigu; pehme ajapiirang (MAX_RUNTIME) hoiab jooksu eelarves.
 #
 # Seadistamine keskkonnamuutujatega (kõik valikulised):
-#   LINKS_FILES           – linkide failid tühikuga eraldatult
-#                           (vaikimisi: master.txt community.txt)
-#   LINKS_FILE            – üks linkide fail (legacy; LINKS_FILES on ülimuslik)
-#   DELAY                 – paus sekundites edukate päringute vahel (vaikimisi: 30)
-#   MAX_RETRIES           – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
-#   BACKOFF_BASE          – korduskatse taganemise algus sekundites (vaikimisi: 30)
-#   CURL_TIMEOUT          – ühe päringu ajalimiit sekundites (vaikimisi: 120)
-#   STATUS_POLL_INTERVAL  – status-kontrolli intervall sekundites (vaikimisi: 15)
-#   STATUS_MAX_WAIT       – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 300)
-#   MAX_FAILURES          – mitu kordset ebaõnnestumist enne väljakommenteerimist
-#                           (vaikimisi: 6)
-#   STATE_FILE            – olekufail (vaikimisi: archive-state.tsv)
-#   DEAD_FILE             – välja kommenteeritud linkide olekufail
-#                           (vaikimisi: archive-dead.tsv)
-#   DEAD_RETRY_AFTER      – minimaalne vanus sekundites, enne kui surnud linki
-#                           tohib uuesti proovida (vaikimisi: 604800 = 7 päeva)
-#   DEAD_RETRY_PROB       – tõenäosus protsentides, et vanuse ületanud surnud
-#                           linki antud jooksul proovitakse (vaikimisi: 25).
-#                           Muudab taastamiskatse hetke juhuslikuks.
-#   STATUS_FILE           – aruanne (vaikimisi: STATUS.md)
+#   LINKS_FILES             – linkide failid tühikuga eraldatult
+#                             (vaikimisi: master.txt community.txt)
+#   LINKS_FILE              – üks linkide fail (legacy; LINKS_FILES on ülimuslik)
+#   DELAY                   – paus sekundites edukate päringute vahel
+#                             (vaikimisi: 15 autenditult, 30 anonüümselt)
+#   MAX_RETRIES             – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
+#   BACKOFF_BASE            – korduskatse taganemise algus sekundites (vaikimisi: 30)
+#   BACKOFF_MAX             – korduskatse viivituse ülempiir sekundites (vaikimisi: 300)
+#   CURL_TIMEOUT            – ühe päringu ajalimiit sekundites (vaikimisi: 120)
+#   CONNECT_TIMEOUT         – ühenduse loomise ajalimiit (vaikimisi: 30)
+#   STATUS_POLL_INTERVAL    – status-kontrolli intervall sekundites (vaikimisi: 15)
+#   STATUS_MAX_WAIT         – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 300)
+#   MAX_FAILURES            – mitu kordset ebaõnnestumist enne väljakommenteerimist
+#                             (vaikimisi: 6)
+#   MAX_RUNTIME             – pehme ajapiirang sekundites (vaikimisi: 18000 = 5 h)
+#   CIRCUIT_BREAKER_LIMIT   – mitu järjestikust taristuviga enne seiskamist (vaikimisi: 10)
+#   MAX_DEAD_RETRIES_PER_RUN– mitu surnud linki tohib ühes jooksus proovida (vaikimisi: 15)
+#   CAPTURE_ALL             – 1 = saada capture_all=1 (vaikimisi: 0)
+#   IF_NOT_ARCHIVED_WITHIN  – valikuline SPN2 parameeter (saadetakse vaid kui täidetud)
+#   DRY_RUN                 – 1 = ei tee curl päringuid ega muuda linkide faile
+#   DRY_RUN_WRITE           – 1 = kirjuta oleku-/aruandefailid ka DRY_RUN korral
+#   STATE_FILE              – olekufail (vaikimisi: state/archive-state.tsv)
+#   DEAD_FILE               – välja kommenteeritud linkide olekufail
+#                             (vaikimisi: state/archive-dead.tsv)
+#   LAST_FILE               – viimase eduka snapshoti fail (vaikimisi: state/archive-last.tsv)
+#   HISTORY_FILE            – jooksu ajaloo ringpuhver (state/archive-history.tsv)
+#   MONTHLY_FILE            – kuu statistika ringpuhver (state/archive-monthly.tsv)
+#   EVENTS_FILE             – sündmuste logi (state/archive-events.tsv)
+#   TOTALS_FILE             – eluea loendurid (state/archive-totals.json)
+#   DEAD_RETRY_AFTER        – minimaalne vanus sekundites, enne kui surnud linki
+#                             tohib uuesti proovida (vaikimisi: 604800 = 7 päeva)
+#   DEAD_RETRY_PROB         – tõenäosus protsentides, et vanuse ületanud surnud
+#                             linki antud jooksul proovitakse (vaikimisi: 25)
+#   STATUS_FILE             – aruanne (vaikimisi: STATUS.md)
+#   SCHEDULE_DESC           – järgmise jooksu kirjeldus STATUS.md-s
 # =============================================================================
 
 set -uo pipefail   # teadlikult ILMA 'set -e'ta – vead käsitletakse allpool
+
+# Assotsiatiivsete massiivide turvalisus: väldi Command Injection laiendamisel.
+shopt -s assoc_expand_once 2>/dev/null || true
+
+# -----------------------------------------------------------------------------
+# Sõltuvuste kontroll
+# -----------------------------------------------------------------------------
+for dep in jq curl awk; do
+  if ! command -v "${dep}" >/dev/null 2>&1; then
+    echo "Viga: vajalik sõltuvus '${dep}' puudub PATH-is." >&2
+    exit 1
+  fi
+done
+
+# -----------------------------------------------------------------------------
+# Seaded ja numbriliste keskkonnamuutujate valideerimine
+# -----------------------------------------------------------------------------
+validate_number() {
+  local name="$1" val="$2"
+  if [[ -n "${val}" && ! "${val}" =~ ^[0-9]+$ ]]; then
+    echo "Viga: keskkonnamuutuja ${name} peab olema mittenegatiivne täisarv (saadi: '${val}')." >&2
+    exit 1
+  fi
+}
+
+# Autentimisrežiim. Kui IA võtmed on seatud, algab autenditult; HTTP 401 korral
+# lülitub jooks automaatselt anonüümsele režiimile.
+if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
+  AUTH=1
+else
+  AUTH=0
+fi
+AUTH_EXPIRED=0
+AUTH_EXPIRED_LOGGED=0
 
 # Linkide failid: LINKS_FILES > LINKS_FILE > vaikimisi mõlemad nimekirjad.
 if [[ -n "${LINKS_FILES:-}" ]]; then
@@ -58,105 +120,439 @@ elif [[ -n "${LINKS_FILE:-}" ]]; then
 else
   FILES="master.txt community.txt"
 fi
+# Faililoend Bashi massiivi – väldib sõnadeks jagamist ja globbingut.
+read -ra FILES_ARR <<< "${FILES}"
 
-DELAY="${DELAY:-30}"
+# Adaptiivne DELAY: autenditud režiimis kiirem, anonüümses aeglasem.
+if (( AUTH == 1 )); then
+  DELAY="${DELAY:-15}"
+else
+  DELAY="${DELAY:-30}"
+fi
 MAX_RETRIES="${MAX_RETRIES:-5}"
 BACKOFF_BASE="${BACKOFF_BASE:-30}"
+BACKOFF_MAX="${BACKOFF_MAX:-300}"
 CURL_TIMEOUT="${CURL_TIMEOUT:-120}"
+CONNECT_TIMEOUT="${CONNECT_TIMEOUT:-30}"
 STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-15}"
 STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-300}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
-STATE_FILE="${STATE_FILE:-archive-state.tsv}"
-DEAD_FILE="${DEAD_FILE:-archive-dead.tsv}"
-DEAD_RETRY_AFTER="${DEAD_RETRY_AFTER:-604800}"   # minimaalne vanus: 7 päeva
-DEAD_RETRY_PROB="${DEAD_RETRY_PROB:-25}"         # % tõenäosus igal jooksul
+MAX_RUNTIME="${MAX_RUNTIME:-18000}"
+CIRCUIT_BREAKER_LIMIT="${CIRCUIT_BREAKER_LIMIT:-10}"
+MAX_DEAD_RETRIES_PER_RUN="${MAX_DEAD_RETRIES_PER_RUN:-15}"
+CAPTURE_ALL="${CAPTURE_ALL:-0}"
+IF_NOT_ARCHIVED_WITHIN="${IF_NOT_ARCHIVED_WITHIN:-}"
+DRY_RUN="${DRY_RUN:-0}"
+DRY_RUN_WRITE="${DRY_RUN_WRITE:-0}"
+STATE_FILE="${STATE_FILE:-state/archive-state.tsv}"
+DEAD_FILE="${DEAD_FILE:-state/archive-dead.tsv}"
+LAST_FILE="${LAST_FILE:-state/archive-last.tsv}"
+HISTORY_FILE="${HISTORY_FILE:-state/archive-history.tsv}"
+MONTHLY_FILE="${MONTHLY_FILE:-state/archive-monthly.tsv}"
+EVENTS_FILE="${EVENTS_FILE:-state/archive-events.tsv}"
+TOTALS_FILE="${TOTALS_FILE:-state/archive-totals.json}"
+EXPORT_DIR="${EXPORT_DIR:-exports}"
+CSV_FILE="${CSV_FILE:-exports/snapshots.csv}"
+XML_FILE="${XML_FILE:-exports/events.xml}"
+JSON_FILE="${JSON_FILE:-exports/status.json}"
+DEAD_RETRY_AFTER="${DEAD_RETRY_AFTER:-604800}"
+DEAD_RETRY_PROB="${DEAD_RETRY_PROB:-25}"
 STATUS_FILE="${STATUS_FILE:-STATUS.md}"
+SCHEDULE_DESC="${SCHEDULE_DESC:-~12 tundi hiljem (02:00 / 14:00 UTC)}"
+USER_AGENT="${USER_AGENT:-eesti-veebiarhiveerija/1.0 (+https://github.com/accessone67/eesti-veebiarhiveerija)}"
+
+for pair in \
+  "DELAY:${DELAY}" \
+  "MAX_RETRIES:${MAX_RETRIES}" \
+  "BACKOFF_BASE:${BACKOFF_BASE}" \
+  "BACKOFF_MAX:${BACKOFF_MAX}" \
+  "CURL_TIMEOUT:${CURL_TIMEOUT}" \
+  "CONNECT_TIMEOUT:${CONNECT_TIMEOUT}" \
+  "STATUS_POLL_INTERVAL:${STATUS_POLL_INTERVAL}" \
+  "STATUS_MAX_WAIT:${STATUS_MAX_WAIT}" \
+  "MAX_FAILURES:${MAX_FAILURES}" \
+  "MAX_RUNTIME:${MAX_RUNTIME}" \
+  "CIRCUIT_BREAKER_LIMIT:${CIRCUIT_BREAKER_LIMIT}" \
+  "MAX_DEAD_RETRIES_PER_RUN:${MAX_DEAD_RETRIES_PER_RUN}" \
+  "CAPTURE_ALL:${CAPTURE_ALL}" \
+  "DRY_RUN:${DRY_RUN}" \
+  "DRY_RUN_WRITE:${DRY_RUN_WRITE}" \
+  "DEAD_RETRY_AFTER:${DEAD_RETRY_AFTER}" \
+  "DEAD_RETRY_PROB:${DEAD_RETRY_PROB}"; do
+  name="${pair%%:*}"
+  val="${pair#*:}"
+  validate_number "${name}" "${val}"
+done
+
 START_TS=$(date -u +%s)
 
-# Autentimisrežiim. Kui IA võtmed on seatud, algab autenditult; HTTP 401 korral
-# lülitub jooks automaatselt anonüümsele režiimile.
-if [[ -n "${IA_ACCESS_KEY:-}" && -n "${IA_SECRET_KEY:-}" ]]; then
-  AUTH=1
-else
-  AUTH=0
-fi
+# -----------------------------------------------------------------------------
+# Kataloogid ja vanade failide ränne state/ alla
+# -----------------------------------------------------------------------------
+mkdir -p state exports
 
+migrate_state() {
+  local old new
+  old="archive-state.tsv"; new="state/archive-state.tsv"
+  if [[ -f "${old}" && ! -f "${new}" ]]; then mv -f "${old}" "${new}"; fi
+  old="archive-dead.tsv"; new="state/archive-dead.tsv"
+  if [[ -f "${old}" && ! -f "${new}" ]]; then mv -f "${old}" "${new}"; fi
+  old="archive-last.tsv"; new="state/archive-last.tsv"
+  if [[ -f "${old}" && ! -f "${new}" ]]; then mv -f "${old}" "${new}"; fi
+}
+migrate_state
+
+# -----------------------------------------------------------------------------
+# Avaliku esitluse URL-id (GitHub / raw / issue vorm)
+# -----------------------------------------------------------------------------
+REPO="${GITHUB_REPOSITORY:-accessone67/eesti-veebiarhiveerija}"
+REF="${GITHUB_REF_NAME:-main}"
+if [[ -n "${GITHUB_REPOSITORY:-}" ]]; then
+  RAW_EXPORTS="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/${REF}/exports"
+else
+  RAW_EXPORTS="./exports"
+fi
+ISSUE_URL="https://github.com/${REPO}/issues/new?template=lisa-url.yml"
+
+# -----------------------------------------------------------------------------
+# Loendurid ja olek
+# -----------------------------------------------------------------------------
 SUCCESS=0
 FAILED=0
 SKIPPED=0
 RECOVERED=0
 STILL_DEAD=0
+QUEUED=0
+UNPROCESSED=0
+RUN_STATUS="Täielik"
+STOP_REQUESTED=0
+CIRCUIT_FAILURES=0
+SLEEP_PID=""
 
 # G_* – globaalid, mille täidab archive_url / wait_for_status.
 G_TS=""
 G_FINAL=""
 G_ERR=""
-G_COUNT=1   # 1 = loe ebaõnnestumiste hulka, 0 = taristu viga (ära loe)
+G_COUNT=0   # 0 = taristu viga (ära loe), 1 = tõeline lingi viga (loe)
 
-declare -A FAILCOUNT=()
-declare -A DEAD=()        # url -> unix-aeg, millal link kommenteeriti välja
-declare -a R_OK=()        # "url|timestamp|final_url"
-declare -a R_FAIL=()      # "url|põhjus"
-declare -a R_RETRIES=()   # "url|tulemus" (surnud linkide taastamiskatsed)
+declare -A FAILCOUNT=()     # url -> järjestikuste ebaõnnestumiste arv
+declare -A DEAD=()          # url -> unix-aeg, millal link kommenteeriti välja
+declare -A LAST_OK=()       # url -> "last_unix_ts<TAB>wayback_ts<TAB>final_url"
+declare -A ACTIVE_URLS=()   # url -> fail (aktiivsete linkide mälus-dedup)
+declare -A RUN_OK=()        # url -> "wayback_ts<TAB>final_url" (selle jooksu edu)
+declare -A URL_CATEGORY=()  # url -> sektsiooni pealkiri (inimloetav kategooria)
+declare -A URL_LABEL=()     # url -> inimloetav nimetus (failis valikuline)
+declare -A FAIL_SET=()      # url -> inimloetav põhjus (selle jooksu tõrked)
+declare -A QUEUE_SET=()     # url -> 1 (järjekorda jäänud)
+declare -a R_FAIL=()        # "file<TAB>url<TAB>põhjus"
+declare -a R_QUEUED=()      # "file<TAB>url"
+declare -a R_RETRIES=()     # "url<TAB>tulemus"
 declare -a COMMENT_OUT=()
+declare -a EVENTS=()        # "iso_utc<TAB>event<TAB>file<TAB>url<TAB>detail" (uusimad ees)
+declare -a HISTORY_ROWS=()  # jooksu ajalugu kronoloogilises järjekorras
+declare -A MONTHLY=()       # YYYY-MM -> "runs<TAB>snapshots<TAB>sum_pct<TAB>sum_dur_sec"
 
-echo "Linkide failid: ${FILES}"
-echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s"
-echo "        CURL_TIMEOUT=${CURL_TIMEOUT}s, STATUS_POLL_INTERVAL=${STATUS_POLL_INTERVAL}s, STATUS_MAX_WAIT=${STATUS_MAX_WAIT}s"
-echo "        MAX_FAILURES=${MAX_FAILURES} (väljakommenteerimise piir)"
-echo "        DEAD_RETRY_AFTER=${DEAD_RETRY_AFTER}s (min vanus), DEAD_RETRY_PROB=${DEAD_RETRY_PROB}% (juhuslik)"
+TOTALS_FIRST=""
+TOTALS_RUNS=0
+TOTALS_SNAPS=0
+TOTALS_STREAK=0
+
+# -----------------------------------------------------------------------------
+# Ajutised failid (puhastatakse EXIT-l)
+# -----------------------------------------------------------------------------
+BODY_FILE="$(mktemp)"
+HDR_FILE="$(mktemp)"
+CURL_AUTH_CFG=""
+QUEUE_FILE=""
+
+# Autentimispäise edastamine ühekordselt loodud, 0600-õigustega konfiguratsiooni
+# kaudu. Võtmetest eemaldatakse \r\n ning varjestatakse \ ja ".
 if (( AUTH == 1 )); then
-  echo "Autentimine: JAH"
-else
-  echo "Autentimine: EI (anonüümne – võib tabada rate-limit'i)"
-fi
-echo "-------------------------------------------"
-
-# Laadi eelmiste jooksude olek (URL -> järjestikuste ebaõnnestumiste arv).
-if [[ -f "${STATE_FILE}" ]]; then
-  while IFS=$'\t' read -r u n; do
-    [[ -z "${u}" || "${u}" == \#* ]] && continue
-    [[ "${n}" =~ ^[0-9]+$ ]] || n=1
-    FAILCOUNT["${u}"]=$((n))
-  done < "${STATE_FILE}"
+  CURL_AUTH_CFG="$(mktemp)"
+  chmod 600 "${CURL_AUTH_CFG}"
+  acc=$(printf '%s' "${IA_ACCESS_KEY}" | tr -d '\r\n')
+  sec=$(printf '%s' "${IA_SECRET_KEY}" | tr -d '\r\n')
+  acc="${acc//\\/\\\\}"
+  acc="${acc//\"/\\\"}"
+  sec="${sec//\\/\\\\}"
+  sec="${sec//\"/\\\"}"
+  printf 'header = "Authorization: LOW %s:%s"\n' "${acc}" "${sec}" > "${CURL_AUTH_CFG}"
 fi
 
-# Laadi välja kommenteeritud (surnud) linkide olek: URL -> kommenteerimise aeg.
-if [[ -f "${DEAD_FILE}" ]]; then
-  while IFS=$'\t' read -r u ts; do
-    [[ -z "${u}" || "${u}" == \#* ]] && continue
-    [[ "${ts}" =~ ^[0-9]+$ ]] || ts=$(date -u +%s)
-    DEAD["${u}"]=$((ts))
-  done < "${DEAD_FILE}"
-fi
+cleanup() {
+  if [[ -n "${SLEEP_PID:-}" ]]; then
+    kill "${SLEEP_PID}" 2>/dev/null || true
+  fi
+  rm -f "${BODY_FILE:-}" "${HDR_FILE:-}" "${CURL_AUTH_CFG:-}" "${QUEUE_FILE:-}"
+}
+trap cleanup EXIT
 
-# Kas tegemist on ajutise veaga, mille korral tasub korrata?
-is_retryable() {
-  local code="$1"
-  case "${code}" in
-    000|429|5*) return 0 ;;
-    *) return 1 ;;
+# -----------------------------------------------------------------------------
+# Katkestatav uni ja signaali käsitlemine
+# -----------------------------------------------------------------------------
+smart_sleep() {
+  local secs="$1"
+  (( secs > 0 )) || return 0
+  sleep "${secs}" &
+  SLEEP_PID=$!
+  wait "${SLEEP_PID}" 2>/dev/null || true
+  SLEEP_PID=""
+}
+
+on_signal() {
+  STOP_REQUESTED=1
+  if [[ -n "${SLEEP_PID:-}" ]]; then
+    kill "${SLEEP_PID}" 2>/dev/null || true
+  fi
+}
+trap on_signal TERM INT
+
+# -----------------------------------------------------------------------------
+# Väikesed abifunktsioonid
+# -----------------------------------------------------------------------------
+http_code_from_hdr() {
+  local c=""
+  c=$(awk 'NR==1{print $2}' "${HDR_FILE}" 2>/dev/null)
+  [[ "${c}" =~ ^[0-9]+$ ]] || c="000"
+  printf '%s' "${c}"
+}
+
+clean_err() {
+  local s="$1"
+  s="${s//$'\r'/ }"
+  s="${s//$'\n'/ }"
+  s="${s//$'\t'/ }"
+  s="${s//|/ }"
+  printf '%s' "${s}"
+}
+
+clean_label() {
+  local s="$1"
+  s="${s//$'\r'/ }"
+  s="${s//$'\n'/ }"
+  s="${s//$'\t'/ }"
+  s="${s//|/ }"
+  s="${s//  / }"
+  printf '%s' "${s}"
+}
+
+default_label() {
+  local u="$1"
+  u="${u#https://}"
+  u="${u#http://}"
+  u="${u#www.}"
+  printf '%s' "${u}"
+}
+
+md_url() {
+  local s="$1"
+  s="${s//(/%28}"
+  s="${s//)/%29}"
+  printf '%s' "${s}"
+}
+
+md_text() {
+  local s="$1"
+  s="${s//|/\\|}"
+  s="${s//$'\t'/ }"
+  s="${s//$'\r'/ }"
+  s="${s//$'\n'/ }"
+  printf '%s' "${s}"
+}
+
+url_encode() {
+  jq -rn --arg s "$1" '$s | @uri' 2>/dev/null || printf '%s' "$1"
+}
+
+valid_url() {
+  local url="$1"
+  [[ "${url}" =~ ^https?:// ]] || return 1
+  case "${url}" in
+    *[[:space:]]*) return 1 ;;
+  esac
+  case "${url}" in
+    *'$'*|*'`'*|*';'*|*'|'*|*'&'*|*'<'*|*'>'*|*'\'*|*'"'*|*"'"*|*'['*|*']'*) return 1 ;;
+  esac
+  return 0
+}
+
+# Veaklassifikatsioon SPN2 .status_ext väärtuste järgi.
+# Tagastab: 2 = püsiv lingiviga, 4 = poliitikapiirang (lõpeta kohe), 1 = ajutine.
+classify_error() {
+  local ext="$1"
+  case "${ext}" in
+    error:not-found|error:gone|error:invalid-host-resolution|error:invalid-url-syntax|error:bad-request|error:unavailable-for-legal-reasons)
+      return 2 ;;
+    error:robots-txt|error:blocked-url|error:blocked|error:blocked-client-ip|error:forbidden|error:too-many-daily-captures|error:daily-captures-limit)
+      return 4 ;;
+    *)
+      return 1 ;;
   esac
 }
 
+# Inimloetav eestikeelne veakirjeldus SPN2/HTTP veakoodidele.
+human_error() {
+  local s="$1"
+  case "${s}" in
+    *error:not-found*|*error:gone*|*error:invalid-url-syntax*|*error:bad-request*)
+      echo "Lehte ei eksisteeri enam (404/410)" ;;
+    *error:invalid-host-resolution*)
+      echo "Domeen ei lahene (DNS)" ;;
+    *error:unavailable-for-legal-reasons*|*"Snapshoti HTTP staatus 451"*|*"HTTP 451"*)
+      echo "Õiguslik piirang (451)" ;;
+    *error:robots-txt*)
+      echo "Arhiveerimine piiratud robots.txt reegliga" ;;
+    *error:blocked*|*error:forbidden*|*"HTTP 403"*)
+      echo "Sihtlehe tulemüür keelab arhiveerija ligipääsu (403)" ;;
+    *error:too-many-daily-captures*|*error:daily-captures-limit*|*"HTTP 429"*)
+      echo "Wayback Machine'i päringulimiit (429)" ;;
+    *)
+      echo "Veebiserver ei vastanud õigeaegselt (ajutine tõrge)" ;;
+  esac
+}
+
+# Inimloetav põhjus jooksva G_ERR põhjal (kasutatakse aruannetes).
+human_reason() {
+  human_error "${G_ERR:-}"
+}
+
+# Sündmuse tüübi inimloetav nimetus.
+event_human() {
+  case "$1" in
+    REDIRECT_CHANGED) echo "Ümbersuunamine muutus" ;;
+    COMMENTED_OUT) echo "Link peatati (korduvad tõrked)" ;;
+    RECOVERED) echo "Link taastus" ;;
+    AUTH_EXPIRED) echo "Autentimine aegus (HTTP 401)" ;;
+    AUTH_RECOVERED) echo "Autentimine taastus" ;;
+    CIRCUIT_BREAKER) echo "Kaitselüliti seiskas jooksu" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+# HTTP 429 käsitlemine: suurenda DELAY-d (+10s, lagi 60s), austa Retry-After
+# päist (numbriline väärtus, lagi 300s).
+handle_rate_limit() {
+  local ra extra=0
+  ra=$(awk '/^[Rr]etry-[Aa]fter:/ { line=$0; sub(/^[^:]*:[ \t]*/,"",line); gsub(/[ \t\r]+$/,"",line); if (line ~ /^[0-9]+$/) { print line; exit } }' "${HDR_FILE}")
+  if [[ "${ra}" =~ ^[0-9]+$ ]]; then
+    extra=$((10#$ra))
+    (( extra > 300 )) && extra=300
+  fi
+  DELAY=$(( DELAY + 10 ))
+  (( DELAY > 60 )) && DELAY=60
+  RATE_WAIT="${extra}"
+  echo "    HTTP 429: DELAY suurendatud -> ${DELAY}s${extra:+ (Retry-After ${extra}s)}"
+}
+
+# Korduskatse viivitus koos taganemise ja jitteriga; ülempiir BACKOFF_MAX.
+retry_sleep() {
+  local attempt="$1" retry_delay jitter wait_seconds
+  (( attempt >= MAX_RETRIES )) && return 0
+  retry_delay=$(( BACKOFF_BASE * 2 ** (attempt - 1) ))
+  (( retry_delay > BACKOFF_MAX )) && retry_delay=BACKOFF_MAX
+  jitter=$(( RANDOM % (retry_delay / 5 + 1) - retry_delay / 10 ))
+  wait_seconds=$(( retry_delay + jitter ))
+  (( wait_seconds < 1 )) && wait_seconds=1
+  if (( ${RATE_WAIT:-0} > wait_seconds )); then
+    wait_seconds=${RATE_WAIT:-0}
+  fi
+  RATE_WAIT=0
+  echo "    Uus katse ${wait_seconds}s pärast..."
+  smart_sleep "${wait_seconds}"
+}
+
+# Anonüümse GET vastusest /web/<ts>/<url> välja lugemine (päised enne keha).
+find_snapshot_path() {
+  local p=""
+  p=$(awk '
+    /^[Ll]ocation:/ || /^[Cc]ontent-[Ll]ocation:/ {
+      line=$0; sub(/^[^:]*:[ \t]*/,"",line); gsub(/[ \t\r]+$/,"",line)
+      if (line ~ /\/web\/[0-9]+\/https?:\/\//) { print line; exit }
+    }' "${HDR_FILE}")
+  if [[ -z "${p}" ]]; then
+    p=$(awk '{ if (match($0, /\/web\/[0-9]+\/https?:\/\/[^"<>[:space:]]*/)) { print substr($0, RSTART, RLENGTH); exit } }' "${BODY_FILE}")
+  fi
+  if [[ -n "${p}" ]]; then
+    G_TS=$(printf '%s' "${p}" | sed -E 's#^.*/web/([0-9]+)/.*$#\1#')
+    G_FINAL=$(printf '%s' "${p}" | sed -E 's#^.*/web/[0-9]+/(https?://.*)$#\1#')
+    return 0
+  fi
+  G_TS=""
+  return 1
+}
+
+# -----------------------------------------------------------------------------
 # Ootab, kuni SPN2 job jõuab lõppolekusse.
-# Täidab globaalid G_TS / G_FINAL (edu) või G_ERR (viga).
+# Tagastab: 0 = edu, 1 = ajutine taristuviga, 2 = püsiv lingiviga,
+#           3 = endiselt pending (max ooteaeg täis), 4 = poliitikapiirang.
+# -----------------------------------------------------------------------------
 wait_for_status() {
   local job_id="$1" url="$2"
-  local waited=0 status ts orig msg status_json ext
+  local poll_start status ts orig status_ext message http_status
+  local curl_rc http_code rc curl_args
 
-  while (( waited < STATUS_MAX_WAIT )); do
-    status_json=$(curl -sS --max-time "${CURL_TIMEOUT}" \
-      "https://web.archive.org/save/status/${job_id}")
+  poll_start=$SECONDS
 
-    status=$(printf '%s' "${status_json}" | grep -o '"status":"[^"]*"' | head -n1 \
-      | sed 's/"status":"\([^"]*\)"/\1/')
+  while true; do
+    if (( STOP_REQUESTED == 1 )); then
+      G_ERR="Katkestatud signaaliga"
+      G_COUNT=0
+      return 1
+    fi
+    if (( SECONDS >= MAX_RUNTIME )); then
+      G_ERR="Ajapiirang (${MAX_RUNTIME}s) saavutatud"
+      G_COUNT=0
+      return 3
+    fi
+    if (( SECONDS - poll_start >= STATUS_MAX_WAIT )); then
+      G_ERR="Olek endiselt 'pending' (${STATUS_MAX_WAIT}s)"
+      G_COUNT=0
+      return 3
+    fi
+
+    curl_args=( -sS --connect-timeout "${CONNECT_TIMEOUT}" --max-time "${CURL_TIMEOUT}" \
+      -o "${BODY_FILE}" -D "${HDR_FILE}" \
+      -H "Accept: application/json" -H "User-Agent: ${USER_AGENT}" \
+      "https://web.archive.org/save/status/${job_id}" )
+    if (( AUTH == 1 )); then
+      curl_args+=( -K "${CURL_AUTH_CFG}" )
+    fi
+    curl "${curl_args[@]}"
+    curl_rc=$?
+
+    http_code=$(http_code_from_hdr)
+
+    if (( curl_rc != 0 )); then
+      G_COUNT=0
+      smart_sleep "${STATUS_POLL_INTERVAL}"
+      continue
+    fi
+
+    if [[ "${http_code}" == "429" || "${http_code}" =~ ^5[0-9][0-9]$ ]]; then
+      G_COUNT=0
+      handle_rate_limit
+      smart_sleep "${STATUS_POLL_INTERVAL}"
+      continue
+    fi
+
+    if ! jq empty "${BODY_FILE}" >/dev/null 2>&1; then
+      G_COUNT=0
+      smart_sleep "${STATUS_POLL_INTERVAL}"
+      continue
+    fi
+
+    status=$(jq -r '.status // empty' "${BODY_FILE}")
 
     if [[ "${status}" == "success" ]]; then
-      ts=$(printf '%s' "${status_json}" | grep -o '"timestamp":"[^"]*"' | head -n1 \
-        | sed 's/"timestamp":"\([^"]*\)"/\1/')
-      orig=$(printf '%s' "${status_json}" | grep -o '"original_url":"[^"]*"' | head -n1 \
-        | sed 's/.*"original_url":"\([^"]*\)".*/\1/')
+      http_status=$(jq -r '.http_status // empty' "${BODY_FILE}")
+      case "${http_status}" in
+        400|404|410|451)
+          G_ERR="Snapshoti HTTP staatus ${http_status} (link katki)"
+          G_COUNT=1
+          return 2 ;;
+      esac
+      ts=$(jq -r '.timestamp // empty' "${BODY_FILE}")
+      orig=$(jq -r '.original_url // empty' "${BODY_FILE}")
       G_TS="${ts:-}"
       G_FINAL="${orig:-${url}}"
       echo "    OK. Snapshot valmis: ${G_TS:-?} (lõplik URL: ${G_FINAL})"
@@ -164,162 +560,276 @@ wait_for_status() {
     fi
 
     if [[ "${status}" == "error" ]]; then
-      ext=$(printf '%s' "${status_json}" | grep -o '"status_ext":"[^"]*"' | head -n1 \
-        | sed 's/.*"status_ext":"\([^"]*\)".*/\1/')
-      msg="${status_json:0:300}"
-      G_ERR="Snapshoti viga: ${msg}"
-      # Sihtserveri ajutised vead (timeout / 5xx) on taristu, mitte lingi viga –
-      # korratakse, kuid need ei suurenda ebaõnnestumiste loendurit.
-      case "${ext}" in
-        *gateway-timeout*|*timeout*) G_COUNT=0 ;;
-      esac
-      echo "    Snapshoti viga: ${msg}"
+      status_ext=$(jq -r '.status_ext // empty' "${BODY_FILE}")
+      message=$(jq -r '.message // empty' "${BODY_FILE}")
+      G_ERR="Snapshoti viga: ${status_ext:-${message:-teadmata}}"
+      classify_error "${status_ext}"
+      rc=$?
+      G_COUNT=0
+      if (( rc == 2 )); then
+        G_COUNT=1
+        return 2
+      fi
+      if (( rc == 4 )); then
+        return 4
+      fi
       return 1
     fi
 
-    sleep "${STATUS_POLL_INTERVAL}"
-    waited=$(( waited + STATUS_POLL_INTERVAL ))
+    # status == "pending" -> jätka ootamist
+    smart_sleep "${STATUS_POLL_INTERVAL}"
   done
-
-  echo "    HOIATUS: olekut ei kinnitatud ${STATUS_MAX_WAIT}s jooksul (job võib olla järjekorras)."
-  return 2
 }
 
-# Anonüümse GET 302 kehast /web/<ts>/<url> välja lugemine.
-extract_from_body() {
-  local b="$1" p=""
-  p=$(printf '%s' "${b}" | grep -oE '/web/[0-9]+/https?[^"<> ]*' | head -n1)
-  if [[ -n "${p}" ]]; then
-    G_TS=$(printf '%s' "${p}" | sed -E 's#/web/([0-9]+)/.*#\1#')
-    G_FINAL=$(printf '%s' "${p}" | sed -E 's#/web/[0-9]+/##')
-  else
-    G_TS=""
-    # G_FINAL jäta alles – archive_url on selle juba määranud (= url).
-  fi
-}
-
+# -----------------------------------------------------------------------------
+# Arhiveerib ühe URL-i. Tagastab: 0 = edu, 1 = viga (vaata G_COUNT),
+# 2 = püsiv lingiviga (G_COUNT=1), 3 = järjekorda jäänud (QUEUED).
+# -----------------------------------------------------------------------------
 archive_url() {
   local url="$1"
-  local attempt response http_code body job_id rc
-  local retry_delay jitter wait_seconds
+  local attempt curl_rc http_code job_id status status_ext message rc clean_url
+  local curl_args
 
-  G_TS=""; G_FINAL="${url}"; G_ERR=""; G_COUNT=1
+  if (( DRY_RUN == 1 )); then
+    G_TS=""; G_FINAL="${url}"; G_ERR=""; G_COUNT=0
+    echo "==> DRY_RUN: ${url} (päring vahele jäetud)"
+    return 0
+  fi
 
+  G_TS=""; G_FINAL="${url}"; G_ERR=""; G_COUNT=0
   echo "==> Arhiveerin: ${url}"
 
-  for ((attempt = 1; attempt <= MAX_RETRIES; attempt++)); do
+  for ((attempt=1; attempt<=MAX_RETRIES; attempt++)); do
+    if (( STOP_REQUESTED == 1 )); then
+      G_COUNT=0
+      G_ERR="Katkestatud signaaliga"
+      return 1
+    fi
+    G_COUNT=0
+    curl_rc=0
+    http_code=""
+
     if (( AUTH == 1 )); then
-      response=$(curl -sS --max-time "${CURL_TIMEOUT}" -w "\n%{http_code}" \
+      curl_args=( -sS --connect-timeout "${CONNECT_TIMEOUT}" --max-time "${CURL_TIMEOUT}" \
+        -o "${BODY_FILE}" -D "${HDR_FILE}" \
+        -H "Accept: application/json" -H "User-Agent: ${USER_AGENT}" \
+        -K "${CURL_AUTH_CFG}" \
         -X POST "https://web.archive.org/save" \
-        -H "Accept: application/json" \
-        -H "Authorization: LOW ${IA_ACCESS_KEY}:${IA_SECRET_KEY}" \
         --data-urlencode "url=${url}" \
-        -d "capture_all=1" \
-        -d "skip_first_archive=1")
+        -d "skip_first_archive=1" )
+      (( CAPTURE_ALL == 1 )) && curl_args+=( -d "capture_all=1" )
+      [[ -n "${IF_NOT_ARCHIVED_WITHIN:-}" ]] && curl_args+=( --data-urlencode "if_not_archived_within=${IF_NOT_ARCHIVED_WITHIN}" )
     else
-      response=$(curl -sS --max-time "${CURL_TIMEOUT}" -w "\n%{http_code}" \
-        "https://web.archive.org/save/${url}")
+      clean_url="${url%%#*}"
+      curl_args=( -sS --connect-timeout "${CONNECT_TIMEOUT}" --max-time "${CURL_TIMEOUT}" \
+        -o "${BODY_FILE}" -D "${HDR_FILE}" \
+        -H "Accept: text/html,application/xhtml+xml" -H "User-Agent: ${USER_AGENT}" \
+        "https://web.archive.org/save/${clean_url}" )
     fi
 
-    http_code=$(echo "${response}" | tail -n1)
-    [[ -z "${http_code}" ]] && http_code="000"
-    body=$(echo "${response}" | sed '$d')
+    curl "${curl_args[@]}"
+    curl_rc=$?
+
+    http_code=$(http_code_from_hdr)
+
+    # curl väljumiskood ENNE HTTP staatuse kontrolli.
+    if (( curl_rc != 0 )); then
+      G_ERR="curl viga (kood ${curl_rc})"
+      G_COUNT=0
+      echo "    katse ${attempt}/${MAX_RETRIES} – curl viga ${curl_rc} (taristu)"
+      retry_sleep "${attempt}"
+      continue
+    fi
 
     echo "    katse ${attempt}/${MAX_RETRIES} – HTTP ${http_code}"
 
-    if [[ "${http_code}" =~ ^[23][0-9][0-9]$ ]]; then
-      job_id=$(printf '%s' "${body}" | grep -o '"job_id":"[^"]*"' | head -n1 \
-        | sed 's/"job_id":"\([^"]*\)"/\1/')
-
-      if [[ -n "${job_id}" ]]; then
-        echo "    Vastus: ${body:0:200}"
-        wait_for_status "${job_id}" "${url}"
-        rc=$?
-        if (( rc == 0 )); then
-          return 0
-        fi
-        if (( rc == 2 )); then
-          echo "    Loen vastu võetuks – snapshot ilmub peagi."
-          G_TS=""; G_FINAL="${url}"
-          return 0
-        fi
-        # rc == 1 -> G_ERR seatud, langeb läbi ja proovitakse uuesti
-      else
-        extract_from_body "${body}"
-        echo "    OK (HTTP ${http_code} – snapshot loodud)."
-        return 0
-      fi
-    else
-      echo "    Vastus: ${body:0:300}"
-
-      # IA võtmete tõrge -> anonüümne fallback (taristu viga, ei loeta).
-      if (( AUTH == 1 )) && [[ "${http_code}" == "401" ]]; then
-        AUTH=0
-        G_ERR="Autentimine ebaõnnestus (HTTP 401)"
-        G_COUNT=0
-        echo "    HOIATUS: IA võtmed ei tööta (HTTP 401) – jätkan anonüümselt."
-        if (( attempt < MAX_RETRIES )); then
-          sleep "${BACKOFF_BASE}"
+    if (( AUTH == 1 )); then
+      # ---- autenditud POST /save ----
+      case "${http_code}" in
+        200)
+          if jq empty "${BODY_FILE}" >/dev/null 2>&1; then
+            status=$(jq -r '.status // empty' "${BODY_FILE}")
+            job_id=$(jq -r '.job_id // empty' "${BODY_FILE}")
+            if [[ "${status}" != "error" && -n "${job_id}" ]]; then
+              echo "    Job esitatud: ${job_id}"
+              wait_for_status "${job_id}" "${url}"
+              rc=$?
+              if (( rc == 0 )); then return 0; fi
+              if (( rc == 3 )); then
+                G_COUNT=0
+                G_ERR=""
+                return 3
+              fi
+              if (( rc == 2 )); then
+                G_COUNT=1
+                return 2
+              fi
+              if (( rc == 4 )); then
+                G_COUNT=0
+                return 1
+              fi
+              # rc == 1 -> ajutine; langeb läbi ja proovitakse uuesti
+              retry_sleep "${attempt}"
+              continue
+            else
+              status_ext=$(jq -r '.status_ext // empty' "${BODY_FILE}")
+              message=$(jq -r '.message // empty' "${BODY_FILE}")
+              G_ERR="SPN2 viga: ${status_ext:-${message:-teadmata}}"
+              classify_error "${status_ext}"
+              rc=$?
+              G_COUNT=0
+              if (( rc == 2 )); then
+                G_COUNT=1
+                return 2
+              fi
+              if (( rc == 4 )); then
+                return 1
+              fi
+              retry_sleep "${attempt}"
+              continue
+            fi
+          else
+            G_ERR="POST /save – vigane JSON vastus"
+            G_COUNT=0
+          fi
+          ;;
+        401)
+          AUTH=0
+          AUTH_EXPIRED=1
+          (( DELAY < 30 )) && DELAY=30
+          echo "::warning::Internet Archive API võtmed ei tööta (HTTP 401) – jätkan anonüümselt."
+          G_ERR="Autentimine ebaõnnestus (HTTP 401)"
+          G_COUNT=0
+          if (( AUTH_EXPIRED_LOGGED == 0 )); then
+            AUTH_EXPIRED_LOGGED=1
+            add_event "AUTH_EXPIRED" "-" "-" "Internet Archive API võtmed aegunud (HTTP 401)"
+          fi
+          retry_sleep "${attempt}"
           continue
-        fi
-        return 1
-      fi
-
-      # Ühendus web.archive.org-iga ebaõnnestus -> taristu, ei loeta.
-      if [[ "${http_code}" == "000" ]]; then
-        G_ERR="Ühendus web.archive.org-iga ebaõnnestus (HTTP 000)"
-        G_COUNT=0
-      # Rate-limit / ligipääsukeeld -> taristu, ei loeta.
-      elif [[ "${http_code}" =~ ^(429|403)$ ]]; then
-        G_ERR="HTTP ${http_code} (rate-limit või ligipääsukeeld)"
-        G_COUNT=0
-      # Püsivad "link katki" koodid.
-      elif [[ "${http_code}" =~ ^(400|404|410|451)$ ]]; then
-        G_ERR="HTTP ${http_code} (link tõenäoliselt katki)"
-        G_COUNT=1
-        echo "    Püsiv viga (HTTP ${http_code}) – link loetakse katkiseks."
-        return 2
-      else
-        G_COUNT=1
-      fi
-
-      # Mitte-taastatav viga?
-      if ! is_retryable "${http_code}"; then
-        G_ERR="HTTP ${http_code} (püsiv viga)"
-        echo "    Püsiv viga (HTTP ${http_code}) – korduskatset ei tehta."
-        return 1
-      fi
-    fi
-
-    if (( attempt < MAX_RETRIES )); then
-      retry_delay=$(( BACKOFF_BASE * 2 ** (attempt - 1) ))
-      jitter=$(( RANDOM % (retry_delay / 5 + 1) - retry_delay / 10 ))
-      wait_seconds=$(( retry_delay + jitter ))
-      (( wait_seconds < 1 )) && wait_seconds=1
-      echo "    Uus katse ${wait_seconds}s pärast..."
-      sleep "${wait_seconds}"
+          ;;
+        3*)
+          G_ERR="POST /save – ootamatu ümbersuunamine (HTTP ${http_code})"
+          G_COUNT=0
+          ;;
+        429|5*)
+          G_ERR="HTTP ${http_code} (rate-limit/server)"
+          G_COUNT=0
+          handle_rate_limit
+          ;;
+        400|404|410|451)
+          G_ERR="HTTP ${http_code} (link tõenäoliselt katki)"
+          G_COUNT=1
+          echo "    Püsiv viga (HTTP ${http_code}) – link loetakse katkiseks."
+          return 2
+          ;;
+        *)
+          G_ERR="HTTP ${http_code}"
+          G_COUNT=0
+          ;;
+      esac
+      retry_sleep "${attempt}"
+      continue
+    else
+      # ---- anonüümne GET-režiim ----
+      case "${http_code}" in
+        200|201|202|3*)
+          if find_snapshot_path; then
+            echo "    OK (HTTP ${http_code} – snapshot loodud)."
+            return 0
+          fi
+          G_ERR="Anonüümne GET: snapshoti rada ei leitud (HTTP ${http_code})"
+          G_COUNT=0
+          ;;
+        429|5*)
+          G_ERR="HTTP ${http_code} (rate-limit/server)"
+          G_COUNT=0
+          handle_rate_limit
+          ;;
+        400|404|410|451)
+          G_ERR="HTTP ${http_code} (link tõenäoliselt katki)"
+          G_COUNT=1
+          echo "    Püsiv viga (HTTP ${http_code}) – link loetakse katkiseks."
+          return 2
+          ;;
+        401|403)
+          G_ERR="HTTP ${http_code} (rate-limit või ligipääsukeeld)"
+          G_COUNT=0
+          ;;
+        *)
+          G_ERR="HTTP ${http_code}"
+          G_COUNT=0
+          ;;
+      esac
+      retry_sleep "${attempt}"
+      continue
     fi
   done
 
-  [[ -z "${G_ERR}" ]] && G_ERR="Ei õnnestunud pärast ${MAX_RETRIES} katset (viimane HTTP ${http_code:-?})"
+  [[ -z "${G_ERR}" ]] && G_ERR="Ei õnnestunud pärast ${MAX_RETRIES} katset"
   echo "    Ebaõnnestus pärast ${MAX_RETRIES} katset."
   return 1
 }
 
-# Kommenteeri URL nimekirjas välja (täpne rea vaste).
-comment_out_url() {
-  local file="$1" url="$2"
-  local tmp="${file}.tmp"
+# -----------------------------------------------------------------------------
+# Sündmuste logi (ringpuhver max 20, uusimad eespool).
+# -----------------------------------------------------------------------------
+add_event() {
+  local ev="$1" f="$2" u="$3" d="$4" iso e
+  [[ -z "${f}" ]] && f="-"
+  [[ -z "${u}" ]] && u="-"
+  [[ -z "${d}" ]] && d="-"
+  iso=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+  e="${iso}"$'\t'"${ev}"$'\t'"${f}"$'\t'"${u}"$'\t'"${d}"
+  EVENTS=( "${e}" "${EVENTS[@]}" )
+  if (( ${#EVENTS[@]} > 20 )); then
+    EVENTS=( "${EVENTS[@]:0:20}" )
+  fi
+}
 
-  awk -v u="${url}" '
+# Kas uusim AUTH_* sündmus on AUTH_EXPIRED (st. taastumist pole veel logitud).
+auth_state_has_expired() {
+  local i e ev
+  for i in "${!EVENTS[@]}"; do
+    e="${EVENTS[$i]}"
+    ev="${e#*$'\t'}"
+    ev="${ev%%$'\t'*}"
+    case "${ev}" in
+      AUTH_EXPIRED) return 0 ;;
+      AUTH_RECOVERED) return 1 ;;
+    esac
+  done
+  return 1
+}
+
+# -----------------------------------------------------------------------------
+# Kommentaari töötlus (awk, URL ENVIRON kaudu, atomaarne ülekirjutus).
+# Võrdleb ainult rea URL-i osa (enne '[[:space:]]+#') ja säilitab
+# valikulise ' # Nimetus' kommentaari täpselt muutumatuna.
+# -----------------------------------------------------------------------------
+comment_out_url() {
+  local file="$1" url="$2" tmp rc
+  tmp="$(mktemp "$(dirname "${file}")/.cmt.XXXXXX")"
+  TARGET_URL="${url}" awk '
+    BEGIN { u = ENVIRON["TARGET_URL"]; changed = 0 }
+    function urlpart(s,    p) {
+      if (match(s, /[[:space:]]+#/)) { return substr(s, 1, RSTART-1) }
+      return s
+    }
     {
       line = $0
-      t = line; gsub(/^[ \t]+|[ \t]+$/, "", t)
-      if (t == u) { print "# " t } else { print line }
+      t = line
+      gsub(/^[ \t]+|[ \t\r]+$/, "", t)
+      if (t != "" && substr(t,1,1) != "#") {
+        if (urlpart(t) == u) { print "# " t; changed = 1 }
+        else { print line }
+      } else {
+        print line
+      }
     }
+    END { exit (changed ? 0 : 1) }
   ' "${file}" > "${tmp}"
-
-  if grep -qxF "# ${url}" "${tmp}"; then
+  rc=$?
+  if (( rc == 0 )); then
     mv "${tmp}" "${file}"
     return 0
   fi
@@ -327,21 +837,39 @@ comment_out_url() {
   return 1
 }
 
-# Taasta URL nimekirjas (eemalda väljakommenteerimine). Vaste: '# url' või '#url'.
 uncomment_url() {
-  local file="$1" url="$2"
-  local tmp="${file}.tmp"
-
-  awk -v u="${url}" '
+  local file="$1" url="$2" tmp rc
+  tmp="$(mktemp "$(dirname "${file}")/.unc.XXXXXX")"
+  TARGET_URL="${url}" awk '
+    BEGIN { u = ENVIRON["TARGET_URL"]; n = 0; active = 0 }
+    function urlpart(s,    p) {
+      if (match(s, /[[:space:]]+#/)) { return substr(s, 1, RSTART-1) }
+      return s
+    }
     {
+      line[n] = $0
       t = $0
-      gsub(/^[ \t]+|[ \t]+$/, "", t)
-      if (t == ("# " u) || t == ("#" u)) { print u; next }
-      print $0
+      gsub(/^[ \t]+|[ \t\r]+$/, "", t)
+      trim[n] = t
+      if (t != "" && substr(t,1,1) != "#" && urlpart(t) == u) { active = 1 }
+      n++
+    }
+    END {
+      changed = 0
+      for (i = 0; i < n; i++) {
+        t = trim[i]
+        if (!active && changed == 0 && t != "" && substr(t,1,1) == "#") {
+          tt = t
+          sub(/^#[ \t]*/, "", tt)
+          if (urlpart(tt) == u) { print tt; changed = 1; continue }
+        }
+        print line[i]
+      }
+      exit (changed ? 0 : 1)
     }
   ' "${file}" > "${tmp}"
-
-  if grep -qxF "${url}" "${tmp}"; then
+  rc=$?
+  if (( rc == 0 )); then
     mv "${tmp}" "${file}"
     return 0
   fi
@@ -349,199 +877,890 @@ uncomment_url() {
   return 1
 }
 
-# Kogu kõikide failide read ühte massiivi (fail<TAB>url).
-declare -a ENTRIES=()
-
+# -----------------------------------------------------------------------------
+# Linkide kogumine (valideerimine + mälus-dedup + kategooriad + nimetused).
+# Toetab valikulist inimloetavat nimetust kujul:
+#   https://www.riigikohus.ee/et/kontaktid # Riigikohus
+# (eraldaja: vähemalt üks tühik/TAB enne '#', et eristada URL-i #fragmendist).
+# -----------------------------------------------------------------------------
 collect_urls() {
-  local file="$1"
-  local line url n=0
+  local file="$1" line url label n=0
+  local section="" base fallback t
 
-  while IFS= read -r line || [[ -n "${line:-}" ]]; do
-    url=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
-    url="${url%$'\r'}"   # CRLF-turvalisus (Windows'i reavahetused)
+  base="${file##*/}"
+  fallback="${base}"
+  if [[ "${base}" == "community.txt" ]]; then
+    fallback="Kogukonna lisatud lehed"
+  fi
 
-    [[ -z "${url}" || "${url}" == \#* ]] && continue
+  while IFS= read -r line; do
+    line="${line%$'\r'}"   # CRLF-turvalisus (Windows'i reavahetused)
+    t=$(printf '%s' "${line}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
 
-    ENTRIES+=("${file}"$'\t'"${url}")
+    [[ -z "${t}" ]] && continue
+
+    if [[ "${t}" == \#* ]]; then
+      # välja kommenteeritud link (# http...) – ignoreeri
+      if [[ "${t}" =~ ^#[[:space:]]*https?:// ]]; then
+        continue
+      fi
+      # sektsiooni pealkiri kujul '# ===== Pealkiri ====='
+      if [[ "${t}" =~ ^#[[:space:]]*= ]]; then
+        section="${t}"
+        section="${section#\#}"
+        section="${section//=/ }"
+        section=$(printf '%s' "${section}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+        [[ -n "${section}" ]] || section=""
+      fi
+      # muud selgitavad read enne/sektsioonide vahel – ignoreeri
+      continue
+    fi
+
+    # Aktiivne URL – eralda URL-i osa ja valikuline nimetus.
+    url="${t}"
+    label=""
+    if [[ "${t}" =~ ^(https?://[^[:space:]]+)[[:space:]]+#[[:space:]]*(.*)$ ]]; then
+      url="${BASH_REMATCH[1]}"
+      label="${BASH_REMATCH[2]}"
+    fi
+
+    if ! valid_url "${url}"; then
+      echo "    JÄETAKSE VAHELE (vigane URL): ${url}" >&2
+      SKIPPED=$((SKIPPED + 1))
+      continue
+    fi
+
+    if [[ -n "${ACTIVE_URLS[$url]:-}" ]]; then
+      echo "    (duplikaat jäetud vahele: ${url})" >&2
+      continue
+    fi
+
+    ACTIVE_URLS["${url}"]="${file}"
+
+    # Kategooria: jooksev sektsioon või faili nimetus.
+    if [[ -n "${section}" ]]; then
+      URL_CATEGORY["${url}"]="${section}"
+    else
+      URL_CATEGORY["${url}"]="${fallback}"
+    fi
+
+    # Nimetus: valikuline '# Nimetus' või puhas domeen/tee.
+    if [[ -n "${label}" ]]; then
+      label=$(clean_label "${label}")
+    fi
+    if [[ -z "${label}" ]]; then
+      label=$(default_label "${url}")
+    fi
+    URL_LABEL["${url}"]="${label}"
+
     n=$((n + 1))
   done < "${file}"
-  echo "    ${file}: ${n} rida"
+  echo "    ${file}: ${n} aktiivset URL-i"
 }
 
-# Salvesta olekufail.
+# -----------------------------------------------------------------------------
+# Töötlusjärjekord: vanim-enne + juhuslik nihe; numbriline sortimine.
+# -----------------------------------------------------------------------------
+build_queue() {
+  local url file rec last_unix jitter sort_key qf
+  qf="$(mktemp "${TMPDIR:-/tmp}/archive-queue.XXXXXX")"
+  QUEUE_FILE="${qf}"
+  for url in "${!ACTIVE_URLS[@]}"; do
+    file="${ACTIVE_URLS[$url]}"
+    rec="${LAST_OK[$url]:-}"
+    last_unix=0
+    if [[ -n "${rec}" ]]; then
+      last_unix="${rec%%$'\t'*}"
+      [[ "${last_unix}" =~ ^[0-9]+$ ]] || last_unix=0
+    fi
+    jitter=$(( RANDOM % 14400 ))
+    sort_key=$(( last_unix + jitter ))
+    printf '%s\t%s\t%s\n' "${sort_key}" "${file}" "${url}" >> "${qf}"
+  done
+  mapfile -t ENTRIES < <(LC_ALL=C sort -t$'\t' -k1,1n -s "${qf}" | cut -f2-)
+}
+
+# -----------------------------------------------------------------------------
+# Olekufailide kirjutamine (atomaarne + deterministlik sortimine)
+# -----------------------------------------------------------------------------
 write_state() {
-  local key n
+  local key n tmp
+  tmp="$(mktemp "$(dirname "${STATE_FILE}")/.state.XXXXXX")"
   {
     echo "# URL<TAB>järjestikuste ebaõnnestumiste arv (ainult aktiivsed loendurid)."
     echo "# Faili haldab arhiveerimisskript automaatselt."
+  } > "${tmp}"
+  {
     for key in "${!FAILCOUNT[@]}"; do
-      n=${FAILCOUNT["${key}"]:-0}
+      n="${FAILCOUNT[$key]:-0}"
       (( n > 0 )) || continue
       printf '%s\t%s\n' "${key}" "${n}"
     done
-  } > "${STATE_FILE}"
+  } | LC_ALL=C sort -t$'\t' -k1,1 >> "${tmp}"
+  mv "${tmp}" "${STATE_FILE}"
 }
 
-# Salvesta surnud linkide olekufail (URL -> kommenteerimise unix-aeg).
 write_dead() {
-  local key
+  local key tmp
+  tmp="$(mktemp "$(dirname "${DEAD_FILE}")/.dead.XXXXXX")"
   {
     echo "# URL<TAB>unix-aeg (millal link kommenteeriti välja)."
     echo "# Faili haldab arhiveerimisskript automaatselt."
+  } > "${tmp}"
+  {
     for key in "${!DEAD[@]}"; do
-      printf '%s\t%s\n' "${key}" "${DEAD["${key}"]}"
+      printf '%s\t%s\n' "${key}" "${DEAD[$key]}"
     done
-  } > "${DEAD_FILE}"
+  } | LC_ALL=C sort -t$'\t' -k1,1 >> "${tmp}"
+  mv "${tmp}" "${DEAD_FILE}"
 }
 
-# Kirjuta professionaalne STATUS.md aruanne (master + community eraldi).
-write_status() {
-  local now end dur dur_h dur_m total pct line file url ts final snap reason printed
-  local master_ok=0 community_ok=0 auth_label
+write_last() {
+  local key tmp
+  tmp="$(mktemp "$(dirname "${LAST_FILE}")/.last.XXXXXX")"
+  {
+    echo "# URL<TAB>last_unix_ts<TAB>wayback_ts<TAB>final_url"
+    echo "# Faili haldab arhiveerimisskript automaatselt."
+  } > "${tmp}"
+  {
+    for key in "${!LAST_OK[@]}"; do
+      printf '%s\t%s\n' "${key}" "${LAST_OK[$key]}"
+    done
+  } | LC_ALL=C sort -t$'\t' -k1,1 >> "${tmp}"
+  mv "${tmp}" "${LAST_FILE}"
+}
 
-  now=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
-  end=$(date -u +%s)
-  dur=$(( end - START_TS ))
-  dur_h=$(( dur / 3600 ))
-  dur_m=$(( (dur % 3600) / 60 ))
-  total=$(( SUCCESS + FAILED + SKIPPED ))
-  pct=0
-  (( total > 0 )) && pct=$(( SUCCESS * 100 / total ))
+write_events() {
+  local tmp
+  tmp="$(mktemp "$(dirname "${EVENTS_FILE}")/.ev.XXXXXX")"
+  {
+    echo "# iso_utc<TAB>event<TAB>file<TAB>url<TAB>detail (uusimad eespool)."
+    for e in "${EVENTS[@]}"; do
+      printf '%s\n' "${e}"
+    done
+  } > "${tmp}"
+  mv "${tmp}" "${EVENTS_FILE}"
+}
 
-  if (( AUTH == 1 )); then auth_label="JAH (autenditud)"; else auth_label="EI (anonüümne)"; fi
+write_history() {
+  local tmp
+  tmp="$(mktemp "$(dirname "${HISTORY_FILE}")/.hist.XXXXXX")"
+  {
+    echo "# iso_utc<TAB>status<TAB>dur_sec<TAB>success<TAB>total<TAB>pct<TAB>auth"
+    for h in "${HISTORY_ROWS[@]}"; do
+      printf '%s\n' "${h}"
+    done
+  } > "${tmp}"
+  mv "${tmp}" "${HISTORY_FILE}"
+}
 
-  # Loenda edukad master / community kaupa.
-  for line in "${R_OK[@]}"; do
-    IFS=$'\t' read -r file _ <<< "${line}"
-    if [[ "${file}" == *community* ]]; then
-      community_ok=$((community_ok + 1))
-    else
-      master_ok=$((master_ok + 1))
+write_monthly() {
+  local tmp key
+  tmp="$(mktemp "$(dirname "${MONTHLY_FILE}")/.mon.XXXXXX")"
+  {
+    echo "# YYYY-MM<TAB>runs<TAB>snapshots<TAB>sum_pct<TAB>sum_dur_sec"
+    for key in $(printf '%s\n' "${!MONTHLY[@]}" | LC_ALL=C sort | tail -n 12); do
+      printf '%s\t%s\n' "${key}" "${MONTHLY[$key]}"
+    done
+  } > "${tmp}"
+  mv "${tmp}" "${MONTHLY_FILE}"
+}
+
+write_totals() {
+  local tmp
+  tmp="$(mktemp "$(dirname "${TOTALS_FILE}")/.tot.XXXXXX")"
+  jq -n \
+    --arg first "${TOTALS_FIRST}" \
+    --argjson runs "${TOTALS_RUNS}" \
+    --argjson snaps "${TOTALS_SNAPS}" \
+    --argjson streak "${TOTALS_STREAK}" \
+    '{first_run_utc:$first, total_runs:$runs, total_snapshots:$snaps, healthy_streak:$streak}' > "${tmp}"
+  mv "${tmp}" "${TOTALS_FILE}"
+}
+
+# -----------------------------------------------------------------------------
+# URL-i olemasolu kontroll (sh. kommenteeritud / '# Nimetus' kujud).
+# -----------------------------------------------------------------------------
+url_is_present() {
+  local url="$1" f
+  for f in "${FILES_ARR[@]}"; do
+    [[ -f "${f}" ]] || continue
+    if TARGET_URL="${url}" awk '
+      BEGIN { u = ENVIRON["TARGET_URL"]; found = 0 }
+      function urlpart(s,    p) {
+        if (match(s, /[[:space:]]+#/)) { return substr(s, 1, RSTART-1) }
+        return s
+      }
+      {
+        t = $0
+        gsub(/^[ \t]+|[ \t\r]+$/, "", t)
+        if (t == "") { next }
+        if (substr(t,1,1) != "#") {
+          if (urlpart(t) == u) { found = 1 }
+        } else {
+          tt = t
+          sub(/^#[ \t]*/, "", tt)
+          if (urlpart(tt) == u) { found = 1 }
+        }
+      }
+      END { exit (found ? 0 : 1) }
+    ' "${f}"; then
+      return 0
     fi
   done
+  return 1
+}
+
+# -----------------------------------------------------------------------------
+# Aja vormindamine (Eesti kohalik aeg + UTC)
+# -----------------------------------------------------------------------------
+ee_time() {
+  local ts="${1:-}" out
+  if [[ -n "${ts}" && "${ts}" =~ ^[0-9]+$ ]]; then
+    out=$(TZ=Europe/Tallinn date -d "@${ts}" +"%d.%m.%Y %H:%M %Z" 2>/dev/null)
+  else
+    out=$(TZ=Europe/Tallinn date +"%d.%m.%Y %H:%M %Z" 2>/dev/null)
+  fi
+  printf '%s' "${out}"
+}
+
+utc_iso() {
+  local ts="${1:-}" out
+  if [[ -n "${ts}" && "${ts}" =~ ^[0-9]+$ ]]; then
+    out=$(date -u -d "@${ts}" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null)
+  else
+    out=$(date -u +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null)
+  fi
+  printf '%s' "${out}"
+}
+
+# Järgmine ajastatud kontroll (02:00 või 14:00 UTC) unix-ajana.
+next_check_epoch() {
+  local now
+  now=$(date -u +%s)
+  local ts d h
+  for d in 0 1 2 3; do
+    for h in "02:00:00" "14:00:00"; do
+      ts=$(date -u -d "$(date -u -d "+${d} days" +%Y-%m-%d) ${h}" +%s 2>/dev/null || true)
+      [[ "${ts}" =~ ^[0-9]+$ ]] || continue
+      if (( ts > now + 60 )); then
+        echo "${ts}"
+        return 0
+      fi
+    done
+  done
+  echo $(( now + 43200 ))
+}
+
+# Tekstiline progressiriba (n / max): täidetud '█', tühi '░'.
+progress_bar() {
+  local n="$1" max="$2" i out=""
+  for ((i=0; i<max; i++)); do
+    if (( i < n )); then out+="█"; else out+="░"; fi
+  done
+  printf '%s' "${out}"
+}
+
+# RFC 4180 CSV väli: varjesta jutumärgid (" -> "") ja komad/rea-vahetused.
+csv_field() {
+  local f="$1"
+  if [[ "${f}" == *'"'* || "${f}" == *','* || "${f}" == *$'\r'* || "${f}" == *$'\n'* ]]; then
+    f="${f//\"/\"\"}"
+    f="\"${f}\""
+  fi
+  printf '%s' "${f}"
+}
+
+csv_row() {
+  local out="" f
+  for f in "$@"; do
+    if [[ -n "${out}" ]]; then out+=","; fi
+    out+="$(csv_field "${f}")"
+  done
+  printf '%s\n' "${out}"
+}
+
+xml_escape() {
+  local s="$1"
+  s="${s//&/&amp;}"
+  s="${s//</&lt;}"
+  s="${s//>/&gt;}"
+  s="${s//\"/&quot;}"
+  s="${s//\'/&apos;}"
+  printf '%s' "${s}"
+}
+
+# -----------------------------------------------------------------------------
+# Ekspordifailid ajakirjandusele ja kogukonnale
+# -----------------------------------------------------------------------------
+write_csv() {
+  local tmp rows u file cat name final wayback unix redirect olek ee ut
+  local ava changes history rec rest
+  tmp="$(mktemp "$(dirname "${CSV_FILE}")/.csv.XXXXXX")"
+  rows="$(mktemp "$(dirname "${CSV_FILE}")/.csvrows.XXXXXX")"
+
+  printf '\xEF\xBB\xBF' > "${tmp}"
+  csv_row "nimekiri" "kategooria" "nimetus" "url" "final_url" "umbersuunamine" "olek" "ajatempel_eesti" "ajatempel_utc" "ava_koopia_url" "vordle_muudatusi_url" "ajalugu_url" >> "${tmp}"
+
+  : > "${rows}"
+  for u in "${!ACTIVE_URLS[@]}"; do
+    file="${ACTIVE_URLS[$u]}"
+    cat="${URL_CATEGORY[$u]:-}"
+    [[ -z "${cat}" ]] && cat="Muu"
+    name="${URL_LABEL[$u]:-$(default_label "${u}")}"
+
+    wayback=""; final="${u}"; unix=""; olek="Ootel"
+    if [[ -n "${RUN_OK[$u]:-}" ]]; then
+      olek="Värskelt salvestatud"
+      wayback="${RUN_OK[$u]%%$'\t'*}"
+      final="${RUN_OK[$u]#*$'\t'}"
+      [[ -z "${final}" ]] && final="${u}"
+      rec="${LAST_OK[$u]:-}"
+      unix="${rec%%$'\t'*}"
+    elif [[ -n "${LAST_OK[$u]:-}" ]]; then
+      olek="Eelmine koopia"
+      rec="${LAST_OK[$u]}"
+      unix="${rec%%$'\t'*}"
+      rest="${rec#*$'\t'}"
+      wayback="${rest%%$'\t'*}"
+      final="${rest#*$'\t'}"
+      [[ -z "${final}" ]] && final="${u}"
+    elif [[ -n "${QUEUE_SET[$u]:-}" ]]; then
+      olek="Järjekorras"
+    elif [[ -n "${FAIL_SET[$u]:-}" ]]; then
+      olek="Ajutine tõrge"
+    fi
+
+    redirect="ei"
+    [[ "${final}" != "${u}" ]] && redirect="jah"
+
+    ee=""; ut=""
+    if [[ -n "${unix}" && "${unix}" =~ ^[0-9]+$ ]]; then
+      ee=$(ee_time "${unix}")
+      ut=$(utc_iso "${unix}")
+    fi
+
+    ava=""
+    if [[ -n "${wayback}" ]]; then
+      ava="https://web.archive.org/web/${wayback}/${final}"
+    fi
+    changes="https://web.archive.org/web/changes/${u}"
+    history="https://web.archive.org/web/*/${u}"
+
+    csv_row "${file}" "${cat}" "${name}" "${u}" "${final}" "${redirect}" "${olek}" "${ee}" "${ut}" "${ava}" "${changes}" "${history}" >> "${rows}"
+  done
+
+  LC_ALL=C sort "${rows}" >> "${tmp}"
+  rm -f "${rows}"
+  mv "${tmp}" "${CSV_FILE}"
+}
+
+write_xml() {
+  local tmp i e iso ev f u d
+  tmp="$(mktemp "$(dirname "${XML_FILE}")/.xml.XXXXXX")"
+  {
+    printf '<?xml version="1.0" encoding="utf-8"?>\n'
+    printf '<feed xmlns="http://www.w3.org/2005/Atom">\n'
+    printf '  <title>%s</title>\n' "$(xml_escape "Eesti veebiarhiiv – sündmused ja muudatused")"
+    printf '  <id>%s</id>\n' "$(xml_escape "${RAW_EXPORTS}/events.xml")"
+    printf '  <updated>%s</updated>\n' "$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+    printf '  <link rel="self" href="%s"/>\n' "$(xml_escape "${RAW_EXPORTS}/events.xml")"
+    for i in "${!EVENTS[@]}"; do
+      e="${EVENTS[$i]}"
+      IFS=$'\t' read -r iso ev f u d <<< "${e}"
+      printf '  <entry>\n'
+      printf '    <title>%s</title>\n' "$(xml_escape "$(event_human "${ev}")")"
+      printf '    <id>%s</id>\n' "$(xml_escape "${RAW_EXPORTS}/events.xml#${iso}-${ev}-${i}")"
+      printf '    <updated>%s</updated>\n' "$(xml_escape "${iso}")"
+      if [[ -n "${u}" && "${u}" != "-" ]]; then
+        printf '    <link href="%s"/>\n' "$(xml_escape "https://web.archive.org/web/*/${u}")"
+      else
+        printf '    <link href="%s"/>\n' "$(xml_escape "${RAW_EXPORTS}/events.xml")"
+      fi
+      printf '    <content type="html">&lt;p&gt;%s&lt;/p&gt;&lt;p&gt;%s&lt;/p&gt;</content>\n' \
+        "$(xml_escape "${d}")" "$(xml_escape "Nimekiri: ${f} · URL: ${u}")"
+      printf '  </entry>\n'
+    done
+    printf '</feed>\n'
+  } > "${tmp}"
+  mv "${tmp}" "${XML_FILE}"
+}
+
+write_json() {
+  local tmp
+  tmp="$(mktemp "$(dirname "${JSON_FILE}")/.json.XXXXXX")"
+  jq -n \
+    --arg repo "${REPO}" \
+    --arg status "${RUN_STATUS}" \
+    --arg last_utc "${ISO_NOW}" \
+    --arg last_eet "$(ee_time)" \
+    --arg next_eet "$(ee_time "$(next_check_epoch)")" \
+    --argjson dur_sec "${DUR_SEC}" \
+    --argjson success "${SUCCESS}" \
+    --argjson failed "${FAILED}" \
+    --argjson queued "${QUEUED}" \
+    --argjson total_active "${TOTAL_ACTIVE}" \
+    --argjson pct "${PCT}" \
+    --argjson auth "${AUTH}" \
+    --arg first_run_utc "${TOTALS_FIRST}" \
+    --argjson total_runs "${TOTALS_RUNS}" \
+    --argjson total_snapshots "${TOTALS_SNAPS}" \
+    --argjson healthy_streak "${TOTALS_STREAK}" \
+    '{
+      repository:$repo,
+      generated_at_utc:$last_utc,
+      generated_at_eest:$last_eet,
+      next_check_eest:$next_eet,
+      run_status:$status,
+      last_run:{duration_seconds:$dur_sec, success:$success, failed:$failed, queued:$queued, processed:($success+$failed+$queued), success_percent:$pct, authenticated:($auth==1)},
+      totals:{first_run_utc:$first_run_utc, total_runs:$total_runs, total_snapshots:$total_snapshots, healthy_streak:$healthy_streak},
+      watched_urls:$total_active
+    }' > "${tmp}"
+  mv "${tmp}" "${JSON_FILE}"
+}
+
+# -----------------------------------------------------------------------------
+# STATUS.md aruanne – kogukonna- ja ajakirjandussõbralik, 11-osaline struktuur
+# -----------------------------------------------------------------------------
+write_status() {
+  local tmp auth_label next_eet last_eet
+  local badge1 badge2 badge3 badge4 color_status color_pct
+  local now_unix rel30 rel30_s rel30_t
+  local alert_kind alert_text
+  local u name short final wayback unix fresh icon time_disp redirect links rec rest
+  local cat c total fresh_cnt
+  local -a CAT_LIST url_list xlabels bars
+  declare -A CATS SEEN_LABEL
+  local i e iso ev f d t_ts t_eet
+  local dead_ts retry_unix retry_eet
+  local key runs snaps sum_pct sum_dur avg_pct
+  local h sc tot pct
+  local label
+
+  auth_label="EI (anonüümne)"; (( AUTH == 1 )) && auth_label="JAH (autenditud)"
+  next_eet=$(ee_time "$(next_check_epoch)")
+  last_eet=$(ee_time)
+  now_unix=$(date -u +%s)
+
+  tmp="$(mktemp "$(dirname "${STATUS_FILE}")/.status.XXXXXX")"
 
   {
-    echo "# Arhiivi staatus"
+    # ---------- 1. Päis ja märgised ----------
+    echo "# Eesti avaliku veebi arhiiv — seis ja muudatused"
     echo ""
-    echo "> **Viimane jooks:** ${now} · **Kestus:** ${dur_h} h ${dur_m} min · **Autentimine:** ${auth_label}"
-    # NB! Hoia kellaajad kooskõlas .github/workflows/archive-snapshot.yml cron-iga.
-    echo "> **Järgmine jooks:** ~12 tundi hiljem (02:00 / 14:00 UTC)"
+    echo "See leht näitab Eesti avaliku veebi automaatse arhiveerimise hetkeseisu. Iga lehekülje koopia salvestatakse Internet Archive'i Wayback Machine'i ja jääb kõigile tasuta, muutumatul kujul kättesaadavaks."
     echo ""
-    echo "## Kokkuvõte"
+
+    case "${RUN_STATUS}" in
+      Täielik) color_status="green" ;;
+      Osaline*) color_status="yellow" ;;
+      *) color_status="red" ;;
+    esac
+    color_pct="green"; (( PCT < 100 )) && color_pct="yellow"
+    badge1="https://img.shields.io/badge/$(url_encode "arhiivi seis")-$(url_encode "${RUN_STATUS}")-${color_status}"
+    badge2="https://img.shields.io/badge/$(url_encode "uuendatud EET/EEST")-$(url_encode "${last_eet}")-blue"
+    badge3="https://img.shields.io/badge/$(url_encode "arhiveeritud ok / kokku (%)")-$(url_encode "${SUCCESS}/${PROCESSED} (${PCT}%)")-${color_pct}"
+    badge4="https://img.shields.io/badge/$(url_encode "järgmine kontroll EET/EEST")-$(url_encode "${next_eet}")-lightgrey"
+    echo "![arhiivi seis](${badge1}) ![uuendatud EET/EEST](${badge2}) ![arhiveeritud ok/kokku](${badge3}) ![järgmine kontroll EET/EEST](${badge4})"
     echo ""
-    echo "| Mõõdik | Väärtus |"
+
+    # ---------- 2. Kiirtööriistade tabel ----------
+    echo "## Kiirtööriistad"
+    echo ""
+    echo "| Tööriist | Link |"
     echo "|---|---|"
-    echo "| Kontrollitud URL-e | ${total} |"
-    echo "| Õnnestus | ${SUCCESS} |"
-    echo "| Ebaõnnestus | ${FAILED} |"
-    echo "| Vahele jäetud (vigane rida) | ${SKIPPED} |"
-    echo "| Õnnestumise määr | ${pct}% |"
-    echo "| Automaatselt välja kommenteeritud | ${#COMMENT_OUT[@]} |"
-    echo ""
-    echo "## Snapshotid"
+    echo "| 📊 Exceli tabel (kõik lehed) | [Laadi alla snapshots.csv](${RAW_EXPORTS}/snapshots.csv) |"
+    echo "| 🔔 RSS/Atom teavitused | [Telli events.xml](${RAW_EXPORTS}/events.xml) |"
+    echo "| ➕ Uue lehe soovitamine | [Täida veebivorm](${ISSUE_URL}) |"
+    echo "| 📖 Käsiraamat ajakirjanikele ja kogukonnale | [Ava Wiki](https://github.com/${REPO}/wiki) |"
     echo ""
 
-    # ---- Master-nimekiri ----
-    echo "### Master-nimekiri (${master_ok})"
+    # ---------- 3. TIP kast + sisukord + GFM hoiatus ----------
+    echo "> [!TIP]"
+    echo "> Otsi sellest lehest kiirelt: vajuta **Ctrl + F** (Windows) või **Cmd + F** (Mac) ja kirjuta asutuse nimi või aadress."
     echo ""
-    echo "| URL | Ajatempel | Snapshot |"
-    echo "|---|---|---|"
-    printed=0
-    for line in "${R_OK[@]}"; do
-      IFS=$'\t' read -r file url ts final <<< "${line}"
-      [[ "${file}" == *community* ]] && continue
-      final="${final:-${url}}"
-      if [[ -n "${ts}" ]]; then
-        snap="https://web.archive.org/web/${ts}/${final}"
-        echo "| [${url}](${url}) | \`${ts}\` | [Ava snapshot](${snap}) |"
-      else
-        echo "| [${url}](${url}) | – | [Otsi arhiivist](https://web.archive.org/web/*/${final}) |"
-      fi
-      printed=1
-    done
-    (( printed )) || echo "| – | – | – |"
+    echo "## Sisukord"
+    echo ""
+    echo "1. [Viimased olulised muudatused](#viimased-olulised-muudatused)"
+    echo "2. [Hetkel kättesaamatud või aegunud lehed](#hetkel-kättesaamatud-või-aegunud-lehed)"
+    echo "3. [Arhiivi ülevaade](#arhiivi-ülevaade)"
+    echo "4. [Kogu arhiiv valdkondade kaupa](#kogu-arhiiv-valdkondade-kaupa)"
+    echo "5. [Lisavaated uurimistööks](#lisavaated-uurimistööks)"
+    echo "6. [Kuidas arhiivi kasutada ja artiklis viidata](#kuidas-arhiivi-kasutada-ja-artiklis-viidata)"
+    echo "7. [⚙️ Tehniline info ja arendajatele](#tehniline-info-ja-arendajatele)"
+    echo ""
 
-    # ---- Kogukonna nimekiri ----
-    echo ""
-    echo "### Kogukonna nimekiri (${community_ok})"
-    echo ""
-    echo "| URL | Ajatempel | Snapshot |"
-    echo "|---|---|---|"
-    printed=0
-    for line in "${R_OK[@]}"; do
-      IFS=$'\t' read -r file url ts final <<< "${line}"
-      [[ "${file}" != *community* ]] && continue
-      final="${final:-${url}}"
-      if [[ -n "${ts}" ]]; then
-        snap="https://web.archive.org/web/${ts}/${final}"
-        echo "| [${url}](${url}) | \`${ts}\` | [Ava snapshot](${snap}) |"
-      else
-        echo "| [${url}](${url}) | – | [Otsi arhiivist](https://web.archive.org/web/*/${final}) |"
-      fi
-      printed=1
-    done
-    (( printed )) || echo "| – | – | – |"
-
-    # Automaatselt välja kommenteeritud.
-    if (( ${#COMMENT_OUT[@]} > 0 )); then
-      echo ""
-      echo "## Automaatselt välja kommenteeritud"
-      echo ""
-      for url in "${COMMENT_OUT[@]}"; do
-        echo "- [${url}](${url})"
-      done
+    if (( AUTH_EXPIRED == 1 )) || [[ "${RUN_STATUS}" == *"kaitselüliti"* ]]; then
+      alert_kind="CAUTION"
+      alert_text="Arhiveerimine vajab tähelepanu: autentimine aegus (HTTP 401) või kaitselüliti seiskas jooksu. Andmed uuenevad kohe, kui tingimused paranevad."
+    elif (( FAILED > 0 )) || (( ${#DEAD[@]} > 0 )) || [[ "${RUN_STATUS}" != "Täielik" ]]; then
+      alert_kind="WARNING"
+      alert_text="Mõni leht ei vastanud või jooks katkes enne lõppu. Kehtivad varasemad koopiad on endiselt allpool näha."
+    else
+      alert_kind="NOTE"
+      alert_text="Kõik jälgitavad lehed arhiveeriti edukalt – tõrkeid ei tuvastatud."
     fi
+    echo "> [!${alert_kind}]"
+    echo "> ${alert_text}"
+    echo ""
 
-    if (( FAILED > 0 || SKIPPED > 0 )); then
+    # ---------- 4. Viimased olulised muudatused ----------
+    echo "## Viimased olulised muudatused"
+    echo ""
+    if (( ${#EVENTS[@]} > 0 )); then
+      echo "| Aeg (Eesti) | Sündmus | Detail | Lingid |"
+      echo "|---|---|---|---|"
+      for e in "${EVENTS[@]}"; do
+        IFS=$'\t' read -r iso ev f u d <<< "${e}"
+        t_ts=$(date -u -d "${iso}" +%s 2>/dev/null || true)
+        t_eet=$(ee_time "${t_ts}")
+        detail="${d}"
+        if [[ -n "${u}" && "${u}" != "-" ]]; then
+          name="${URL_LABEL[$u]:-$(default_label "$u")}"
+          detail="**$(md_text "${name}")** — $(md_text "${d}")"
+        fi
+        links="–"
+        if [[ -n "${u}" && "${u}" != "-" ]]; then
+          links="[Võrdle muudatusi](https://web.archive.org/web/changes/$(md_url "${u}")) · [Ava koopia](https://web.archive.org/web/$(md_url "${u}")) · [Kogu ajalugu](https://web.archive.org/web/*/$(md_url "${u}"))"
+        fi
+        echo "| ${t_eet} | $(event_human "${ev}") | ${detail} | ${links} |"
+      done
+    else
+      echo "_Sündmusi veel pole – need ilmuvad siia, kui mõni link muutub, peatub või taastub._"
+    fi
+    echo ""
+
+    # ---------- 5. Hetkel kättesaamatud või aegunud lehed ----------
+    echo "## Hetkel kättesaamatud või aegunud lehed"
+    echo ""
+
+    if (( ${#FAIL_SET[@]} > 0 )); then
+      echo "### 🔴 Viimasel kontrollil ei vastanud"
       echo ""
-      echo "## Ebaõnnestunud / vahele jäetud"
-      echo ""
-      echo "| Nimekiri | URL | Põhjus |"
+      echo "| Leht | Põhjus | Eelmine koopia |"
       echo "|---|---|---|"
-      for line in "${R_FAIL[@]}"; do
-        IFS=$'\t' read -r file url reason <<< "${line}"
-        echo "| ${file} | [${url}](${url}) | ${reason} |"
+      for u in $(printf '%s\n' "${!FAIL_SET[@]}" | LC_ALL=C sort); do
+        name="${URL_LABEL[$u]:-$(default_label "$u")}"
+        reason="${FAIL_SET[$u]}"
+        prev="–"
+        if [[ -n "${LAST_OK[$u]:-}" ]]; then
+          rec="${LAST_OK[$u]}"; rest="${rec#*$'\t'}"; wb="${rest%%$'\t'*}"; fin="${rest#*$'\t'}"; [[ -z "$fin" ]] && fin="$u"
+          if [[ -n "$wb" ]]; then prev="[Ava eelmine koopia](https://web.archive.org/web/${wb}/$(md_url "$fin"))"; fi
+        fi
+        echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | $(md_text "$reason") | ${prev} |"
       done
+      echo ""
     fi
 
-    if (( ${#R_RETRIES[@]} > 0 )); then
-      echo ""
-      echo "## Surnud linkide taastamiskatsed"
-      echo ""
-      echo "| URL | Tulemus |"
-      echo "|---|---|"
-      for line in "${R_RETRIES[@]}"; do
-        IFS=$'\t' read -r url result <<< "${line}"
-        echo "| [${url}](${url}) | ${result} |"
-      done
-    fi
-
+    # 🕒 üle 3 päeva ilma uue koopiata
+    echo "### 🕒 Üle 3 päeva ilma uue koopiata"
     echo ""
-    echo "## Süsteemi info"
+    echo "| Leht | Viimane koopia (Eesti) | Lingid |"
+    echo "|---|---|---|"
+    stale=0
+    for u in "${!ACTIVE_URLS[@]}"; do
+      [[ -n "${FAIL_SET[$u]:-}" ]] && continue
+      rec="${LAST_OK[$u]:-}"; [[ -z "$rec" ]] && continue
+      unix="${rec%%$'\t'*}"; [[ "$unix" =~ ^[0-9]+$ ]] || continue
+      (( now_unix - unix > 259200 )) || continue
+      name="${URL_LABEL[$u]:-$(default_label "$u")}"
+      echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | $(ee_time "$unix") | [Ajalugu](https://web.archive.org/web/*/$(md_url "$u")) |"
+      stale=$((stale+1))
+    done
+    if (( stale == 0 )); then
+      echo "| – | – | – |"
+    fi
+    echo ""
+
+    # 🟠 korduvalt ebaõnnestunud
+    echo "### 🟠 Korduvalt ebaõnnestunud (enne automaatset pausi)"
+    echo ""
+    echo "| Leht | Ebaõnnestumisi | Progress |"
+    echo "|---|---|---|"
+    fcnt=0
+    for u in $(printf '%s\n' "${!FAILCOUNT[@]}" | LC_ALL=C sort); do
+      n="${FAILCOUNT[$u]:-0}"; (( n >= 1 )) || continue
+      name="${URL_LABEL[$u]:-$(default_label "$u")}"
+      bar=$(progress_bar "$n" "$MAX_FAILURES")
+      echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | ${n} / ${MAX_FAILURES} | \`${bar}\` |"
+      fcnt=$((fcnt+1))
+    done
+    if (( fcnt == 0 )); then
+      echo "| – | – | – |"
+    fi
+    echo ""
+
+    # ---------- 6. Arhiivi ülevaade ----------
+    rel30_s=0; rel30_t=0; rel30=100
+    for h in "${HISTORY_ROWS[@]}"; do
+      IFS=$'\t' read -r _ _ _ sc tot _ _ <<< "${h}"
+      [[ "$sc" =~ ^[0-9]+$ ]] || continue
+      [[ "$tot" =~ ^[0-9]+$ ]] || continue
+      rel30_s=$((rel30_s + sc))
+      rel30_t=$((rel30_t + tot))
+    done
+    (( rel30_t > 0 )) && rel30=$(( rel30_s * 100 / rel30_t ))
+
+    echo "## Arhiivi ülevaade"
+    echo ""
+    echo "| Jälgitavad lehed | Värskelt salvestatud | Ajutiselt tõrkunud | Ootel/surnud | Koopiaid eluea jooksul | 30 päeva töökindlus |"
+    echo "|---|---|---|---|---|---|"
+    echo "| ${TOTAL_ACTIVE} | ${SUCCESS} | ${FAILED} | ${#DEAD[@]} | ${TOTALS_SNAPS} | ${rel30}% |"
+    echo ""
+
+    # Mermaid xychart-beta – ainult siis, kui ajalugu on vähemalt 2 jooksu.
+    if (( ${#HISTORY_ROWS[@]} >= 2 )); then
+      xlabels=(); bars=(); SEEN_LABEL=()
+      for h in "${HISTORY_ROWS[@]}"; do
+        IFS=$'\t' read -r iso _ _ _ _ pct _ <<< "${h}"
+        base=$(TZ=Europe/Tallinn date -d "${iso}" +"%d.%m %Hh" 2>/dev/null)
+        [[ -z "$base" ]] && continue
+        cnt="${SEEN_LABEL[$base]:-0}"
+        if (( cnt > 0 )); then
+          label="${base}·$((cnt+1))"
+        else
+          label="${base}"
+        fi
+        SEEN_LABEL["$base"]=$((cnt+1))
+        xlabels+=("$label")
+        [[ "$pct" =~ ^[0-9]+$ ]] || pct=0
+        bars+=("$pct")
+      done
+      if (( ${#xlabels[@]} > 14 )); then
+        xlabels=( "${xlabels[@]:${#xlabels[@]}-14}" )
+        bars=( "${bars[@]:${#bars[@]}-14}" )
+      fi
+      if (( ${#xlabels[@]} >= 2 )); then
+        xstr=""; bstr=""
+        for ((j=0; j<${#xlabels[@]}; j++)); do
+          [[ -n "$xstr" ]] && xstr+=", "
+          xstr+="${xlabels[$j]}"
+        done
+        for ((j=0; j<${#bars[@]}; j++)); do
+          [[ -n "$bstr" ]] && bstr+=", "
+          bstr+="${bars[$j]}"
+        done
+        echo '```mermaid'
+        echo 'xychart-beta'
+        echo '    title "Õnnestumise % viimased kontrollid"'
+        echo "    x-axis [$xstr]"
+        echo '    y-axis "Õnnestumine %" 0 --> 100'
+        echo "    bar [$bstr]"
+        echo '```'
+        echo ""
+      fi
+    else
+      echo "_Trendigraafik ilmub pärast 2. kontrolli – seni koguneb arhiivi ajalugu._"
+      echo ""
+    fi
+  } > "${tmp}"
+
+  # ---------- 7. Kogu arhiiv valdkondade kaupa ----------
+  {
+    echo "## Kogu arhiiv valdkondade kaupa"
+    echo ""
+    echo "Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **Võrdle muudatusi** (näitab, kuidas leht ajas muutus) ja **Ajalugu** (kõik salvestatud hetked)."
+    echo ""
+  } >> "${tmp}"
+
+  CATS=()
+  for u in "${!ACTIVE_URLS[@]}"; do
+    c="${URL_CATEGORY[$u]:-Muu}"
+    CATS["${c}"]=1
+  done
+  mapfile -t CAT_LIST < <(printf '%s\n' "${!CATS[@]}" | LC_ALL=C sort)
+
+  for cat in "${CAT_LIST[@]}"; do
+    url_list=(); total=0; fresh_cnt=0
+    for u in "${!ACTIVE_URLS[@]}"; do
+      c="${URL_CATEGORY[$u]:-Muu}"
+      [[ "${c}" == "${cat}" ]] || continue
+      url_list+=("${u}")
+      total=$((total+1))
+      [[ -n "${RUN_OK[$u]:-}" ]] && fresh_cnt=$((fresh_cnt+1))
+    done
+    {
+      echo "<details><summary><b>$(md_text "${cat}")</b> — 🟢 ${fresh_cnt} / ${total} värskendatud</summary>"
+      echo ""
+      echo "| Olek | Nimetus (domeen/tee) | Ajatempel (Eesti) | Lingid |"
+      echo "|---|---|---|---|"
+    } >> "${tmp}"
+    while IFS= read -r u; do
+      [[ -z "$u" ]] && continue
+      icon="–"; name="${URL_LABEL[$u]:-$(default_label "$u")}"; short=$(default_label "$u")
+      final="$u"; wayback=""; unix=""; fresh=0
+      if [[ -n "${RUN_OK[$u]:-}" ]]; then
+        fresh=1; icon="🟢"
+        wayback="${RUN_OK[$u]%%$'\t'*}"; final="${RUN_OK[$u]#*$'\t'}"; [[ -z "$final" ]] && final="$u"
+        rec="${LAST_OK[$u]:-}"; unix="${rec%%$'\t'*}"
+      elif [[ -n "${LAST_OK[$u]:-}" ]]; then
+        icon="🟡"
+        rec="${LAST_OK[$u]}"; unix="${rec%%$'\t'*}"; rest="${rec#*$'\t'}"; wayback="${rest%%$'\t'*}"; final="${rest#*$'\t'}"; [[ -z "$final" ]] && final="$u"
+      elif [[ -n "${QUEUE_SET[$u]:-}" ]]; then
+        icon="⏳"
+      elif [[ -n "${FAIL_SET[$u]:-}" ]]; then
+        icon="🔴"
+      fi
+      redirect=""
+      [[ "${final}" != "${u}" ]] && redirect=" ↪️"
+      time_disp=""
+      if [[ -n "${unix}" && "${unix}" =~ ^[0-9]+$ ]]; then
+        time_disp=$(ee_time "${unix}")
+        [[ "$fresh" == 1 ]] || time_disp="${time_disp} _(eelmine)_"
+      fi
+      links=""
+      if [[ -n "${wayback}" ]]; then
+        links="[Ava koopia](https://web.archive.org/web/${wayback}/$(md_url "${final}"))"
+      fi
+      [[ -n "$links" ]] && links+=" · "
+      links+="[Võrdle muudatusi](https://web.archive.org/web/changes/$(md_url "${u}")) · [Ajalugu](https://web.archive.org/web/*/$(md_url "${u}"))"
+      echo "| ${icon} | **$(md_text "$name")** ($(md_text "$short"))${redirect} | ${time_disp:-–} | ${links} |" >> "${tmp}"
+    done < <(printf '%s\n' "${url_list[@]}" | LC_ALL=C sort)
+    {
+      echo ""
+      echo "</details>"
+      echo ""
+    } >> "${tmp}"
+  done
+
+  # ---------- 8. Lisavaated uurimistööks ----------
+  {
+    echo "## Lisavaated uurimistööks"
+    echo ""
+    echo "<details><summary><b>↪️ Ümbersuunatud ja kolinud aadressid</b></summary>"
+    echo ""
+    echo "| Leht | Algne aadress | Lõplik aadress |"
+    echo "|---|---|---|"
+  } >> "${tmp}"
+  redir=0
+  for u in $(printf '%s\n' "${!ACTIVE_URLS[@]}" | LC_ALL=C sort); do
+    final="$u"
+    if [[ -n "${RUN_OK[$u]:-}" ]]; then
+      final="${RUN_OK[$u]#*$'\t'}"; [[ -z "$final" ]] && final="$u"
+    elif [[ -n "${LAST_OK[$u]:-}" ]]; then
+      rec="${LAST_OK[$u]}"; rest="${rec#*$'\t'}"; rest="${rest#*$'\t'}"; final="${rest}"; [[ -z "$final" ]] && final="$u"
+    fi
+    [[ "${final}" != "${u}" ]] || continue
+    name="${URL_LABEL[$u]:-$(default_label "$u")}"
+    echo "| **$(md_text "$name")** | $(md_text "$u") | $(md_text "$final") |" >> "${tmp}"
+    redir=$((redir+1))
+  done
+  if (( redir == 0 )); then echo "| – | – | – |" >> "${tmp}"; fi
+  {
+    echo ""
+    echo "</details>"
+    echo ""
+    echo "<details><summary><b>⏸️ Ajutiselt peatatud (mitte-töötavad) lehed</b></summary>"
+    echo ""
+    echo "| Leht | Taaskontrolli kuupäev (Eesti) | Ajalugu |"
+    echo "|---|---|---|"
+  } >> "${tmp}"
+  paused=0
+  for u in $(printf '%s\n' "${!DEAD[@]}" | LC_ALL=C sort); do
+    dead_ts="${DEAD[$u]}"
+    retry_unix=$((dead_ts + DEAD_RETRY_AFTER))
+    retry_eet=$(ee_time "$retry_unix")
+    name="${URL_LABEL[$u]:-$(default_label "$u")}"
+    echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | ${retry_eet} | [Ajalugu](https://web.archive.org/web/*/$(md_url "$u")) |" >> "${tmp}"
+    paused=$((paused+1))
+  done
+  if (( paused == 0 )); then echo "| – | – | – |" >> "${tmp}"; fi
+  {
+    echo ""
+    echo "</details>"
+    echo ""
+  } >> "${tmp}"
+
+  # ---------- 9. Kuidas arhiivi kasutada ja artiklis viidata ----------
+  {
+    echo "## Kuidas arhiivi kasutada ja artiklis viidata"
+    echo ""
+    echo "<details><summary><b>Juhend ajakirjanikele ja uurijatele</b></summary>"
+    echo ""
+    echo "- **Võrdle muudatusi:** ava lehe juurest link *Võrdle muudatusi*, et näha, millal ja kuidas lehe sisu muutus – kasulik kustutatud teadete või kontaktandmete tuvastamiseks."
+    echo "- **Laadi alla Excel:** ava *Kiirtööriistade* tabelis 📊 link, et saada kõik jälgitavad lehed ja nende viimased koopiad ühes tabelis (Excel avab faili UTF-8 kodeeringus)."
+    echo "- **Viita korrektselt:** viita alati konkreetsele salvestatud koopiale koos ajatempliga, nt:"
+    echo ""
+    # shellcheck disable=SC1111  # tahtlikud eesti jutumärgid genereeritud aruandes
+    echo "  > „Leht nii, nagu see oli 07.12.2026 kell 06:38 EET: https://web.archive.org/web/20261207063800/https://www.riigikohus.ee/et/kontaktid (Internet Archive, kontrollitud 07.12.2026).“"
+    echo ""
+    echo "- **Soovita uus leht:** täida *Kiirtööriistade* tabelis ➕ veebivorm – tehnilisi oskusi ega Gitit pole vaja."
+    echo "- **Põhjalik käsiraamat:** ava [Wiki käsiraamat](https://github.com/${REPO}/wiki) samm-sammuliste töövoogude, valmis viitemallide ja metoodika kirjelduse jaoks."
+    echo "- **Tõendusmaterjal:** Wayback Machine'i ajatembeldatud koopia on muutumatu ja sobib teabenõuetele, artiklitele ja uurimustööle lisamiseks."
+    echo ""
+    echo "</details>"
+    echo ""
+  } >> "${tmp}"
+
+  # ---------- 10. Tehniline info ja arendajatele ----------
+  {
+    echo "## ⚙️ Tehniline info ja arendajatele"
+    echo ""
+    echo "<details><summary><b>Jooksu üksikasjad ja seadistus</b></summary>"
     echo ""
     echo "| Olek | Väärtus |"
     echo "|---|---|"
+    echo "| Jooksu olek | ${RUN_STATUS} |"
+    echo "| Kestus | ${DUR_SEC}s (${DUR_SEC} / ${MAX_RUNTIME}s ehk ~$(( DUR_SEC * 100 / MAX_RUNTIME ))% 5 h eelarvest) |"
+    if (( PROCESSED > 0 )); then
+      echo "| Keskmine kiirus | ~$(( DUR_SEC / PROCESSED ))s lehe kohta |"
+    fi
+    echo "| Hinnanguline mahutavus | ~$(( MAX_RUNTIME / (DELAY + 10) )) URL-i jooksu kohta (DELAY ${DELAY}s + ~10s/leht) |"
     echo "| Autentimine | ${auth_label} |"
+    if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
+      echo "| Jooksu logi | [Vaata GitHub Actions'i logi](https://github.com/${REPO}/actions/runs/${GITHUB_RUN_ID}) |"
+    fi
+    if [[ -n "${GITHUB_SHA:-}" ]]; then
+      echo "| Versioon | [\`${GITHUB_SHA:0:7}\`](https://github.com/${REPO}/commit/${GITHUB_SHA}) |"
+    fi
+    echo "| Masinloetav seis | [exports/status.json](${RAW_EXPORTS}/status.json) |"
     echo "| Linkide failid | ${FILES} |"
-    echo "| Järjestus | juhuslik (shuf) |"
-    echo "| Olekufail | ${STATE_FILE} |"
-    echo "| Surnud linkide fail | ${DEAD_FILE} |"
-    echo "| Taastamiskatse | ≥ ${DEAD_RETRY_AFTER}s vanus, ${DEAD_RETRY_PROB}% jooksus |"
+    echo "| Töötlemisjärjekord | vanim-enne + juhuslik nihe (LRU) |"
+    echo "| Viivitus (DELAY) | ${DELAY}s |"
+    echo "| Ajaeelarve (MAX_RUNTIME) | ${MAX_RUNTIME}s |"
+    echo "| Kaitselüliti | ${CIRCUIT_BREAKER_LIMIT} järjestikust taristuviga |"
     echo "| Väljakommenteerimise piir | ${MAX_FAILURES} kordset ebaõnnestumist |"
+    echo "| Taastamiskatse | ≥ ${DEAD_RETRY_AFTER}s vanus, ${DEAD_RETRY_PROB}% tõenäosus jooksus |"
+    echo ""
+    echo "**Kuu statistika (viimased 12 kuud):**"
+    echo ""
+    echo "| Kuu | Jookse | Snapshotte | Keskmine õnnestumine % | Kestus kokku (s) |"
+    echo "|---|---|---|---|---|"
+  } >> "${tmp}"
+  mcount=0
+  for key in $(printf '%s\n' "${!MONTHLY[@]}" | LC_ALL=C sort | tail -n 12); do
+    IFS=$'\t' read -r runs snaps sum_pct sum_dur <<< "${MONTHLY[$key]}"
+    [[ "$runs" =~ ^[0-9]+$ ]] || runs=0
+    [[ "$snaps" =~ ^[0-9]+$ ]] || snaps=0
+    [[ "$sum_pct" =~ ^[0-9]+$ ]] || sum_pct=0
+    [[ "$sum_dur" =~ ^[0-9]+$ ]] || sum_dur=0
+    avg_pct=0; (( runs > 0 )) && avg_pct=$(( sum_pct / runs ))
+    echo "| ${key} | ${runs} | ${snaps} | ${avg_pct}% | ${sum_dur} |" >> "${tmp}"
+    mcount=$((mcount+1))
+  done
+  if (( mcount == 0 )); then echo "| – | – | – | – | – |" >> "${tmp}"; fi
+  {
+    echo ""
+    echo "</details>"
+    echo ""
+  } >> "${tmp}"
 
+  # ---------- 11. Jaluse legend ----------
+  {
+    echo "<sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud. Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>"
     echo ""
     echo "---"
-    echo "_Aruanne genereeritakse automaatselt GitHub Actions'i poolt pärast iga jooksu._"
-  } > "${STATUS_FILE}"
+    echo "_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 02:00 / 14:00 UTC). Viimane jooks: ${last_eet} (${ISO_NOW} UTC)._"
+  } >> "${tmp}"
+
+  mv "${tmp}" "${STATUS_FILE}"
 }
 
-# Proovi DEAD_RETRY_AFTER möödudes välja kommenteeritud (surnud) linke
-# juhusliku tõenäosusega (DEAD_RETRY_PROB). Kui link jälle töötab, jääb see
-# nimekirja; muidu kommenteeritakse tagasi ja proovitakse hiljem uuesti.
+# -----------------------------------------------------------------------------
+# Surnud linkide taastamiskatse
+# -----------------------------------------------------------------------------
 retry_dead_links() {
-  local now url ts f handled rc reason
-  local skipped=0
-
+  local now url ts tried=0 skipped=0 rc f handled reason
   (( ${#DEAD[@]} > 0 )) || return 0
   now=$(date -u +%s)
 
@@ -549,7 +1768,35 @@ retry_dead_links() {
   echo "---------- Surnud linkide taastamiskatse ----------"
 
   for url in "${!DEAD[@]}"; do
-    ts=${DEAD["${url}"]}
+    if (( STOP_REQUESTED == 1 )); then
+      RUN_STATUS="Katkestatud – signaal"
+      break
+    fi
+    if (( SECONDS >= MAX_RUNTIME )); then
+      RUN_STATUS="Osaline – ajapiirang"
+      break
+    fi
+    if (( CIRCUIT_FAILURES >= CIRCUIT_BREAKER_LIMIT )); then
+      RUN_STATUS="Katkestatud – kaitselüliti"
+      add_event "CIRCUIT_BREAKER" "-" "-" "kaitselüliti seiskas taastamiskatse (${CIRCUIT_FAILURES} järjestikust taristuviga)"
+      break
+    fi
+
+    # URL on juba aktiivne (käsitsi taastatud) -> eemalda DEAD-ist.
+    if [[ -n "${ACTIVE_URLS[$url]:-}" ]]; then
+      echo "    ${url}: juba aktiivne – eemaldan DEAD-ist."
+      unset "DEAD[$url]"
+      continue
+    fi
+
+    # URL-i ei leidu enam üheski failis (ka kommentaarina mitte) -> eemalda.
+    if ! url_is_present "${url}"; then
+      echo "    ${url}: ei leidu enam üheski failis – eemaldan DEAD-ist."
+      unset "DEAD[$url]"
+      continue
+    fi
+
+    ts="${DEAD[$url]:-0}"
     (( now - ts >= DEAD_RETRY_AFTER )) || continue
 
     # Juhuslik värav – hetk, millal linki uuesti proovitakse, pole ette teada.
@@ -558,52 +1805,159 @@ retry_dead_links() {
       continue
     fi
 
-    # Taasta URL nimekirja (eemalda kommentaar), et seda proovida.
-    handled=0
-    for f in ${FILES}; do
-      [[ -f "${f}" ]] || continue
-      if uncomment_url "${f}" "${url}"; then
-        echo "Proovin uuesti: ${url} (taastatud failis ${f})"
-        handled=1
-        break
-      fi
-    done
-
-    if (( handled == 0 )); then
-      echo "HOIATUS: ${url} taastamiseks ei leitud (rida failist kadunud?) – jätan meelde." >&2
-      DEAD["${url}"]=$((now))
-      continue
+    if (( tried >= MAX_DEAD_RETRIES_PER_RUN )); then
+      echo "    (MAX_DEAD_RETRIES_PER_RUN=${MAX_DEAD_RETRIES_PER_RUN} täis – ülejäänud jäetakse vahele.)"
+      break
     fi
+    tried=$((tried + 1))
 
+    echo "Proovin uuesti: ${url}"
     archive_url "${url}"
     rc=$?
+
     if (( rc == 0 )); then
-      echo "    TAAS: link töötab taas – jääb nimekirja."
-      unset "DEAD[${url}]"
-      RECOVERED=$((RECOVERED + 1))
-      R_RETRIES+=("${url}"$'\t'"taastatud")
-    else
-      reason="${G_ERR:-teadmata põhjus}"
-      echo "    Link endiselt ei tööta (${reason}) – kommenteerin tagasi."
-      for f in ${FILES}; do
+      # Taasta link failis AINULT siis, kui arhiveerimine õnnestus.
+      handled=0
+      for f in "${FILES_ARR[@]}"; do
         [[ -f "${f}" ]] || continue
-        if comment_out_url "${f}" "${url}"; then break; fi
+        if uncomment_url "${f}" "${url}"; then
+          echo "    TAAS: link töötab taas – taastatud failis ${f}."
+          handled=1
+          break
+        fi
       done
-      DEAD["${url}"]=$((now))
-      STILL_DEAD=$((STILL_DEAD + 1))
+      if (( handled == 1 )); then
+        RECOVERED=$((RECOVERED + 1))
+        unset "FAILCOUNT[$url]"
+        LAST_OK["${url}"]="$(date -u +%s)"$'\t'"${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
+        unset "DEAD[$url]"
+        # Taastatud link on nüüd taas aktiivne – kanna aktiivsete hulka, et
+        # lõpp-puhastus ei kustutaks selle LAST_OK kirjet.
+        ACTIVE_URLS["${url}"]="${f}"
+        R_RETRIES+=("${url}"$'\t'"taastatud")
+        add_event "RECOVERED" "${f}" "${url}" "link töötab taas – taastatud automaatselt"
+      else
+        DEAD["${url}"]=$((now))
+        R_RETRIES+=("${url}"$'\t'"taastatud, kuid failis ei leitud kommentaari")
+      fi
+    else
+      reason=$(clean_err "${G_ERR:-teadmata põhjus}")
+      echo "    Link endiselt ei tööta (${reason})."
+      if (( G_COUNT == 0 )); then
+        echo "    Taristuviga – ajatemplit ei nihutata."
+      else
+        DEAD["${url}"]=$((now))
+        STILL_DEAD=$((STILL_DEAD + 1))
+      fi
       R_RETRIES+=("${url}"$'\t'"ei tööta: ${reason}")
     fi
 
-    sleep "${DELAY}"
+    smart_sleep "${DELAY}"
   done
 
-  echo "Taastatud: ${RECOVERED} | endiselt surnud: ${STILL_DEAD} | juhuslikult vahele jäetud: ${skipped}"
+  echo "Taastatud: ${RECOVERED} | endiselt surnud: ${STILL_DEAD} | juhuslikult vahele jäetud: ${skipped} | proovitud: ${tried}"
 }
 
-# ---- Põhiprotsess ----
+# -----------------------------------------------------------------------------
+# Põhiprotsess
+# -----------------------------------------------------------------------------
 FOUND_ANY=0
+echo "Linkide failid: ${FILES}"
+echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s, BACKOFF_MAX=${BACKOFF_MAX}s"
+echo "        CURL_TIMEOUT=${CURL_TIMEOUT}s, STATUS_POLL_INTERVAL=${STATUS_POLL_INTERVAL}s, STATUS_MAX_WAIT=${STATUS_MAX_WAIT}s"
+echo "        MAX_FAILURES=${MAX_FAILURES}, MAX_RUNTIME=${MAX_RUNTIME}s, CIRCUIT_BREAKER_LIMIT=${CIRCUIT_BREAKER_LIMIT}"
+if (( AUTH == 1 )); then
+  echo "Autentimine: JAH"
+else
+  echo "Autentimine: EI (anonüümne – võib tabada rate-limit'i)"
+fi
+if (( DRY_RUN == 1 )); then
+  echo "DRY_RUN: JAH (curl ja failimuudatused keelatud)"
+fi
+echo "-------------------------------------------"
+
+# Laadi eelmiste jooksude olek (URL -> järjestikuste ebaõnnestumiste arv).
+if [[ -f "${STATE_FILE}" ]]; then
+  while IFS=$'\t' read -r u n; do
+    u="${u%$'\r'}"
+    n="${n%$'\r'}"
+    [[ -z "${u}" || "${u}" == \#* ]] && continue
+    [[ "${n}" =~ ^[0-9]+$ ]] || n=1
+    FAILCOUNT["${u}"]=$((10#$n))
+  done < "${STATE_FILE}"
+fi
+
+# Laadi välja kommenteeritud (surnud) linkide olek.
+if [[ -f "${DEAD_FILE}" ]]; then
+  while IFS=$'\t' read -r u ts; do
+    u="${u%$'\r'}"
+    ts="${ts%$'\r'}"
+    [[ -z "${u}" || "${u}" == \#* ]] && continue
+    [[ "${ts}" =~ ^[0-9]+$ ]] || ts=$(date -u +%s)
+    DEAD["${u}"]=$((10#$ts))
+  done < "${DEAD_FILE}"
+fi
+
+# Laadi viimase eduka snapshoti olek (state/archive-last.tsv).
+# NB! Kasutatakse tervet rida + parameetrilaiendust (mitte IFS=$'\t' read), et
+# tühjad wayback_ts / final_url väljad säiliksid.
+if [[ -f "${LAST_FILE}" ]]; then
+  while IFS= read -r line; do
+    line="${line%$'\r'}"
+    [[ -z "${line}" || "${line}" == \#* ]] && continue
+    u="${line%%$'\t'*}"
+    [[ -z "${u}" ]] && continue
+    rest="${line#*$'\t'}"
+    unix="${rest%%$'\t'*}"
+    rest2="${rest#*$'\t'}"
+    wayback="${rest2%%$'\t'*}"
+    final="${rest2#*$'\t'}"
+    [[ "${unix}" =~ ^[0-9]+$ ]] || unix=0
+    LAST_OK["${u}"]="${unix}"$'\t'"${wayback}"$'\t'"${final}"
+  done < "${LAST_FILE}"
+fi
+
+# Laadi sündmuste logi (uusimad eespool).
+if [[ -f "${EVENTS_FILE}" ]]; then
+  while IFS= read -r line; do
+    line="${line%$'\r'}"
+    [[ -z "${line}" || "${line}" == \#* ]] && continue
+    EVENTS+=("${line}")
+  done < "${EVENTS_FILE}"
+fi
+
+# Laadi jooksu ajalugu (kronoloogiline).
+if [[ -f "${HISTORY_FILE}" ]]; then
+  while IFS= read -r line; do
+    line="${line%$'\r'}"
+    [[ -z "${line}" || "${line}" == \#* ]] && continue
+    HISTORY_ROWS+=("${line}")
+  done < "${HISTORY_FILE}"
+fi
+
+# Laadi kuu statistika.
+if [[ -f "${MONTHLY_FILE}" ]]; then
+  while IFS=$'\t' read -r k v; do
+    k="${k%$'\r'}"; v="${v%$'\r'}"
+    [[ -z "${k}" || "${k}" == \#* ]] && continue
+    MONTHLY["${k}"]="${v}"
+  done < "${MONTHLY_FILE}"
+fi
+
+# Laadi eluea loendurid.
+if [[ -f "${TOTALS_FILE}" ]]; then
+  TOTALS_FIRST=$(jq -r '.first_run_utc // empty' "${TOTALS_FILE}" 2>/dev/null || true)
+  TOTALS_RUNS=$(jq -r '.total_runs // 0' "${TOTALS_FILE}" 2>/dev/null || true)
+  TOTALS_SNAPS=$(jq -r '.total_snapshots // 0' "${TOTALS_FILE}" 2>/dev/null || true)
+  TOTALS_STREAK=$(jq -r '.healthy_streak // 0' "${TOTALS_FILE}" 2>/dev/null || true)
+fi
+[[ "${TOTALS_RUNS}" =~ ^[0-9]+$ ]] || TOTALS_RUNS=0
+[[ "${TOTALS_SNAPS}" =~ ^[0-9]+$ ]] || TOTALS_SNAPS=0
+[[ "${TOTALS_STREAK}" =~ ^[0-9]+$ ]] || TOTALS_STREAK=0
+
+# Kogu URL-id (valideerib ja deduplikeerib mälus; loeb kategooriad + nimetused).
 echo "Loeb nimekirjad..."
-for f in ${FILES}; do
+for f in "${FILES_ARR[@]}"; do
   if [[ ! -f "${f}" ]]; then
     echo "Hoiatus: faili '${f}' ei leitud – jätan vahele." >&2
     continue
@@ -617,93 +1971,246 @@ if (( FOUND_ANY == 0 )); then
   exit 1
 fi
 
-# Sega URL-id igal jooksul juhuslikku järjekorda – nii ei tehta domeenide
-# snapshote alati samadel kellaaegadel.
-if (( ${#ENTRIES[@]} > 1 )); then
-  mapfile -t ENTRIES < <(printf '%s\n' "${ENTRIES[@]}" | shuf)
-fi
-
-echo "Kokku ${#ENTRIES[@]} URL-i – töötlen juhuslikus järjekorras."
+build_queue
+TOTAL_URLS=${#ENTRIES[@]}
+TOTAL_ACTIVE=${#ACTIVE_URLS[@]}
+echo "Kokku ${TOTAL_URLS} URL-i (vanim-enne järjekorras)."
 echo "-------------------------------------------"
 
-for entry in "${ENTRIES[@]}"; do
+RUN_STATUS="Täielik"
+i=0
+for ((i=0; i<TOTAL_URLS; i++)); do
+  if (( STOP_REQUESTED == 1 )); then
+    RUN_STATUS="Katkestatud – signaal"
+    break
+  fi
+  if (( SECONDS >= MAX_RUNTIME )); then
+    RUN_STATUS="Osaline – ajapiirang"
+    break
+  fi
+  if (( CIRCUIT_FAILURES >= CIRCUIT_BREAKER_LIMIT )); then
+    RUN_STATUS="Katkestatud – kaitselüliti"
+    add_event "CIRCUIT_BREAKER" "-" "-" "kaitselüliti seiskas jooksu (${CIRCUIT_FAILURES} järjestikust taristuviga)"
+    break
+  fi
+
+  entry="${ENTRIES[$i]}"
   file="${entry%%$'\t'*}"
   url="${entry#*$'\t'}"
-
-  if [[ ! "${url}" =~ ^https?:// ]]; then
-    echo "==> JÄETAKSE VAHELE (pole http/https): ${url}" >&2
-    SKIPPED=$((SKIPPED + 1))
-    R_FAIL+=("${file}"$'\t'"${url}"$'\t'"pole http/https URL")
-    # Vigane rida loetakse lingi veaks – kommenteeritakse vajadusel välja.
-    n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
-    FAILCOUNT["${url}"]=${n}
-    if (( n >= MAX_FAILURES )); then
-      COMMENT_OUT+=("${url}")
-      FAILCOUNT["${url}"]=0
-    fi
-    continue
-  fi
 
   archive_url "${url}"
   rc=$?
 
   if (( rc == 0 )); then
     SUCCESS=$((SUCCESS + 1))
-    FAILCOUNT["${url}"]=0
-    R_OK+=("${file}"$'\t'"${url}"$'\t'"${G_TS}"$'\t'"${G_FINAL}")
+    CIRCUIT_FAILURES=0
+    # Tuvasta ümbersuunamise muutus võrreldes eelmise jooksuga.
+    prev_final=""
+    if [[ -n "${LAST_OK[$url]:-}" ]]; then
+      prev_final=$(printf '%s' "${LAST_OK[$url]}" | awk -F$'\t' '{print $3}')
+    fi
+    new_final="${G_FINAL:-${url}}"
+    if [[ -n "${prev_final}" && "${prev_final}" != "${new_final}" ]]; then
+      add_event "REDIRECT_CHANGED" "${file}" "${url}" "${prev_final} -> ${new_final}"
+    fi
+    unset "FAILCOUNT[$url]"
+    RUN_OK["${url}"]="${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
+    LAST_OK["${url}"]="$(date -u +%s)"$'\t'"${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
+  elif (( rc == 3 )); then
+    QUEUED=$((QUEUED + 1))
+    CIRCUIT_FAILURES=0
+    QUEUE_SET["${url}"]=1
+    R_QUEUED+=("${file}"$'\t'"${url}")
+  elif (( rc == 2 )); then
+    FAILED=$((FAILED + 1))
+    CIRCUIT_FAILURES=0
+    reason=$(human_reason)
+    FAIL_SET["${url}"]="${reason}"
+    R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
+    n="${FAILCOUNT[$url]:-0}"
+    n=$((10#$n + 1))
+    FAILCOUNT["${url}"]=$n
+    if (( n >= MAX_FAILURES )); then
+      COMMENT_OUT+=("${url}")
+      FAILCOUNT["${url}"]=0
+      DEAD["${url}"]=$(date -u +%s)
+      echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
+    fi
   else
     FAILED=$((FAILED + 1))
-    reason="${G_ERR:-teadmata põhjus}"
+    reason=$(human_reason)
+    FAIL_SET["${url}"]="${reason}"
     R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
-
-    # Loenda vaid tõelised lingi vead (mitte taristu tõrked).
     if (( G_COUNT == 1 )); then
-      n=$(( ${FAILCOUNT["${url}"]:-0} + 1 ))
-      FAILCOUNT["${url}"]=${n}
+      CIRCUIT_FAILURES=0
+      n="${FAILCOUNT[$url]:-0}"
+      n=$((10#$n + 1))
+      FAILCOUNT["${url}"]=$n
       if (( n >= MAX_FAILURES )); then
         COMMENT_OUT+=("${url}")
         FAILCOUNT["${url}"]=0
         DEAD["${url}"]=$(date -u +%s)
         echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
       fi
+    else
+      CIRCUIT_FAILURES=$((CIRCUIT_FAILURES + 1))
     fi
   fi
 
-  sleep "${DELAY}"
+  if (( DRY_RUN == 0 )); then
+    smart_sleep "${DELAY}"
+  fi
 done
+UNPROCESSED=$(( TOTAL_URLS - i ))
 
-# Rakenda automaatsed väljakommenteerimised.
+# Rakenda automaatsed väljakommenteerimised (kõik failid, ilma break-ita).
 if (( ${#COMMENT_OUT[@]} > 0 )); then
   echo ""
   echo "---------- Automaatne korrastus ----------"
   for url in "${COMMENT_OUT[@]}"; do
+    if (( DRY_RUN == 1 )); then
+      echo "DRY_RUN: kommenteeriksin välja ${url} (vahele jäetud)."
+      continue
+    fi
     handled=0
-    for f in ${FILES}; do
+    for f in "${FILES_ARR[@]}"; do
       [[ -f "${f}" ]] || continue
       if comment_out_url "${f}" "${url}"; then
         echo "Kommenteerisin välja: ${url} (failis ${f})"
         handled=1
-        break
+        add_event "COMMENTED_OUT" "${f}" "${url}" "korduv tõrge – link peatati automaatselt (${MAX_FAILURES}×)"
       fi
     done
     (( handled )) || echo "HOIATUS: ei leidnud ${url} ühestki failist." >&2
+    # Link on nüüd peatatud – eemalda aktiivsete hulgast, et surnud linkide
+    # taastamiskatse ei tõlgendaks seda valesti "juba aktiivsena".
+    unset "ACTIVE_URLS[$url]"
   done
 fi
 
 # Proovi tähtaja ületanud surnud linke uuesti.
-retry_dead_links
+if (( DRY_RUN == 1 )); then
+  echo "DRY_RUN: surnud linkide taastamiskatse vahele jäetud."
+else
+  retry_dead_links
+fi
 
-write_state
-write_dead
-write_status
+# Puhasta FAILCOUNT / LAST_OK kirjetest, mida enam ACTIVE_URLS-is pole.
+for key in "${!FAILCOUNT[@]}"; do
+  [[ -n "${ACTIVE_URLS[$key]:-}" ]] || unset "FAILCOUNT[$key]"
+done
+for key in "${!LAST_OK[@]}"; do
+  # Säilita viimase eduka koopia kirje ka peatatud (DEAD) linkidele, et
+  # STATUS.md saaks näidata nende viimast teadaolevat koopiat.
+  if [[ -z "${ACTIVE_URLS[$key]:-}" && -z "${DEAD[$key]:-}" ]]; then
+    unset "LAST_OK[$key]"
+  fi
+done
+
+# -----------------------------------------------------------------------------
+# Jooksu lõpp-mõõdikud, ajalugu, kuud, eluea loendurid ja autentimise taastumine
+# -----------------------------------------------------------------------------
+END_TS=$(date -u +%s)
+DUR_SEC=$(( END_TS - START_TS ))
+PROCESSED=$(( SUCCESS + FAILED + QUEUED ))
+PCT=0
+(( PROCESSED > 0 )) && PCT=$(( SUCCESS * 100 / PROCESSED ))
+ISO_NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+
+# AUTH_RECOVERED: autentimine töötab ja eelmine AUTH-sündmus oli AUTH_EXPIRED.
+if (( AUTH == 1 && SUCCESS > 0 )); then
+  if auth_state_has_expired; then
+    add_event "AUTH_RECOVERED" "-" "-" "autentimine toimib taas"
+  fi
+fi
+
+# Jooksu ajalugu (ringpuhver 30).
+HISTORY_ROWS+=( "${ISO_NOW}"$'\t'"${RUN_STATUS}"$'\t'"${DUR_SEC}"$'\t'"${SUCCESS}"$'\t'"${PROCESSED}"$'\t'"${PCT}"$'\t'"${AUTH}" )
+if (( ${#HISTORY_ROWS[@]} > 30 )); then
+  HISTORY_ROWS=( "${HISTORY_ROWS[@]:${#HISTORY_ROWS[@]}-30}" )
+fi
+
+# Kuu statistika (ringpuhver 12 kuud).
+month_key=$(date -u +"%Y-%m")
+m_runs=0; m_snaps=0; m_pct=0; m_dur=0
+if [[ -n "${MONTHLY[$month_key]:-}" ]]; then
+  IFS=$'\t' read -r m_runs m_snaps m_pct m_dur <<< "${MONTHLY[$month_key]}"
+  [[ "$m_runs" =~ ^[0-9]+$ ]] || m_runs=0
+  [[ "$m_snaps" =~ ^[0-9]+$ ]] || m_snaps=0
+  [[ "$m_pct" =~ ^[0-9]+$ ]] || m_pct=0
+  [[ "$m_dur" =~ ^[0-9]+$ ]] || m_dur=0
+fi
+m_runs=$((m_runs + 1))
+m_snaps=$((m_snaps + SUCCESS))
+m_pct=$((m_pct + PCT))
+m_dur=$((m_dur + DUR_SEC))
+MONTHLY["${month_key}"]="${m_runs}"$'\t'"${m_snaps}"$'\t'"${m_pct}"$'\t'"${m_dur}"
+
+# Eluea loendurid.
+if [[ -z "${TOTALS_FIRST}" ]]; then
+  TOTALS_FIRST="${ISO_NOW}"
+fi
+TOTALS_RUNS=$((TOTALS_RUNS + 1))
+TOTALS_SNAPS=$((TOTALS_SNAPS + SUCCESS))
+if (( SUCCESS > 0 && FAILED == 0 && QUEUED == 0 )); then
+  TOTALS_STREAK=$((TOTALS_STREAK + 1))
+else
+  TOTALS_STREAK=0
+fi
+
+# Salvesta olekufailid ja aruanne.
+if (( DRY_RUN == 1 && DRY_RUN_WRITE == 0 )); then
+  echo "DRY_RUN: oleku-/aruandefailide kirjutamine vahele jäetud (DRY_RUN_WRITE=0)."
+else
+  write_state
+  write_dead
+  write_last
+  write_events
+  write_history
+  write_monthly
+  write_totals
+  write_csv
+  write_xml
+  write_json
+  write_status
+fi
+
+# Teavita IA võtmete olekust (töövoog loeb GITHUB_ENV-st).
+if [[ -n "${GITHUB_ENV:-}" ]]; then
+  if (( AUTH_EXPIRED == 1 )); then
+    echo "IA_AUTH_EXPIRED=1" >> "${GITHUB_ENV}"
+  elif (( AUTH == 1 && SUCCESS > 0 )); then
+    echo "IA_AUTH_OK=1" >> "${GITHUB_ENV}"
+  fi
+fi
+
+# Jooksu kokkuvõte GitHub Actions'i step-summary'sse.
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  {
+    echo "## Arhiveerimise kokkuvõte"
+    echo ""
+    echo "- Olek: ${RUN_STATUS}"
+    echo "- Õnnestus: ${SUCCESS} · Ebaõnnestus: ${FAILED} · Järjekorras: ${QUEUED}"
+    echo "- Taastatud: ${RECOVERED} · Endiselt surnud: ${STILL_DEAD} · Töötlemata: ${UNPROCESSED}"
+    echo "- Vahele jäetud (vigane rida): ${SKIPPED}"
+  } >> "${GITHUB_STEP_SUMMARY}"
+fi
 
 echo ""
 echo "-------------------------------------------"
-echo "Kokkuvõte: õnnestus ${SUCCESS}, ebaõnnestus ${FAILED}, vahele jäetud ${SKIPPED},"
+echo "Kokkuvõte: õnnestus ${SUCCESS}, ebaõnnestus ${FAILED}, järjekorras ${QUEUED},"
+echo "           vahele jäetud ${SKIPPED}, töötlemata ${UNPROCESSED}."
 echo "           automaatselt kommenteeritud ${#COMMENT_OUT[@]}."
 echo "           surnud linke taastatud ${RECOVERED}, endiselt surnud ${STILL_DEAD}."
-echo "Olek: ${STATE_FILE} | Surnud: ${DEAD_FILE} | Aruanne: ${STATUS_FILE}"
+echo "Olek: ${RUN_STATUS}"
+echo "Failid: ${STATE_FILE} | ${DEAD_FILE} | ${LAST_FILE} | ${STATUS_FILE}"
+echo "Ekspordid: ${CSV_FILE} | ${XML_FILE} | ${JSON_FILE}"
 
-# Autonoomne töö: üksikud ebaõnnestunud lingid ei peata süsteemi –
-# neid jälgitakse olekufailis ja kommenteeritakse vajadusel hiljem välja.
+# Tervisekontroll: kui tööd oli, aga ükski snapshot ei õnnestunud ega jäänud
+# järjekorda, siis teavita sellest GitHub Actions'i annotatsiooniga.
+if (( TOTAL_URLS > 0 && SUCCESS == 0 && QUEUED == 0 )); then
+  echo "::error::Arhiveerimine ebaõnnestus täielikult: ${TOTAL_URLS} URL-i, 0 õnnestumist (olek: ${RUN_STATUS})." >&2
+  exit 1
+fi
+
 exit 0

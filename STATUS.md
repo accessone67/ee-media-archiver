@@ -301,8 +301,8 @@
 |---|---|
 | Autentimine | JAH (autenditud) |
 | Linkide failid | master.txt community.txt |
-| Järjestus | juhuslik (shuf) |
-| Olekufail | archive-state.tsv |
+| Järjestus | vanim-enne + juhuslik nihe (LRU) |
+| Olekufail | state/archive-state.tsv |
 | Väljakommenteerimise piir | 6 kordset ebaõnnestumist |
 
 ---
