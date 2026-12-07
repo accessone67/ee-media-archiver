@@ -95,8 +95,10 @@ Projekt haldab end ise ega vaja käsitsi sekkumist:
 - Kui link ebaõnnestub **6 korda järjest** (≈ kolm päeva 12 h intervalliga),
   kommenteeritakse see nimekirjas automaatselt välja.
 - **`archive-dead.tsv`** – välja kommenteeritud (surnud) linkide meelespea.
-  Pärast **7 päeva** proovib skript neid linke uuesti ja taastab need nimekirja,
-  kui need jälle töötavad (intervall on seadistatav `DEAD_RETRY_AFTER` kaudu).
+  Pärast minimaalset **7 päeva** proovitakse neid linke igal jooksul **juhusliku
+  tõenäosusega** (vaikimisi 25%) uuesti ning need, mis jälle töötavad,
+  taastatakse – nii pole taastamiskatse hetk ette tuletatav
+  (`DEAD_RETRY_AFTER`, `DEAD_RETRY_PROB`).
 
 ## Töökindlus (pikaks autonoomseks tööks)
 
@@ -109,8 +111,8 @@ Skript on ehitatud eeldusega, et see jookseb aastaid ilma käsitsi sekkumiseta:
   väljakommenteerimiseni.
 - **Katkised lingid** – eemaldatakse automaatselt alles pärast 6 kordset
   ebaõnnestumist (≈ 3 päeva).
-- **Surnud lingid** – neid ei unustata: iga 7 päeva tagant proovitakse välja
-  kommenteeritud linke uuesti ning need, mis jälle töötavad, taastatakse.
+- **Surnud lingid** – neid ei unustata: pärast minimaalset ooteaega proovitakse
+  neid juhusliku tõenäosusega uuesti, nii et hetk pole ette tuletatav.
 - **Dublikaadid** – `dedupe.sh` eemaldab korduvad URL-id igal jooksul.
 - **Juhuslik järjekord** – URL-id segatakse `shuf`-iga, et domeenide snapshotid
   ei tekiks alati samadel kellaaegadel.

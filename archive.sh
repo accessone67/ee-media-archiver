@@ -9,7 +9,7 @@
 # 5. Kui link on ebaõnnestunud MAX_FAILURES korda järjest (vaikimisi 6 ≈ 3 päeva
 #    12 h intervalliga), kommenteerib selle nimekirjas automaatselt välja.
 # 6. Proovib välja kommenteeritud (surnud) linke DEAD_RETRY_AFTER möödudes
-#    uuesti ning taastab need nimekirja, kui need jälle töötavad.
+#    juhusliku tõenäosusega uuesti ning taastab need, kui need jälle töötavad.
 # 7. Kirjutab iga jooksu järel professionaalse STATUS.md aruande.
 #
 # Töökindluse põhimõtted (pikaks iseseisvaks tööks):
@@ -20,7 +20,8 @@
 #     need on taristu, mitte lingi probleemid.
 #   - Sihtserveri ajutised vead (gateway-timeout / 5xx) EI loeta lingi veaks –
 #     neid korratakse, kuid need ei vii lingi väljakommenteerimiseni.
-#   - Surnud linke ei unustata – neid proovitakse DEAD_RETRY_AFTER möödudes uuesti.
+#   - Surnud linke ei unustata – DEAD_RETRY_AFTER möödudes proovitakse neid
+#     juhusliku tõenäosusega uuesti, nii et hetk pole ette ennustatav.
 #   - Link loetakse katkiseks ja kommenteeritakse välja vaid siis, kui domeen
 #     ei lahene (DNS viga) või tuleb püsiv HTTP 400/404/410/451.
 #
@@ -39,9 +40,11 @@
 #   STATE_FILE            – olekufail (vaikimisi: archive-state.tsv)
 #   DEAD_FILE             – välja kommenteeritud linkide olekufail
 #                           (vaikimisi: archive-dead.tsv)
-#   DEAD_RETRY_AFTER      – sekundid, kui kaua oodata, enne kui välja
-#                           kommenteeritud linki uuesti proovida
-#                           (vaikimisi: 604800 = 7 päeva)
+#   DEAD_RETRY_AFTER      – minimaalne vanus sekundites, enne kui surnud linki
+#                           tohib uuesti proovida (vaikimisi: 604800 = 7 päeva)
+#   DEAD_RETRY_PROB       – tõenäosus protsentides, et vanuse ületanud surnud
+#                           linki antud jooksul proovitakse (vaikimisi: 25).
+#                           Muudab taastamiskatse hetke juhuslikuks.
 #   STATUS_FILE           – aruanne (vaikimisi: STATUS.md)
 # =============================================================================
 
@@ -65,7 +68,8 @@ STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-300}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 STATE_FILE="${STATE_FILE:-archive-state.tsv}"
 DEAD_FILE="${DEAD_FILE:-archive-dead.tsv}"
-DEAD_RETRY_AFTER="${DEAD_RETRY_AFTER:-604800}"   # 7 päeva sekundites
+DEAD_RETRY_AFTER="${DEAD_RETRY_AFTER:-604800}"   # minimaalne vanus: 7 päeva
+DEAD_RETRY_PROB="${DEAD_RETRY_PROB:-25}"         # % tõenäosus igal jooksul
 STATUS_FILE="${STATUS_FILE:-STATUS.md}"
 START_TS=$(date -u +%s)
 
@@ -100,7 +104,7 @@ echo "Linkide failid: ${FILES}"
 echo "Seaded: DELAY=${DELAY}s, MAX_RETRIES=${MAX_RETRIES}, BACKOFF_BASE=${BACKOFF_BASE}s"
 echo "        CURL_TIMEOUT=${CURL_TIMEOUT}s, STATUS_POLL_INTERVAL=${STATUS_POLL_INTERVAL}s, STATUS_MAX_WAIT=${STATUS_MAX_WAIT}s"
 echo "        MAX_FAILURES=${MAX_FAILURES} (väljakommenteerimise piir)"
-echo "        DEAD_RETRY_AFTER=${DEAD_RETRY_AFTER}s (surnud linkide taastamiskatse)"
+echo "        DEAD_RETRY_AFTER=${DEAD_RETRY_AFTER}s (min vanus), DEAD_RETRY_PROB=${DEAD_RETRY_PROB}% (juhuslik)"
 if (( AUTH == 1 )); then
   echo "Autentimine: JAH"
 else
@@ -522,7 +526,7 @@ write_status() {
     echo "| Järjestus | juhuslik (shuf) |"
     echo "| Olekufail | ${STATE_FILE} |"
     echo "| Surnud linkide fail | ${DEAD_FILE} |"
-    echo "| Taastamiskatse intervall | ${DEAD_RETRY_AFTER}s |"
+    echo "| Taastamiskatse | ≥ ${DEAD_RETRY_AFTER}s vanus, ${DEAD_RETRY_PROB}% jooksus |"
     echo "| Väljakommenteerimise piir | ${MAX_FAILURES} kordset ebaõnnestumist |"
 
     echo ""
@@ -531,11 +535,12 @@ write_status() {
   } > "${STATUS_FILE}"
 }
 
-# Proovi DEAD_RETRY_AFTER möödudes uuesti välja kommenteeritud (surnud) linke.
-# Kui link jälle töötab, jääb see nimekirja; muidu kommenteeritakse tagasi ja
-# proovitakse hiljem uuesti.
+# Proovi DEAD_RETRY_AFTER möödudes välja kommenteeritud (surnud) linke
+# juhusliku tõenäosusega (DEAD_RETRY_PROB). Kui link jälle töötab, jääb see
+# nimekirja; muidu kommenteeritakse tagasi ja proovitakse hiljem uuesti.
 retry_dead_links() {
   local now url ts f handled rc reason
+  local skipped=0
 
   (( ${#DEAD[@]} > 0 )) || return 0
   now=$(date -u +%s)
@@ -546,6 +551,12 @@ retry_dead_links() {
   for url in "${!DEAD[@]}"; do
     ts=${DEAD["${url}"]}
     (( now - ts >= DEAD_RETRY_AFTER )) || continue
+
+    # Juhuslik värav – hetk, millal linki uuesti proovitakse, pole ette teada.
+    if (( RANDOM % 100 >= DEAD_RETRY_PROB )); then
+      skipped=$((skipped + 1))
+      continue
+    fi
 
     # Taasta URL nimekirja (eemalda kommentaar), et seda proovida.
     handled=0
@@ -586,7 +597,7 @@ retry_dead_links() {
     sleep "${DELAY}"
   done
 
-  echo "Taastatud: ${RECOVERED} | endiselt surnud: ${STILL_DEAD}"
+  echo "Taastatud: ${RECOVERED} | endiselt surnud: ${STILL_DEAD} | juhuslikult vahele jäetud: ${skipped}"
 }
 
 # ---- Põhiprotsess ----
