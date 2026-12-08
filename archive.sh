@@ -64,6 +64,7 @@
 #   DEAD_FILE               – välja kommenteeritud linkide olekufail
 #                             (vaikimisi: state/archive-dead.tsv)
 #   LAST_FILE               – viimase eduka snapshoti fail (vaikimisi: state/archive-last.tsv)
+#   URL_STATS_FILE          – lehe kaupa õnnestumise arvestus (state/archive-url-stats.tsv)
 #   HISTORY_FILE            – jooksu ajaloo ringpuhver (state/archive-history.tsv)
 #   MONTHLY_FILE            – kuu statistika ringpuhver (state/archive-monthly.tsv)
 #   EVENTS_FILE             – sündmuste logi (state/archive-events.tsv)
@@ -147,6 +148,7 @@ DRY_RUN_WRITE="${DRY_RUN_WRITE:-0}"
 STATE_FILE="${STATE_FILE:-state/archive-state.tsv}"
 DEAD_FILE="${DEAD_FILE:-state/archive-dead.tsv}"
 LAST_FILE="${LAST_FILE:-state/archive-last.tsv}"
+URL_STATS_FILE="${URL_STATS_FILE:-state/archive-url-stats.tsv}"
 HISTORY_FILE="${HISTORY_FILE:-state/archive-history.tsv}"
 MONTHLY_FILE="${MONTHLY_FILE:-state/archive-monthly.tsv}"
 EVENTS_FILE="${EVENTS_FILE:-state/archive-events.tsv}"
@@ -252,6 +254,7 @@ declare -a R_RETRIES=()     # "url<TAB>tulemus"
 declare -a COMMENT_OUT=()
 declare -a EVENTS=()        # "iso_utc<TAB>event<TAB>file<TAB>url<TAB>detail" (uusimad ees)
 declare -a HISTORY_ROWS=()  # jooksu ajalugu kronoloogilises järjekorras
+declare -A URL_STATS=()     # url -> "attempts<TAB>successes" (eluea õnnestumise arvestus lehe kaupa)
 declare -A MONTHLY=()       # YYYY-MM -> "runs<TAB>snapshots<TAB>sum_pct<TAB>sum_dur_sec"
 
 TOTALS_FIRST=""
@@ -416,6 +419,24 @@ human_error() {
 # Inimloetav põhjus jooksva G_ERR põhjal (kasutatakse aruannetes).
 human_reason() {
   human_error "${G_ERR:-}"
+}
+
+# Uuenda lehe kaupa õnnestumise arvestust (URL_STATS).
+#   url_stats_add <url> <successes_juurde>
+# success=1 tähendab õnnestunud katset, success=0 ebaõnnestunud katset
+# (attempts suureneb mõlemal juhul; järjekorda jäänuid ei loeta katseks).
+url_stats_add() {
+  local url="$1" ok="$2" attempts successes rec
+  rec="${URL_STATS[$url]:-}"
+  attempts="${rec%%$'\t'*}"
+  successes="${rec#*$'\t'}"
+  [[ "${attempts}" =~ ^[0-9]+$ ]] || attempts=0
+  [[ "${successes}" =~ ^[0-9]+$ ]] || successes=0
+  attempts=$((10#$attempts + 1))
+  if (( ok == 1 )); then
+    successes=$((10#$successes + 1))
+  fi
+  URL_STATS["${url}"]="${attempts}"$'\t'"${successes}"
 }
 
 # Sündmuse tüübi inimloetav nimetus.
@@ -1042,6 +1063,31 @@ write_last() {
   mv "${tmp}" "${LAST_FILE}"
 }
 
+write_url_stats() {
+  local key rec attempts successes tmp
+  tmp="$(mktemp "$(dirname "${URL_STATS_FILE}")/.urlstats.XXXXXX")"
+  {
+    echo "# URL<TAB>attempts<TAB>successes"
+    echo "# attempts = katseid (õnnestunud + ebaõnnestunud lõpp-tulemusega jooksud;"
+    echo "#            järjekorda jäänud ei loeta katseks)."
+    echo "# Õnnestumise % = successes / attempts * 100."
+    echo "# Arvestust peetakse alates esimesest jooksust, mis selle funktsiooniga"
+    echo "# käivitus; varasemat lehe kaupa ajalugu ei rekonstrueerita."
+    echo "# Faili haldab arhiveerimisskript automaatselt."
+  } > "${tmp}"
+  {
+    for key in "${!URL_STATS[@]}"; do
+      rec="${URL_STATS[$key]}"
+      attempts="${rec%%$'\t'*}"
+      successes="${rec#*$'\t'}"
+      [[ "${attempts}" =~ ^[0-9]+$ ]] || attempts=0
+      [[ "${successes}" =~ ^[0-9]+$ ]] || successes=0
+      printf '%s\t%s\t%s\n' "${key}" "${attempts}" "${successes}"
+    done
+  } | LC_ALL=C sort -t$'\t' -k1,1 >> "${tmp}"
+  mv "${tmp}" "${URL_STATS_FILE}"
+}
+
 write_events() {
   local tmp
   tmp="$(mktemp "$(dirname "${EVENTS_FILE}")/.ev.XXXXXX")"
@@ -1208,11 +1254,12 @@ xml_escape() {
 write_csv() {
   local tmp rows u file cat name final wayback unix redirect olek ee ut
   local ava changes history rec rest
+  local srec attempts successes pct ok_fraktsioon
   tmp="$(mktemp "$(dirname "${CSV_FILE}")/.csv.XXXXXX")"
   rows="$(mktemp "$(dirname "${CSV_FILE}")/.csvrows.XXXXXX")"
 
   printf '\xEF\xBB\xBF' > "${tmp}"
-  csv_row "nimekiri" "kategooria" "nimetus" "url" "final_url" "umbersuunamine" "olek" "ajatempel_eesti" "ajatempel_utc" "ava_koopia_url" "vordle_muudatusi_url" "ajalugu_url" >> "${tmp}"
+  csv_row "nimekiri" "kategooria" "nimetus" "url" "final_url" "umbersuunamine" "olek" "ajatempel_eesti" "ajatempel_utc" "ava_koopia_url" "vordle_muudatusi_url" "ajalugu_url" "onnestumine_protsent" "onnestumine" >> "${tmp}"
 
   : > "${rows}"
   for u in "${!ACTIVE_URLS[@]}"; do
@@ -1259,7 +1306,20 @@ write_csv() {
     changes="https://web.archive.org/web/changes/${u}"
     history="https://web.archive.org/web/*/${u}"
 
-    csv_row "${file}" "${cat}" "${name}" "${u}" "${final}" "${redirect}" "${olek}" "${ee}" "${ut}" "${ava}" "${changes}" "${history}" >> "${rows}"
+    # Õnnestumise arvestus lehe kaupa.
+    pct=""; ok_fraktsioon=""
+    srec="${URL_STATS[$u]:-}"
+    if [[ -n "${srec}" ]]; then
+      attempts="${srec%%$'\t'*}"; successes="${srec#*$'\t'}"
+      [[ "${attempts}" =~ ^[0-9]+$ ]] || attempts=0
+      [[ "${successes}" =~ ^[0-9]+$ ]] || successes=0
+      if (( attempts > 0 )); then
+        pct=$(( successes * 100 / attempts ))
+        ok_fraktsioon="${pct}% (${successes}/${attempts})"
+      fi
+    fi
+
+    csv_row "${file}" "${cat}" "${name}" "${u}" "${final}" "${redirect}" "${olek}" "${ee}" "${ut}" "${ava}" "${changes}" "${history}" "${pct}" "${ok_fraktsioon}" >> "${rows}"
   done
 
   LC_ALL=C sort "${rows}" >> "${tmp}"
@@ -1336,6 +1396,7 @@ write_json() {
 # -----------------------------------------------------------------------------
 render_link_row() {
   local u="$1" icon name short final wayback unix fresh redirect time_disp links rec rest
+  local srec attempts successes pct pct_disp
   icon="–"; name="${URL_LABEL[$u]:-$(default_label "$u")}"; short=$(default_label "$u")
   final="$u"; wayback=""; unix=""; fresh=0
   if [[ -n "${RUN_OK[$u]:-}" ]]; then
@@ -1357,13 +1418,25 @@ render_link_row() {
     time_disp=$(ee_time "${unix}")
     [[ "$fresh" == 1 ]] || time_disp="${time_disp} _(eelmine)_"
   fi
+  # Õnnestumise % lehe kaupa (eluea arvestus URL_STATS-ist).
+  pct_disp="–"
+  srec="${URL_STATS[$u]:-}"
+  if [[ -n "${srec}" ]]; then
+    attempts="${srec%%$'\t'*}"; successes="${srec#*$'\t'}"
+    [[ "${attempts}" =~ ^[0-9]+$ ]] || attempts=0
+    [[ "${successes}" =~ ^[0-9]+$ ]] || successes=0
+    if (( attempts > 0 )); then
+      pct=$(( successes * 100 / attempts ))
+      pct_disp="**${pct}%** _(${successes}/${attempts})_"
+    fi
+  fi
   links=""
   if [[ -n "${wayback}" ]]; then
     links="[Ava koopia](https://web.archive.org/web/${wayback}/$(md_url "${final}"))"
   fi
   [[ -n "$links" ]] && links+=" · "
   links+="[Võrdle muudatusi](https://web.archive.org/web/changes/$(md_url "${u}")) · [Ajalugu](https://web.archive.org/web/*/$(md_url "${u}"))"
-  echo "| ${icon} | **$(md_text "$name")** ($(md_text "$short"))${redirect} | ${time_disp:-–} | ${links} |"
+  echo "| ${icon} | **$(md_text "$name")** ($(md_text "$short"))${redirect} | ${time_disp:-–} | ${pct_disp} | ${links} |"
 }
 
 # -----------------------------------------------------------------------------
@@ -1607,7 +1680,7 @@ write_status() {
   {
     echo "## Kogu arhiiv valdkondade kaupa"
     echo ""
-    echo "Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **Võrdle muudatusi** (näitab, kuidas leht ajas muutus) ja **Ajalugu** (kõik salvestatud hetked)."
+    echo "Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **Võrdle muudatusi** (näitab, kuidas leht ajas muutus) ja **Ajalugu** (kõik salvestatud hetked). Veerg **Õnnestumine** näitab lehe ajaloolist õnnestumise määra: mitu protsenti selle lehe arhiveerimiskatsetest on õnnestunud (sulgudes õnnestunud/katsed)."
     echo ""
   } >> "${tmp}"
 
@@ -1663,8 +1736,8 @@ write_status() {
         echo "#### $(md_text "$g")" >> "${tmp}"
         echo "" >> "${tmp}"
       fi
-      echo "| Olek | Nimetus (domeen/tee) | Ajatempel (Eesti) | Lingid |" >> "${tmp}"
-      echo "|---|---|---|---|" >> "${tmp}"
+      echo "| Olek | Nimetus (domeen/tee) | Ajatempel (Eesti) | Õnnestumine | Lingid |" >> "${tmp}"
+      echo "|---|---|---|---|---|" >> "${tmp}"
       for u in "${url_list[@]}"; do
         [[ "${URL_GROUP[$u]:-}" == "$g" ]] || continue
         render_link_row "$u" >> "${tmp}"
@@ -1802,7 +1875,7 @@ write_status() {
 
   # ---------- 11. Jaluse legend ----------
   {
-    echo "<sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud. Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>"
+    echo "<sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud · Õnnestumine = õnnestunud arhiveerimiskatsed / katsed (%). Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>"
     echo ""
     echo "---"
     echo "_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 03:00 / 15:00 UTC). Viimane jooks: ${last_eet} (${ISO_NOW} UTC)._"
@@ -1972,6 +2045,18 @@ if [[ -f "${LAST_FILE}" ]]; then
   done < "${LAST_FILE}"
 fi
 
+# Laadi lehe kaupa õnnestumise arvestus (state/archive-url-stats.tsv).
+if [[ -f "${URL_STATS_FILE}" ]]; then
+  while IFS=$'\t' read -r u attempts successes; do
+    u="${u%$'\r'}"
+    attempts="${attempts%$'\r'}"; successes="${successes%$'\r'}"
+    [[ -z "${u}" || "${u}" == \#* ]] && continue
+    [[ "${attempts}" =~ ^[0-9]+$ ]] || attempts=0
+    [[ "${successes}" =~ ^[0-9]+$ ]] || successes=0
+    URL_STATS["${u}"]=$((10#$attempts))$'\t'$((10#$successes))
+  done < "${URL_STATS_FILE}"
+fi
+
 # Laadi sündmuste logi (uusimad eespool).
 if [[ -f "${EVENTS_FILE}" ]]; then
   while IFS= read -r line; do
@@ -2071,6 +2156,7 @@ for ((i=0; i<TOTAL_URLS; i++)); do
     unset "FAILCOUNT[$url]"
     RUN_OK["${url}"]="${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
     LAST_OK["${url}"]="$(date -u +%s)"$'\t'"${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
+    url_stats_add "${url}" 1
   elif (( rc == 3 )); then
     QUEUED=$((QUEUED + 1))
     CIRCUIT_FAILURES=0
@@ -2081,6 +2167,7 @@ for ((i=0; i<TOTAL_URLS; i++)); do
     CIRCUIT_FAILURES=0
     reason=$(human_reason)
     FAIL_SET["${url}"]="${reason}"
+    url_stats_add "${url}" 0
     R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
     n="${FAILCOUNT[$url]:-0}"
     n=$((10#$n + 1))
@@ -2095,6 +2182,7 @@ for ((i=0; i<TOTAL_URLS; i++)); do
     FAILED=$((FAILED + 1))
     reason=$(human_reason)
     FAIL_SET["${url}"]="${reason}"
+    url_stats_add "${url}" 0
     R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
     if (( G_COUNT == 1 )); then
       CIRCUIT_FAILURES=0
@@ -2161,6 +2249,12 @@ for key in "${!LAST_OK[@]}"; do
     unset "LAST_OK[$key]"
   fi
 done
+for key in "${!URL_STATS[@]}"; do
+  # Õnnestumise arvestust hoitakse samamoodi ka peatatud (DEAD) linkidel.
+  if [[ -z "${ACTIVE_URLS[$key]:-}" && -z "${DEAD[$key]:-}" ]]; then
+    unset "URL_STATS[$key]"
+  fi
+done
 
 # -----------------------------------------------------------------------------
 # Jooksu lõpp-mõõdikud, ajalugu, kuud, eluea loendurid ja autentimise taastumine
@@ -2220,6 +2314,7 @@ else
   write_state
   write_dead
   write_last
+  write_url_stats
   write_events
   write_history
   write_monthly

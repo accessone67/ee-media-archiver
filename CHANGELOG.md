@@ -14,6 +14,13 @@ standardit.
 - Autori tagasihoidlik äramärkimine standardsetes kohtades: `LICENSE`
   (autoriõiguse rida), `README.md` (Autor ja litsents) ja käsiraamatu leht
   `wiki/Metoodika-ja-piirangud.md` (sõltumatuse jaotis).
+- `archive.sh` lehe kaupa õnnestumise arvestus: uus olekufail
+  `state/archive-url-stats.tsv` (iga lehe õnnestunud katsed / katsed eluea
+  jooksul; järjekorda jäänuid ei loeta katseks). `STATUS.md` „Kogu arhiiv
+  valdkondade kaupa“ tabelisse ja `exports/snapshots.csv`-sse lisati veerg
+  „Õnnestumine“ (protsent + `ok/katseid`), et iga lehe töökindlus oleks eraldi
+  ülevaatlikult näha. Arvestus algab puhtalt lehelt (0/0) — varasemat lehe
+  kaupa ajalugu ei rekonstrueerita, vaid see täitub edaspidi iga jooksu järel.
 
 ### Muudetud
 

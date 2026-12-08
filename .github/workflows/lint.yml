@@ -243,6 +243,7 @@ jobs:
           test -f state/archive-monthly.tsv
           test -f state/archive-events.tsv
           test -f state/archive-totals.json
+          test -f state/archive-url-stats.tsv
           grep -q 'Täielik' STATUS.md
           grep -q 'Riigikohus' STATUS.md
 
@@ -254,6 +255,7 @@ jobs:
             exit 1
           fi
           head -1 exports/snapshots.csv | grep -q 'nimekiri,kategooria,nimetus'
+          head -1 exports/snapshots.csv | grep -q 'onnestumine_protsent,onnestumine'
 
           # exports/events.xml peab olema kehtiv XML.
           python3 - <<'PY'

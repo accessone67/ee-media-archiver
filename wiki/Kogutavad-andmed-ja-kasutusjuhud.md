@@ -16,7 +16,7 @@ kodanikukontrollis kasutada.
 
 ## snapshots.csv veergude kirjeldus
 
-Exceli tabelis on 12 veergu. Siin on igaühe selgitus ja näidisväärtus.
+Exceli tabelis on 14 veergu. Siin on igaühe selgitus ja näidisväärtus.
 
 | Veerg | Selgitus | Näidisväärtus |
 |---|---|---|
@@ -32,6 +32,8 @@ Exceli tabelis on 12 veergu. Siin on igaühe selgitus ja näidisväärtus.
 | `ava_koopia_url` | Otselink täpsele salvestatud koopiale. | `https://web.archive.org/web/20261207063800/https://www.riigikohus.ee/et/kontaktid` |
 | `vordle_muudatusi_url` | Link Wayback Machine'i muudatuste vaatesse, kus näeb lisatud ja kustutatud sisu. | `https://web.archive.org/web/changes/https://www.riigikohus.ee/et/kontaktid` |
 | `ajalugu_url` | Link kõigile selle lehe salvestatud hetkedele. | `https://web.archive.org/web/*/https://www.riigikohus.ee/et/kontaktid` |
+| `onnestumine_protsent` | Lehe ajalooline õnnestumise määr protsentides (õnnestunud arhiveerimiskatsed / katsed). Tühi, kui katseid veel pole. | `100` |
+| `onnestumine` | Sama määr loetaval kujul: protsent ja sulgudes `õnnestunud/katsed`. | `100% (3/3)` |
 
 ## Kuus uuriva ajakirjanduse ja kodanikukontrolli kasutusjuhtu
 
