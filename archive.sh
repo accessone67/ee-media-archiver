@@ -1376,6 +1376,7 @@ write_status() {
   local alert_kind alert_text
   local u name short final wayback unix fresh icon time_disp redirect links rec rest
   local cat c total fresh_cnt
+  local empty_group_seen
   local -a CAT_LIST url_list group_list render_urls xlabels bars
   declare -A SEEN_LABEL CAT_SEEN GROUP_SEEN SEEN_ORDER
   local i e iso ev f d t_ts t_eet
@@ -1630,13 +1631,23 @@ write_status() {
 
   for cat in "${CAT_LIST[@]}"; do
     url_list=(); group_list=(); total=0; fresh_cnt=0
+    GROUP_SEEN=()
+    empty_group_seen=0
     for u in "${render_urls[@]}"; do
       [[ "${URL_CATEGORY[$u]:-Muu}" == "$cat" ]] || continue
       url_list+=("$u")
       total=$((total+1))
       [[ -n "${RUN_OK[$u]:-}" ]] && fresh_cnt=$((fresh_cnt+1))
       g="${URL_GROUP[$u]:-}"
-      if [[ -z "${GROUP_SEEN[$g]:-}" ]]; then
+      if [[ -z "$g" ]]; then
+        # URL-il puudub alarühm – see kuulub otse kategooriasse.
+        # Tühi grupp lisatakse vaid korra (assotsiatiivse massiivi
+        # tühi võti põhjustaks "bad array subscript").
+        if (( empty_group_seen == 0 )); then
+          empty_group_seen=1
+          group_list+=("")
+        fi
+      elif [[ -z "${GROUP_SEEN[$g]:-}" ]]; then
         GROUP_SEEN["$g"]=1
         group_list+=("$g")
       fi
