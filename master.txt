@@ -123,7 +123,7 @@ https://www.emta.ee/kontakt # Maksu- ja Tolliamet
 https://www.muinsuskaitseamet.ee/kontakt # Muinsuskaitseamet
 https://www.epa.ee/kontakt # Patendiamet
 https://www.politsei.ee/et/kontaktid # Politsei- ja Piirivalveamet
-https://www.pria.ee/uldkontaktid # Põllumajanduse Registrite ja Informatsiooni Amet
+https://pria.ee/teenistujad # Põllumajanduse Registrite ja Informatsiooni Amet
 https://pta.agri.ee/kontakt # Põllumajandus- ja Toiduamet
 https://www.rescue.ee/et/kontaktid # Päästeamet
 https://www.ravimiamet.ee/kontakt # Ravimiamet
@@ -157,10 +157,10 @@ https://www.prokuratuur.ee/kontaktid/kontakt/tootajate-kontaktandmed # Prokuratu
 https://vanglateenistus.ee/asutus-uudised-ja-kontaktid/kontakt/vanglate-osakond # Vanglateenistus
 
 # Peamised riigiasutused ja hallatavad asutused
-https://www.astangu.ee/et/kontakt # Astangu Kutserehabilitatsiooni Keskus
+https://www.astangu.ee/et/koik-kontaktid # Astangu Kutserehabilitatsiooni Keskus
 https://www.egt.ee/kontakt # Eesti Geoloogiateenistus
 https://eki.ee/kontakt/ # Eesti Keele Instituut
-https://www.kirmus.ee/et/meist/kontakt # Eesti Kirjandusmuuseum
+https://www.kirmus.ee/et/meist/tootajad # Eesti Kirjandusmuuseum
 https://www.ekei.ee/et/ekei-kui-organisatsioon/kontaktandmed # Eesti Keele Instituut
 https://loodusmuuseum.ee/et/team # Eesti Loodusmuuseum
 https://www.erm.ee/inimesed/ # Eesti Rahva Muuseum
@@ -183,7 +183,7 @@ https://www.tai.ee/et/kontakt # Tervise Arengu Instituut
 https://wi.ee/instituudist/kontakt/ # Võru Instituut
 
 # Avalik-õiguslikud juriidilised isikud
-https://www.audiitorkogu.ee/kontakt # Audiitorkogu
+https://www.audiitorkogu.ee/est/tootajad # Audiitorkogu
 https://advokatuur.ee/et/advokatuurist/kontakt # Eesti Advokatuur
 https://www.artun.ee/et/kontakt/ # Eesti Kunstiakadeemia
 https://www.kulka.ee/meist/tootajad # Kultuurkapital
@@ -193,11 +193,11 @@ https://www.eestipank.ee/kontakt # Eesti Pank
 https://www.rara.ee/kontakt/ # Eesti Rahvusraamatukogu
 https://info.err.ee/kontaktid # ERR (info ja kontaktid)
 https://www.akadeemia.ee/kontakt/ # Eesti Teaduste Akadeemia
-https://www.tootukassa.ee/et/kontakt # Töötukassa
+https://www.tootukassa.ee/et/kontaktid/juhatus-ja-noukogu # Töötukassa
 https://kaitseliit.ee/et/kontakt/ # Kaitseliit
 https://kbfi.ee/keaf/tootajad/ # Keemilise ja Bioloogilise Füüsika Instituut
 https://kpkoda.ee/koda/koik-kontaktid/ # Kaubandus-Tööstuskoda
-https://www.notar.ee/tagasiside/ # Notarite Koda
+https://www.notar.ee/notarite-koda/meie-inimesed/ # Notarite Koda
 https://opera.ee/et/kontakt/ # Eesti Rahvusooper
 https://taltech.ee/kontaktid # Tallinna Tehnikaülikool
 https://www.tlu.ee/kontakt # Tallinna Ülikool
@@ -207,9 +207,9 @@ https://tervisekassa.ee/tervisekassa/kontakt # Tervisekassa
 # Olulisemad riigi sihtasutused ja riigiosalusega keskused
 https://eis.ee/meist/kontaktid/ # Ettevõtluse ja Innovatsiooni Sihtasutus
 https://etag.ee/eesti-teadusagentuur/kontaktid/ # Eesti Teadusagentuur
-https://filmi.ee/tegijale/instituut/kontaktid/ # Eesti Filmi Instituut
+https://filmi.ee/tegijale/instituut/noukogu/ # Eesti Filmi Instituut
 https://estinst.ee/kontakt/ # Eesti Instituut
-https://kunstimuuseum.ekm.ee/lahtiolek-ja-kontakt/ # Eesti Kunstimuuseum
+https://kunstimuuseum.ekm.ee/eesti-kunstimuuseumi-tootajad/#uldosakonnad # Eesti Kunstimuuseum
 https://tervisemuuseum.ee/meist/asutuse-andmed/ # Eesti Tervisemuuseum
 https://evm.ee/kontakt # Eesti Vabaõhumuuseum
 https://www.integratsioon.ee/kontaktid # Integratsiooni Sihtasutus
@@ -253,7 +253,7 @@ https://joelahtme.ee/kontakt # Jõelähtme Vallavalitsus
 https://xn--jgeva-dua.ee/asutus-uudised-ja-kontakt/kontaktid/teenistujad # Jõgeva Vallavalitsus
 https://www.johvi.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontaktid/ # Jõhvi Vallavalitsus
 https://jarvavald.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Järva Vallavalitsus
-https://kadrina.ee/kontakt/ # Kadrina Vallavalitsus
+https://kadrina.ee/vald-uudised-ja-kontaktid/kontakt/kontaktid/ # Kadrina Vallavalitsus
 https://www.kambja.ee/kontakt # Kambja Vallavalitsus
 https://kanepi.ee/kontakt # Kanepi Vallavalitsus
 https://www.kastre.ee/vald-uudised-ja-kontakt/kontakt/ # Kastre Vallavalitsus
@@ -268,7 +268,7 @@ https://laaneharju.ee/kontakt # Lääne-Harju Vallavalitsus
 https://www.laanenigula.ee/kontakt # Lääne-Nigula Vallavalitsus
 https://www.laanerannavald.ee/kontakt # Lääneranna Vallavalitsus
 https://lyganuse.ee/vald-uudised-ja-kontakt/kontakt-ja-uudised/kontakt/ # Lüganuse Vallavalitsus
-https://muhu.ee/vald-uudised-ja-kontakt/kontakt/ # Muhu Vallavalitsus
+https://muhu.ee/vald-uudised-ja-kontakt/kontakt/kontaktid/ # Muhu Vallavalitsus
 https://mulgivald.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Mulgi Vallavalitsus
 https://mustvee.ee/kontaktid/ # Mustvee Linnavalitsus
 https://marjamaa.ee/vald-uudised-kontakt-ettevotlus/kontaktid/uldkontaktid-teenistujad # Märjamaa Vallavalitsus
