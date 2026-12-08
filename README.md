@@ -91,8 +91,8 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
 
 ## Kuidas süsteem töötab ja töökindlus
 
-- **Ajastus** – töövoog käivitub 2× ööpäevas: kell **11:30 ja 23:30 UTC**
-  (Eestis talveajal **13:30 ja 01:30 EET**).
+- **Ajastus** – töövoog käivitub 2× ööpäevas: kell **03:00 ja 15:00 UTC**
+  (Eestis talveajal **05:00 ja 17:00 EET**).
 - **Töötlemisjärjekord** – URL-id töödeldakse **LRU** põhimõttel (vanim-enne)
   koos **juhusliku nihkega**, nii et ühegi domeeni snapshotid ei satu alati
   samale kellaajale.

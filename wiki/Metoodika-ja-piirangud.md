@@ -6,8 +6,8 @@ projekti alus – seepärast on kõik siin kirjeldatud reeglid avalikud.
 
 ## Kuidas automaatne arhiveerimine töötab
 
-- **Kaks korda ööpäevas** – süsteem käivitub umbes kell **11:30** ja **23:30 UTC**
-  (Eestis talveajal **13:30** ja **01:30 EET**).
+- **Kaks korda ööpäevas** – süsteem käivitub umbes kell **03:00** ja **15:00 UTC**
+  (Eestis talveajal **05:00** ja **17:00 EET**).
 - **Vanim-enne järjekord** – lehti töödeldakse nii, et kõige kauem ilma uue
   koopiata olnud lehed saavad järje esimesena.
 - **Juhuslik nihe** – igale lehele lisatakse juhuslik ajavahemik, nii et
