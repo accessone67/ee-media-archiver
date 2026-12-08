@@ -365,6 +365,24 @@ md_text() {
   printf '%s' "${s}"
 }
 
+html_escape() {
+  local s="$1"
+  s="${s//&/&amp;}"
+  s="${s//</&lt;}"
+  s="${s//>/&gt;}"
+  s="${s//\"/&quot;}"
+  printf '%s' "${s}"
+}
+
+# Klikitav link sulgudes olevale domeenile/teele – avaneb uues aknas.
+# Sisend on ilma skeemita domeen/tee (nt "harku.ee/kontaktid"), nagu
+# default_label seda annab.
+ext_link() {
+  local s="$1"
+  s="$(html_escape "${s}")"
+  printf '<a href="https://%s" target="_blank" rel="noopener noreferrer">%s</a>' "${s}" "${s}"
+}
+
 url_encode() {
   jq -rn --arg s "$1" '$s | @uri' 2>/dev/null || printf '%s' "$1"
 }
@@ -1436,7 +1454,7 @@ render_link_row() {
   fi
   [[ -n "$links" ]] && links+=" · "
   links+="[Võrdle muudatusi](https://web.archive.org/web/changes/$(md_url "${u}")) · [Ajalugu](https://web.archive.org/web/*/$(md_url "${u}"))"
-  echo "| ${icon} | **$(md_text "$name")** ($(md_text "$short"))${redirect} | ${time_disp:-–} | ${pct_disp} | ${links} |"
+  echo "| ${icon} | **$(md_text "$name")** ($(ext_link "$short"))${redirect} | ${time_disp:-–} | ${pct_disp} | ${links} |"
 }
 
 # -----------------------------------------------------------------------------
@@ -1568,7 +1586,7 @@ write_status() {
           rec="${LAST_OK[$u]}"; rest="${rec#*$'\t'}"; wb="${rest%%$'\t'*}"; fin="${rest#*$'\t'}"; [[ -z "$fin" ]] && fin="$u"
           if [[ -n "$wb" ]]; then prev="[Ava eelmine koopia](https://web.archive.org/web/${wb}/$(md_url "$fin"))"; fi
         fi
-        echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | $(md_text "$reason") | ${prev} |"
+        echo "| **$(md_text "$name")** ($(ext_link "$(default_label "$u")")) | $(md_text "$reason") | ${prev} |"
       done
       echo ""
     fi
@@ -1585,7 +1603,7 @@ write_status() {
       unix="${rec%%$'\t'*}"; [[ "$unix" =~ ^[0-9]+$ ]] || continue
       (( now_unix - unix > 259200 )) || continue
       name="${URL_LABEL[$u]:-$(default_label "$u")}"
-      echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | $(ee_time "$unix") | [Ajalugu](https://web.archive.org/web/*/$(md_url "$u")) |"
+      echo "| **$(md_text "$name")** ($(ext_link "$(default_label "$u")")) | $(ee_time "$unix") | [Ajalugu](https://web.archive.org/web/*/$(md_url "$u")) |"
       stale=$((stale+1))
     done
     if (( stale == 0 )); then
@@ -1603,7 +1621,7 @@ write_status() {
       n="${FAILCOUNT[$u]:-0}"; (( n >= 1 )) || continue
       name="${URL_LABEL[$u]:-$(default_label "$u")}"
       bar=$(progress_bar "$n" "$MAX_FAILURES")
-      echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | ${n} / ${MAX_FAILURES} | \`${bar}\` |"
+      echo "| **$(md_text "$name")** ($(ext_link "$(default_label "$u")")) | ${n} / ${MAX_FAILURES} | \`${bar}\` |"
       fcnt=$((fcnt+1))
     done
     if (( fcnt == 0 )); then
@@ -1789,7 +1807,7 @@ write_status() {
     retry_unix=$((dead_ts + DEAD_RETRY_AFTER))
     retry_eet=$(ee_time "$retry_unix")
     name="${URL_LABEL[$u]:-$(default_label "$u")}"
-    echo "| **$(md_text "$name")** ($(md_text "$(default_label "$u")")) | ${retry_eet} | [Ajalugu](https://web.archive.org/web/*/$(md_url "$u")) |" >> "${tmp}"
+    echo "| **$(md_text "$name")** ($(ext_link "$(default_label "$u")")) | ${retry_eet} | [Ajalugu](https://web.archive.org/web/*/$(md_url "$u")) |" >> "${tmp}"
     paused=$((paused+1))
   done
   if (( paused == 0 )); then echo "| – | – | – |" >> "${tmp}"; fi
