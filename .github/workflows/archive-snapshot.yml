@@ -2,8 +2,9 @@ name: Wayback arhiveerimine
 
 on:
   schedule:
-    # Käivitub iga 12 tunni tagant: 02:00 ja 14:00 UTC.
-    - cron: '0 2,14 * * *'
+    # Käivitub iga 12 tunni tagant: 11:30 ja 23:30 UTC
+    # (Eestis talveajal 13:30 ja 01:30 EET).
+    - cron: '30 11,23 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

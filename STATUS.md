@@ -565,4 +565,4 @@ Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **V�
 <sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud. Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>
 
 ---
-_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 02:00 / 14:00 UTC). Viimane jooks: 08.12.2026 09:51 EET (2026-12-08T07:51:48Z UTC)._
+_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 11:30 / 23:30 UTC). Viimane jooks: 08.12.2026 09:51 EET (2026-12-08T07:51:48Z UTC)._

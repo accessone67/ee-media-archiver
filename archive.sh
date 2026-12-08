@@ -158,7 +158,7 @@ JSON_FILE="${JSON_FILE:-exports/status.json}"
 DEAD_RETRY_AFTER="${DEAD_RETRY_AFTER:-604800}"
 DEAD_RETRY_PROB="${DEAD_RETRY_PROB:-25}"
 STATUS_FILE="${STATUS_FILE:-STATUS.md}"
-SCHEDULE_DESC="${SCHEDULE_DESC:-~12 tundi hiljem (02:00 / 14:00 UTC)}"
+SCHEDULE_DESC="${SCHEDULE_DESC:-~12 tundi hiljem (11:30 / 23:30 UTC)}"
 USER_AGENT="${USER_AGENT:-eesti-veebiarhiveerija/1.0 (+https://github.com/accessone67/eesti-veebiarhiveerija)}"
 
 for pair in \
@@ -1146,13 +1146,13 @@ utc_iso() {
   printf '%s' "${out}"
 }
 
-# Järgmine ajastatud kontroll (02:00 või 14:00 UTC) unix-ajana.
+# Järgmine ajastatud kontroll (11:30 või 23:30 UTC) unix-ajana.
 next_check_epoch() {
   local now
   now=$(date -u +%s)
   local ts d h
   for d in 0 1 2 3; do
-    for h in "02:00:00" "14:00:00"; do
+    for h in "11:30:00" "23:30:00"; do
       ts=$(date -u -d "$(date -u -d "+${d} days" +%Y-%m-%d) ${h}" +%s 2>/dev/null || true)
       [[ "${ts}" =~ ^[0-9]+$ ]] || continue
       if (( ts > now + 60 )); then
@@ -1805,7 +1805,7 @@ write_status() {
     echo "<sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud. Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>"
     echo ""
     echo "---"
-    echo "_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 02:00 / 14:00 UTC). Viimane jooks: ${last_eet} (${ISO_NOW} UTC)._"
+    echo "_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 11:30 / 23:30 UTC). Viimane jooks: ${last_eet} (${ISO_NOW} UTC)._"
   } >> "${tmp}"
 
   mv "${tmp}" "${STATUS_FILE}"
