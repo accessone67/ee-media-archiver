@@ -525,6 +525,31 @@ def read_all_watched_urls(csv_path: str) -> set[str]:
     return keys
 
 
+def read_status_lookup(csv_path: str) -> dict[str, dict]:
+    """Loeb snapshots.csv-st STATUS.md-ga sama info iga lehe kohta.
+
+    Tagastab `final_url -> {olek, aeg_eesti, onnestumine, ava_url, vordle_url,
+    ajalugu_url}` – kasutatakse RSS-i rikastamiseks praeguse arhiiviseisuga.
+    """
+    out: dict[str, dict] = {}
+    if not os.path.exists(csv_path):
+        return out
+    with open(csv_path, encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            final = (row.get("final_url") or row.get("url") or "").strip()
+            if not final.startswith("http"):
+                continue
+            out[final] = {
+                "olek": (row.get("olek") or "").strip(),
+                "aeg_eesti": (row.get("ajatempel_eesti") or "").strip(),
+                "onnestumine": (row.get("onnestumine") or "").strip(),
+                "ava_url": (row.get("ava_koopia_url") or "").strip(),
+                "vordle_url": (row.get("vordle_muudatusi_url") or "").strip(),
+                "ajalugu_url": (row.get("ajalugu_url") or "").strip(),
+            }
+    return out
+
+
 def read_local_entries(current_dir: str, previous_dir: str | None, csv_path: str | None) -> tuple[list[dict], dict[str, dict]]:
     """Kohalik testimisrežiim: kahe päeva HTML-kaustad + (valikuline) snapshots.csv.
 
@@ -764,8 +789,21 @@ def _direction_detail(it: dict) -> str:
     return "ametikohamuutus %d" % it["ametikoht_muutus"]
 
 
-def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
+def _status_icon(olek: str) -> str:
+    """STATUS.md oleku sildile vastav emoji (RSS-i professionaalsemaks)."""
+    if olek in ("Värskelt salvestatud", "Eelmine koopia"):
+        return "🟢"
+    if olek == "Ajutine tõrge":
+        return "🟠"
+    if olek in ("Järjekorras", "Ootel"):
+        return "⏳"
+    return ""
+
+
+def render_rss(history: dict, feed_url: str, repo_url: str,
+               status_lookup: dict | None = None) -> str:
     items = [i for i in history.get("items", []) if i.get("staatus") == "muutus"]
+    status_lookup = status_lookup or {}
     now = datetime.now(timezone.utc)
     # Kuupäev pealkirja alguses, et hiljem oleks kohe näha, mis kuupäeva seis
     # voog on (Eesti kohalik aeg).
@@ -818,6 +856,30 @@ def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
             "<p>Arhiveeritud (Wayback): <a href=\"%s\">%s</a> → <a href=\"%s\">%s</a></p>"
             "<p>Originaal: <a href=\"%s\">%s</a></p>"
         ) % (lead, enne, enne_label, parast, parast_label, orig, name)
+
+        # Praegune arhiiviseis STATUS.md-st (sama info, mis snapshots.csv-s).
+        status = status_lookup.get(it.get("final_url") or "")
+        if status and (status.get("olek") or status.get("aeg_eesti") or status.get("onnestumine")):
+            parts = []
+            if status.get("olek"):
+                icon = _status_icon(status["olek"])
+                parts.append("%s %s" % (icon, xml_escape(status["olek"])) if icon
+                             else xml_escape(status["olek"]))
+            if status.get("aeg_eesti"):
+                parts.append("viimane koopia %s" % xml_escape(status["aeg_eesti"]))
+            if status.get("onnestumine"):
+                parts.append("õnnestumine %s" % xml_escape(status["onnestumine"]))
+            desc += "<p><strong>Praegune arhiiviseis:</strong> %s</p>" % " · ".join(parts)
+            slinks = []
+            if status.get("ava_url"):
+                slinks.append("<a href=\"%s\">Ava koopia</a>" % xml_escape(status["ava_url"]))
+            if status.get("vordle_url"):
+                slinks.append("<a href=\"%s\">Võrdle muudatusi</a>" % xml_escape(status["vordle_url"]))
+            if status.get("ajalugu_url"):
+                slinks.append("<a href=\"%s\">Ajalugu</a>" % xml_escape(status["ajalugu_url"]))
+            if slinks:
+                desc += "<p>Lingid: %s</p>" % " · ".join(slinks)
+
         lines += [
             "    <item>",
             "      <title>%s</title>" % xml_escape(title),
@@ -1127,8 +1189,9 @@ def main() -> int:
         with open(args.changelog, "w", encoding="utf-8") as fh:
             fh.write(render_md(history, feed_url, tracked=len(current), repo_url=repo_url))
         _ensure_parent(args.rss)
+        status_lookup = read_status_lookup(args.snapshots_csv)
         with open(args.rss, "w", encoding="utf-8") as fh:
-            fh.write(render_rss(history, feed_url, repo_url))
+            fh.write(render_rss(history, feed_url, repo_url, status_lookup=status_lookup))
 
     print("Töödeldud lehti: %d | muutusi: %d | kahtlaseid/vahele jäetud: %d" % (processed, changed, skipped))
 
