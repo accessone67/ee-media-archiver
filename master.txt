@@ -180,7 +180,7 @@ https://rmk.ee/kontaktid/ # Riigimetsa Majandamise Keskus
 https://www.sisekaitse.ee/kontaktid # Sisekaitseakadeemia
 https://www.volinik.ee/vota-meiega-uhendust.html # Võrdõigusvolinik
 https://www.tai.ee/et/kontakt # Tervise Arengu Instituut
-https://wi.ee/instituudist/kontakt/ # Võru Instituut
+https://wi.ee/instituudist/tuutaja # Võru Instituut
 
 # Avalik-õiguslikud juriidilised isikud
 https://www.audiitorkogu.ee/est/tootajad # Audiitorkogu
