@@ -6,7 +6,7 @@ Vorming järgib standardit [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 ning versiooninumbrid järgivad [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 standardit.
 
-## [Avaldamata]
+## [1.1.0] - 2026-12-09
 
 ### Lisatud
 
@@ -206,6 +206,7 @@ Esialgne seadistus.
 - `.github/workflows/archive-snapshot.yml` – ajastatud arhiveerimistöövoog.
 - Esimesed Eesti meediaväljaannete lingid.
 
+[1.1.0]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/accessone67/eesti-veebiarhiveerija/releases/tag/v0.1.0
-[Avaldamata]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.0.0...HEAD
+[Avaldamata]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.1.0...HEAD
