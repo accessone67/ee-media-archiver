@@ -125,7 +125,7 @@ https://www.epa.ee/kontakt # Patendiamet
 https://www.politsei.ee/et/kontaktid # Politsei- ja Piirivalveamet
 https://pria.ee/teenistujad # Põllumajanduse Registrite ja Informatsiooni Amet
 https://pta.agri.ee/kontakt # Põllumajandus- ja Toiduamet
-https://www.rescue.ee/et/kontaktid # Päästeamet
+https://www.rescue.ee/et/kontaktid/otsi?otsing=%2a # Päästeamet
 https://www.ravimiamet.ee/kontakt # Ravimiamet
 https://www.ria.ee/kontakt # Riigi Infosüsteemi Amet
 https://sotsiaalkindlustusamet.ee/kontakt # Sotsiaalkindlustusamet
