@@ -21,6 +21,7 @@ seadistust ega käsitsi haldamist pole vaja.
 
 | Mida vajad? | Link |
 |---|---|
+| ⚖️ **Õiguslik alus (Avaliku teabe seadus)** | [**OIGUSLIK-ANALUUS.md**](OIGUSLIK-ANALUUS.md) |
 | 📖 Käsiraamat ajakirjanikele ja kogukonnale | [Ava Wiki](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) |
 | 🟢 **Reaalajas arhiivi seis ja muudatused** | 👉 [**Ava STATUS.md →**](STATUS.md) |
 | ⏱️ **Kas töövoog jookseb praegu? Millal viimati käivitus?** | [GitHub Actions'i jooksud](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) |
