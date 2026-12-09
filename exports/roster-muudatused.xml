@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Eesti avaliku veebi arhiiv – isikkooseisu muudatused</title>
+    <title>10.12.2026 – Eesti avaliku veebi arhiiv – isikkooseisu muudatused</title>
     <link>https://github.com/accessone67/eesti-veebiarhiveerija</link>
     <description>Automaatsed teavitused avaliku sektori asutuste isikkooseisu (personali) muutustest. Kirje sisaldab linki Wayback Machine&#x27;i arhiveeritud koopiale ja originaallehele.</description>
     <language>et</language>
-    <lastBuildDate>Wed, 09 Dec 2026 20:16:16 GMT</lastBuildDate>
+    <lastBuildDate>Wed, 09 Dec 2026 22:06:19 GMT</lastBuildDate>
     <atom:link href="https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml" rel="self" type="application/rss+xml"/>
     <item>
       <title>Anija Vallavalitsus – koosseis muutus</title>

@@ -703,11 +703,16 @@ def xml_escape(s: str) -> str:
 def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
     items = [i for i in history.get("items", []) if i.get("staatus") == "muutus"]
     now = datetime.now(timezone.utc)
+    # Kuupäev pealkirja alguses, et hiljem oleks kohe näha, mis kuupäeva seis
+    # voog on (Eesti kohalik aeg).
+    feed_title = "%s – %s" % (
+        estonian_time(now).strftime("%d.%m.%Y"),
+        "Eesti avaliku veebi arhiiv – isikkooseisu muudatused")
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
         '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
         "  <channel>",
-        "    <title>%s</title>" % xml_escape("Eesti avaliku veebi arhiiv – isikkooseisu muudatused"),
+        "    <title>%s</title>" % xml_escape(feed_title),
         "    <link>%s</link>" % xml_escape(repo_url),
         "    <description>%s</description>" % xml_escape(
             "Automaatsed teavitused avaliku sektori asutuste isikkooseisu (personali) muutustest. "
