@@ -304,3 +304,86 @@ https://viru-nigula.ee/uldkontaktid # Viru-Nigula Vallavalitsus
 https://vormsi.ee/valitsemine/vallavalitsus/kontaktid/ # Vormsi Vallavalitsus
 https://voruvald.ee/kontakt # Võru Vallavalitsus
 https://v-maarja.ee/kontakt # Väike-Maarja Vallavalitsus
+
+# Riigiosalusega äriühingud
+https://www.energia.ee/ettevottest/kontaktid # Eesti Energia AS
+https://www.elering.ee/kontakt # Elering AS
+https://www.evr.ee/et/kontakt/uldkontaktid # AS Eesti Raudtee
+https://elron.ee/uldinfo/uldkontaktid # AS Eesti Liinirongid (Elron)
+https://www.ts.ee/uldkontakt/ # AS Tallinna Sadam
+https://airport.ee/kontaktid/ # AS Tallinna Lennujaam
+https://www.omnivagroup.com/et/kontaktid/ # AS Eesti Post (Omniva)
+https://www.espa.ee/ # AS Eesti Varude Keskus
+https://www.hoolekandeteenused.ee/kontakt/ # AS Hoolekandeteenused
+https://www.eans.ee/vota-meiega-uhendust # Lennuliiklusteeninduse AS (EANS)
+https://saarteliinid.ee/kontakt/ # AS Saarte Liinid
+https://www.rbestonia.ee/kontaktid/ # Rail Baltic Estonia OÜ
+https://levira.com/et-ee/contact-us # AS Levira
+https://www.eestiloto.ee/kontakt # AS Eesti Loto
+https://metrosert.ee/kontakt/ # AS Metrosert
+
+# Haiglavõrgu arengukava (HVA) haiglad
+https://www.itk.ee/kontakt # AS Ida-Tallinna Keskhaigla
+https://www.keskhaigla.ee/haiglast/uldkontaktid # AS Lääne-Tallinna Keskhaigla
+https://www.lastehaigla.ee/patsient-ja-pere/infoabi/olulised-telefonid # SA Tallinna Lastehaigla
+https://www.ph.ee/et/kontaktid # SA Pärnu Haigla
+https://www.ivkh.ee/ # SA Ida-Viru Keskhaigla
+https://narvahaigla.ee/et/kontaktid # SA Narva Haigla
+https://viljandihaigla.ee/kontaktid-ja-arveinfo/ # SA Viljandi Haigla
+https://saarehaigla.ee/kontakt/ # Kuressaare Haigla SA
+https://www.rh.ee/registratuuri-kontakt/ # AS Rakvere Haigla
+https://www.salmh.ee/kontakt/ # SA Läänemaa Haigla
+https://www.jmh.ee/kontakt/ # AS Järvamaa Haigla
+https://raplahaigla.ee/kontakt/ # SA Raplamaa Haigla
+https://www.leh.ee/kontakt # Lõuna-Eesti Haigla AS
+https://www.polvahgl.ee/kontakt/ # Põlva Haigla AS
+https://valgahaigla.ee/kontakt/ # Valga Haigla AS
+https://hiiumaahaigla.ee/ # SA Hiiumaa Haigla
+https://jogevahaigla.ee/kontaktid/ # SA Jõgeva Haigla
+
+# Riiklikud rakenduskõrgkoolid
+https://www.tktk.ee/korgkool/kontaktid/ # Tallinna Tehnikakõrgkool
+https://lennuakadeemia.ee/kontakt # Eesti Lennuakadeemia
+https://kvak.ee/kontakt/ # Kaitseväe Akadeemia
+https://pallasart.ee/main-page/kontakt/ # Kõrgem Kunstikool Pallas
+https://www.ttk.ee/et/kontaktileht # Tallinna Tervishoiu Kõrgkool
+https://www.nooruse.ee/kontakt/ # Tartu Tervishoiu Kõrgkool
+
+# Keskvalitsuse portaalid, registrid ja sõltumatud komisjonid
+https://valitsus.ee/peaminister-ministrid/peaminister/peaministri-buroo # Vabariigi Valitsus (Peaministri büroo)
+https://www.valimised.ee/et/kontaktandmed # Vabariigi Valimiskomisjon ja riigi valimisteenistus
+https://www.riigiteataja.ee/tagasiside # Riigi Teataja
+https://www.riha.ee/ # Riigi infosüsteemi haldussüsteem (RIHA)
+https://www.fin.ee/riigihanked-riigiabi-osalused/riigihanked/kontaktid # Riigihangete register (kontaktid)
+https://www.erjk.ee/et/kontaktinfo # Erakondade Rahastamise Järelevalve Komisjon (ERJK)
+https://www.riikliklepitaja.ee/riikliku-lepitaja-kantselei/tootajate-kontaktandmed/ # Riikliku Lepitaja Kantselei
+
+# KOV-ide liidud ja maakondlikud arenduskeskused (MAK)
+https://elvl.ee/kontakt-1 # Eesti Linnade ja Valdade Liit (ELVL)
+https://www.arenduskeskused.ee/meeskond/ # Maakondlike Arenduskeskuste võrgustik (MAK)
+https://www.hol.ee/et/kontakt # Harjumaa Omavalitsuste Liit (HOL)
+https://www.tartumaa.ee/kontakt # Tartumaa Omavalitsuste Liit (TOL)
+https://pol.parnumaa.ee/ # Pärnumaa Omavalitsuste Liit (POL)
+https://ivol.ee/organisatsioon/kontakt/ # Ida-Virumaa Omavalitsuste Liit (IVOL)
+https://virol.ee/ # Lääne-Viru Omavalitsuste Liit (VIROL)
+https://rol.raplamaa.ee/rol/rol-buroo/ # Raplamaa Omavalitsuste Liit (ROL)
+https://vorumaa.ee/meist/kontakt/ # SA Võrumaa Arenduskeskus
+https://www.polvamaa.ee/polvamaa-omavalitsuste-liit/kontakt/ # Põlvamaa Omavalitsuste Liit
+https://vol.ee/kontakt/ # Viljandimaa Omavalitsuste Liit
+https://laanemaa.ee/ # SA Läänemaa
+
+# Riigi kultuuriasutused, sihtasutused ja mõttekojad
+https://concert.ee/kontakt/ # SA Eesti Kontsert
+https://meremuuseum.ee/organisatsioonist/kontakt/ # SA Eesti Meremuuseum
+https://ajaloomuuseum.ee/kontakt # SA Eesti Ajaloomuuseum
+https://www.vana.svm.ee/ # SA Virumaa Muuseumid
+https://www.draamateater.ee/kontakt/ # SA Eesti Draamateater
+https://vanemuine.ee/info/kontakt/ # SA Teater Vanemuine
+https://www.ugala.ee/teatrist/kontakt/ # SA Ugala Teater
+https://www.rakvereteater.ee/kontakt # SA Rakvere Teatrimaja
+https://www.endla.ee/inimesed/administratsioon # SA Endla Teater
+https://www.eestinoorsooteater.ee/teater/kontakt/ # SA Eesti Noorsooteater
+https://www.sudalinnateater.ee/ # SA Südalinna Teater (end. Vene Teater)
+https://icds.ee/et/kontakt/ # SA Rahvusvaheline Kaitseuuringute Keskus (RKK)
+https://kogu.ee/kontakt/ # SA Eesti Koostöö Kogu
+https://eadse.ee/organisatsioon/kontakt/ # Eesti Antidopingu ja Spordieetika SA (EADSE)
