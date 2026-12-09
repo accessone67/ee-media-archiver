@@ -7,9 +7,7 @@
 [![Arhiivi seis](https://img.shields.io/badge/arhiivi_seis-STATUS.md-informational)](STATUS.md)
 [![Isikkooseisu muudatused](https://img.shields.io/badge/isikkooseisu_muudatused-ISIKKOOSEIS--MUUDATUSED.md-informational)](ISIKKOOSEIS-MUUDATUSED.md)
 
-[![Viimane versioon](https://img.shields.io/github/v/release/accessone67/eesti-veebiarhiveerija)](https://github.com/accessone67/eesti-veebiarhiveerija/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Viimane commit](https://img.shields.io/github/last-commit/accessone67/eesti-veebiarhiveerija)](https://github.com/accessone67/eesti-veebiarhiveerija/commits/main)
 
 Automaatne lahendus Eesti veebiväljaannete ja avaliku sektori kontaktlehtede
 arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/).
