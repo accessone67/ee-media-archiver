@@ -10,12 +10,20 @@ arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/)
 Projekt jookseb täielikult **GitHub Actions'is** – eraldi serverit, kohalikku
 seadistust ega käsitsi haldamist pole vaja.
 
+> [!IMPORTANT]
+> **Vaata tulemust: [`STATUS.md`](STATUS.md)** – see on projekti peamine, iga
+> arhiveerimisjooksu järel automaatselt uuenev seisuleht (iga lehe viimane koopia,
+> õnnestumise %, muudatused ja hoiatused).
+> **Jooksu käivitumist ja seisu näed:** [GitHub Actions → Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
+> (ajatemplid, kestus, logi). Täpsemalt: [Kus näen, millal töövoog käivitub?](#kus-näen-millal-töövoog-käivitub)
+
 ## Kiirligipääs (kogukonnale ja ajakirjanikele)
 
 | Mida vajad? | Link |
 |---|---|
 | 📖 Käsiraamat ajakirjanikele ja kogukonnale | [Ava Wiki](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) |
-| 🟢 Reaalajas arhiivi seis ja muudatused | [STATUS.md](STATUS.md) |
+| 🟢 **Reaalajas arhiivi seis ja muudatused** | 👉 [**Ava STATUS.md →**](STATUS.md) |
+| ⏱️ **Kas töövoog jookseb praegu? Millal viimati käivitus?** | [GitHub Actions'i jooksud](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) |
 | 📊 Exceli-valmis tabel kõigist lehtedest | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
 | 🔔 Muudatuste RSS/Atom voog | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |
 | ➕ Uue lehe soovitamise veebivorm | [Lisa uus veebileht](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=lisa-url.yml) |
@@ -89,12 +97,32 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
   suhtes prioriteetne (esimene kirje jääb alles).
 - Täpsem juhend: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
+## Kus näen, millal töövoog käivitub?
+
+Arhiveerimine töötab ainult GitHub Actions'is, seega **ei pea jooksu aega kuskilt
+eraldi otsima**:
+
+| Mida vaadata? | Kus? |
+|---|---|
+| Kas jooks töötab praegu? Millal viimati käivitus ja kui kaua kestis? | [**Wayback arhiveerimise jooksud**](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) – iga jooksu ajatempel, kestus ja täielik logi |
+| Millal on järgmine kontroll? | [`STATUS.md`](STATUS.md) päises märgis **„järgmine kontroll EET/EEST“**; masinloetavalt [`exports/status.json`](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/status.json) väli `next_check_eest` |
+| Kõik töövood korraga (arhiveerimine, lint, wiki sünkroonimine, ajakava järelevalve) | [Actions'i avaleht](https://github.com/accessone67/eesti-veebiarhiveerija/actions) |
+| Kas andmed on värsked? Kas jooks jäi vahele või ebaõnnestus? | [`STATUS.md`](STATUS.md) hoiatusriba ja Issue silt [`stale-run`](https://github.com/accessone67/eesti-veebiarhiveerija/issues?q=label%3Astale-run) |
+
+Ajastatud jooksud algavad kell **02:17 ja 14:17 UTC** (Eestis **04:17 ja 16:17**)
+ja kestavad tavaliselt **3,5–5 tundi**. Seega vahetult pärast ajastatud aega on
+töövoog Actions'i lehel enamasti veel olekus *in progress* ning
+[`STATUS.md`](STATUS.md) uueneb alles jooksu **lõpus** – kui leht on mõne tunni
+vanune, ei tähenda see veel, et jooks ei tööta.
+
 ## Kuidas süsteem töötab ja töökindlus
 
 - **Ajastus** – töövoog käivitub 2× ööpäevas: kell **02:17 ja 14:17 UTC**
   (Eestis talveajal **04:17 ja 16:17 EET**). Minut ei ole juhuslik: GitHub
   dokumenteerib täistunni alguse GitHub Actionsi kõrge koormuse ajana, mil
-  `schedule`-jooksud hilinevad või jäävad sootuks vahele.
+  `schedule`-jooksud hilinevad või jäävad sootuks vahele. Iga jooksu toimumist ja
+  seisu näed [Actions'i lehelt](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml);
+  tulemus kirjutatakse alati [`STATUS.md`](STATUS.md)-i.
 - **Ajakava järelevalve** – kuna ajastatud jooks võib vahele jääda nii, et maha ei
   jää ühtki ebaõnnestunud jooksu, kontrollib `schedule-watchdog.yml` igal tunnil
   viimase jooksu vanust: kui arhiveerimist pole toimunud ~13 h jooksul ja ükski
@@ -134,12 +162,13 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
 
 | Fail / kataloog | Kirjeldus |
 |---|---|
-| [`STATUS.md`](STATUS.md) | Reaalajas seis ja muudatused – genereeritakse iga jooksu järel. |
+| [**`STATUS.md`**](STATUS.md) | **Peamine tulemusleht:** reaalajas arhiivi seis, iga lehe viimane koopia, õnnestumise % ja muudatused – genereeritakse automaatselt iga jooksu järel. |
 | [`master.txt`](master.txt) | Peamine nimekiri – meediaväljaanded ja avaliku sektori asutused. |
 | [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
-| [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `status.json`. |
+| [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `status.json` (sh `next_check_eest`). |
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
 | [`state/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/state) | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
+| [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), `lint.yml`, `wiki-sync.yml`, `dependabot-auto-merge.yml`. |
 | [`archive.sh`](archive.sh) | Peamine arhiveerimisskript. |
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |

@@ -56,6 +56,18 @@ standardit.
 
 ### Muudetud
 
+- `README.md`: **töövoo käivitumise viide** on nüüd esile tõstetud – `IMPORTANT`
+  plokk koos otselingiga GitHub Actions'i jooksude lehele, eraldi jaotis
+  „Kus näen, millal töövoog käivitub?“ (jooksude ajatemplid ja kestus, järgmine
+  kontroll `STATUS.md`-s ja `exports/status.json`-s `next_check_eest`, kõik
+  töövood korraga, värskuse/vahelejäämise signaalid) ning vastav rida ka
+  kiirligipääsu tabelis. Selgitati ka, et 3,5–5-tunnise jooksu ajal on
+  `STATUS.md` paratamatult eelmise jooksu seisuga.
+- `README.md`: **`STATUS.md` viide on selgem** – pealkirja all `IMPORTANT`
+  plokk („Vaata tulemust“), kiirligipääsus „👉 Ava STATUS.md →“ ning
+  repositooriumi ülesehituses esimene rida on nüüd rasvases kirjas
+  „Peamine tulemusleht“. Lisandus ka `.github/workflows/` rida koos linkidega
+  arhiveerimise ja järelevalve jooksude lehtedele.
 - **Arhiveerimise ajakava nihutati täistunnilt ära: `0 3,15 * * *` → `17 2,14 * * *`**
   (Eestis 04:17 ja 16:17 EET). Põhjus: 2026-12-08 seisuga oli ~8 oodatud
   ajastatud jooksust toimunud ainult üks (ja seegi 80 minutit hiljem) – GitHub
