@@ -1,9 +1,15 @@
 # Eesti veebiarhiveerija
 
 [![Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
+[![Ajakava järelevalve](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml)
 [![Lint ja kontroll](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml)
+
 [![Arhiivi seis](https://img.shields.io/badge/arhiivi_seis-STATUS.md-informational)](STATUS.md)
+[![Isikkooseisu muudatused](https://img.shields.io/badge/isikkooseisu_muudatused-ISIKKOOSEIS--MUUDATUSED.md-informational)](ISIKKOOSEIS-MUUDATUSED.md)
+
+[![Viimane versioon](https://img.shields.io/github/v/release/accessone67/eesti-veebiarhiveerija)](https://github.com/accessone67/eesti-veebiarhiveerija/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Viimane commit](https://img.shields.io/github/last-commit/accessone67/eesti-veebiarhiveerija)](https://github.com/accessone67/eesti-veebiarhiveerija/commits/main)
 
 Automaatne lahendus Eesti veebiväljaannete ja avaliku sektori kontaktlehtede
 arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/).
@@ -16,6 +22,21 @@ seadistust ega käsitsi haldamist pole vaja.
 > õnnestumise %, muudatused ja hoiatused).
 > **Jooksu käivitumist ja seisu näed:** [GitHub Actions → Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
 > (ajatemplid, kestus, logi). Täpsemalt: [Kus näen, millal töövoog käivitub?](#kus-näen-millal-töövoog-käivitub)
+
+## Sisukord
+
+- [Kiirligipääs (kogukonnale ja ajakirjanikele)](#kiirligipääs-kogukonnale-ja-ajakirjanikele)
+- [Mis on Internet Archive?](#mis-on-internet-archive)
+- [Mida see projekt arhiveerib](#mida-see-projekt-arhiveerib)
+- [Eesmärk](#eesmärk)
+- [Isikkooseisu muudatuste tuvastamine](#isikkooseisu-muudatuste-tuvastamine)
+- [URL-ide lisamine](#url-ide-lisamine)
+- [Kus näen, millal töövoog käivitub?](#kus-näen-millal-töövoog-käivitub)
+- [Kuidas süsteem töötab ja töökindlus](#kuidas-süsteem-töötab-ja-töökindlus)
+- [Repositooriumi ülesehitus](#repositooriumi-ülesehitus)
+- [Õiguslik alus (Avaliku teabe seadus)](#õiguslik-alus-avaliku-teabe-seadus)
+- [Turvalisus](#turvalisus)
+- [Autor ja litsents](#autor-ja-litsents)
 
 ## Kiirligipääs (kogukonnale ja ajakirjanikele)
 
@@ -76,8 +97,8 @@ Lisaks lehtede arhiveerimisele tuvastab projekt automaatselt, kui mõne asutuse
   hetktõmmist **eelmise õnnestunud** hetktõmmisega;
 - võrdlus toimub **ainult Wayback Machine'i koopiate põhjal** – originaallehti ei
   külastata;
-- isikkooseisust arvutatakse sõrmejälg (rüsi) ja gitti salvestatakse **ainult
-  rüsid, arvud ja viited** – nimesid ega ametikohti ei salvestata;
+- isikkooseisust arvutatakse sõrmejälg (räsi) ja gitti salvestatakse **ainult
+  räsid, arvud ja viited** – nimesid ega ametikohti ei salvestata;
 - muutus jääb kirja kumulatiivsesse
   [`ISIKKOOSEIS-MUUDATUSED.md`](ISIKKOOSEIS-MUUDATUSED.md)-sse ja
   [RSS-voo](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml)
@@ -169,8 +190,8 @@ vanune, ei tähenda see veel, et jooks ei tööta.
   `REDIRECT_CHANGED` (ümbersuunamine muutus), `COMMENTED_OUT` (link peatati),
   `RECOVERED` (link taastus), `AUTH_EXPIRED` / `AUTH_RECOVERED` ja
   `CIRCUIT_BREAKER` sündmused.
-- **Ajaeelarve** – pehme ajapiirang **`MAX_RUNTIME` = 5 tundi** hoiab jooksu
-  GitHub Actions'i eelarves.
+- **Ajaeelarve** – pehme ajapiirang **`MAX_RUNTIME`** (vaikimisi 20 000 s ≈ 5 h 33 min)
+  hoiab jooksu GitHub Actions'i eelarves.
 - **Kaitselüliti** – liiga palju järjestikuseid taristuvigu peatab jooksu
   puhtalt, et vältida mõttetut API koormust.
 - **Adaptiivne viivitus** – viivitus suureneb rate-limit'i (HTTP 429) korral
@@ -220,10 +241,11 @@ Turvaprobleemidest teavitamise juhised: [`SECURITY.md`](SECURITY.md).
 
 ## Autor ja litsents
 
-Projekti autor ja haldaja: **Tambet Paide** ([@accessone67](https://github.com/accessone67)) · Litsents: [MIT](LICENSE)
+Projekti autor ja haldaja: **Tambet Paide** ([@accessone67](https://github.com/accessone67)).
 
-[MIT](LICENSE) © 2026 Tambet Paide (accessone67) – ingliskeelne originaal on
-õiguslikult siduv, failis on ka informatiivne eestikeelne tõlge.
+Litsents: [MIT](LICENSE) © 2026 Tambet Paide (accessone67). Failis sisalduv
+ingliskeelne originaal on õiguslikult siduv; lisaks on kaasas informatiivne
+eestikeelne tõlge.
 
 <details>
 <summary><b>⚙️ Tehniline seadistus ja kohalik käivitamine (arendajatele)</b></summary>
