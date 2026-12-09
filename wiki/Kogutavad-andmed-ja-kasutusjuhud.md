@@ -8,7 +8,7 @@ kodanikukontrollis kasutada.
 
 | Andmekiht | Mis see on? | Uuenemise sagedus | Kust saab? |
 |---|---|---|---|
-| **Waybacki hetketõmmised** | Täpsed, ajatembeldatud koopiad igast jälgitavast leheküljest Internet Archive'is. | 2× ööpäevas (umbes 03:00 ja 15:00 UTC) | Lingid leiad [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) ja Exceli tabelist. |
+| **Waybacki hetketõmmised** | Täpsed, ajatembeldatud koopiad igast jälgitavast leheküljest Internet Archive'is. | 2× ööpäevas (umbes 02:17 ja 14:17 UTC) | Lingid leiad [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) ja Exceli tabelist. |
 | **STATUS.md** | Inimloetav aruanne: kokkuvõte, muudatused, kõik lehed valdkondade kaupa, tõrked. | Pärast iga jooksu | [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) |
 | **snapshots.csv** | Exceli-valmis tabel kõigi lehtede ja nende olekutega. | Pärast iga jooksu | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
 | **events.xml** | RSS/Atom voog sündmustest (kadunud, kolinud, taastunud lehed). | Pärast iga jooksu | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |

@@ -91,8 +91,18 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
 
 ## Kuidas süsteem töötab ja töökindlus
 
-- **Ajastus** – töövoog käivitub 2× ööpäevas: kell **03:00 ja 15:00 UTC**
-  (Eestis talveajal **05:00 ja 17:00 EET**).
+- **Ajastus** – töövoog käivitub 2× ööpäevas: kell **02:17 ja 14:17 UTC**
+  (Eestis talveajal **04:17 ja 16:17 EET**). Minut ei ole juhuslik: GitHub
+  dokumenteerib täistunni alguse GitHub Actionsi kõrge koormuse ajana, mil
+  `schedule`-jooksud hilinevad või jäävad sootuks vahele.
+- **Ajakava järelevalve** – kuna ajastatud jooks võib vahele jääda nii, et maha ei
+  jää ühtki ebaõnnestunud jooksu, kontrollib `schedule-watchdog.yml` igal tunnil
+  viimase jooksu vanust: kui arhiveerimist pole toimunud ~13 h jooksul ja ükski
+  jooks ei ole käimas, käivitab see arhiveerimise `workflow_dispatch`-iga, avab
+  sildiga `stale-run` Issue ning lisab `STATUS.md`-i hoiatusriba (sama riba
+  ilmub ka siis, kui viimane jooks ebaõnnestus). Nii paraneb vahelejäänud jooks
+  ~1 tunni jooksul ise; tõrketsükli vältimiseks ei korrata automaatset
+  käivitust, kui viimane jooks ebaõnnestus vähem kui 6 tunni eest.
 - **Töötlemisjärjekord** – URL-id töödeldakse **LRU** põhimõttel (vanim-enne)
   koos **juhusliku nihkega**, nii et ühegi domeeni snapshotid ei satu alati
   samale kellaajale.

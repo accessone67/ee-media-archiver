@@ -39,6 +39,45 @@ jobs:
           fi
           shellcheck --severity=warning archive.sh dedupe.sh
 
+      - name: Ajakava kokkulangevuse kontroll
+        run: |
+          set -euo pipefail
+
+          # Cron elab YAML-is, aga archive.sh tuletab sellest next_check'i,
+          # STATUS.md teksti ja exports/status.json-i. Kaks kohta peavad kattuma,
+          # muidu valetab aruanne järgmise jooksu aja kohta.
+          cron="$(sed -n "s/^[[:space:]]*- cron: '\(.*\)'.*/\1/p" \
+                    .github/workflows/archive-snapshot.yml | head -n 1)"
+          if [[ -z "${cron}" ]]; then
+            echo "::error::.github/workflows/archive-snapshot.yml: cron puudub."
+            exit 1
+          fi
+
+          read -r c_min c_hour _rest <<< "${cron}"
+          sh_min="$(sed -n 's/^SCHEDULE_MINUTE_UTC="\${SCHEDULE_MINUTE_UTC:-\([0-9]*\)}".*/\1/p' archive.sh | head -n 1)"
+          sh_hour="$(sed -n 's/^SCHEDULE_HOURS_UTC="\${SCHEDULE_HOURS_UTC:-\([0-9,]*\)}".*/\1/p' archive.sh | head -n 1)"
+
+          echo "cron: ${c_min} ${c_hour} | archive.sh: ${sh_min} ${sh_hour}"
+          if [[ "${c_min}" != "${sh_min}" || "${c_hour}" != "${sh_hour}" ]]; then
+            echo "::error::cron ('${cron}') ja archive.sh SCHEDULE_* ('${sh_min} ${sh_hour}') ei kattu. Uuenda mõlemat."
+            exit 1
+          fi
+
+          # GitHub dokumenteerib täistunni alguse kõrge koormuse ajana, mil
+          # ajastatud jooksud hilinevad või jäävad vahele – minutil 0 ei tohi
+          # ajakava olla.
+          if [[ "${c_min}" == "0" ]]; then
+            echo "::warning::cron on täistunnil (minut 0) – GitHub võib jooksu edasi lükata või selle sootuks vahele jätta. Kasuta nt minutit 17 või 23."
+          fi
+
+          # Järelevalvetöövoog peab olema olemas ja hindama sama allikat.
+          if [[ ! -f .github/workflows/schedule-watchdog.yml ]]; then
+            echo "::error::.github/workflows/schedule-watchdog.yml puudub – vahelejäänud jooksud jäävad märkamata."
+            exit 1
+          fi
+          grep -q 'cron:' .github/workflows/schedule-watchdog.yml
+          echo "OK: ajakava on ühtne (${cron}) ja järelevalvetöövoog olemas."
+
       - name: YAML valideerimine
         run: |
           set -euo pipefail

@@ -74,7 +74,12 @@
 #   DEAD_RETRY_PROB         – tõenäosus protsentides, et vanuse ületanud surnud
 #                             linki antud jooksul proovitakse (vaikimisi: 25)
 #   STATUS_FILE             – aruanne (vaikimisi: STATUS.md)
-#   SCHEDULE_DESC           – järgmise jooksu kirjeldus STATUS.md-s
+#   SCHEDULE_MINUTE_UTC     – ajakava minut (UTC, vaikimisi: 17)
+#   SCHEDULE_HOURS_UTC      – ajakava tunnid (UTC, komaga, vaikimisi: 2,14)
+#                             NB! Need kaks peavad kattuma cron-iga failis
+#                             .github/workflows/archive-snapshot.yml – siin on
+#                             ajakava ainus tõeallikas skripti jaoks
+#                             (next_check_epoch, STATUS.md, exports/status.json).
 # =============================================================================
 
 set -uo pipefail   # teadlikult ILMA 'set -e'ta – vead käsitletakse allpool
@@ -160,7 +165,19 @@ JSON_FILE="${JSON_FILE:-exports/status.json}"
 DEAD_RETRY_AFTER="${DEAD_RETRY_AFTER:-604800}"
 DEAD_RETRY_PROB="${DEAD_RETRY_PROB:-25}"
 STATUS_FILE="${STATUS_FILE:-STATUS.md}"
-SCHEDULE_DESC="${SCHEDULE_DESC:-~12 tundi hiljem (03:00 / 15:00 UTC)}"
+# Ajakava tõeallikas. Cron .github/workflows/archive-snapshot.yml PEAB kattuma:
+#   minute = SCHEDULE_MINUTE_UTC, hour = SCHEDULE_HOURS_UTC
+# Minut EI ole teadlikult 0: GitHub dokumenteerib täistunni alguse GitHub Actionsi
+# kõrge koormuse ajana, mil ajastatud jooksud hilinevad või jäävad sootuks
+# vahele. Vahelejäänud jooksud taastab .github/workflows/schedule-watchdog.yml.
+SCHEDULE_MINUTE_UTC="${SCHEDULE_MINUTE_UTC:-17}"
+SCHEDULE_HOURS_UTC="${SCHEDULE_HOURS_UTC:-2,14}"
+# STATUS.md hoiatusriba märgised – nende vahele kirjutab schedule-watchdog
+# töövoog hoiatuse, kui ajastatud jooks jäi vahele. Iga uus jooks kirjutab
+# ploki tühjaks (andmed on värsked). Märgised peavad olema identsed failis
+# .github/workflows/schedule-watchdog.yml.
+STALE_BANNER_START="<!-- ALGUS: ajakava hoiatus (haldab schedule-watchdog) -->"
+STALE_BANNER_END="<!-- LÕPP: ajakava hoiatus -->"
 USER_AGENT="${USER_AGENT:-eesti-veebiarhiveerija/1.0 (+https://github.com/accessone67/eesti-veebiarhiveerija)}"
 
 for pair in \
@@ -1210,14 +1227,52 @@ utc_iso() {
   printf '%s' "${out}"
 }
 
-# Järgmine ajastatud kontroll (03:00 või 15:00 UTC) unix-ajana.
+# Ajakava inimloetaval kujul, nt "02:17 ja 14:17 UTC".
+# Tuletatud SCHEDULE_MINUTE_UTC / SCHEDULE_HOURS_UTC väärtustest, et aruanne,
+# exports/status.json ja next_check ei läheks cron-iga lahku.
+schedule_hours_text() {
+  local h out="" sep=" ja "
+  local -a hours
+  IFS=',' read -ra hours <<< "${SCHEDULE_HOURS_UTC}"
+  for h in "${hours[@]}"; do
+    h="${h//[^0-9]/}"
+    [[ -n "${h}" ]] || continue
+    out+="${out:+${sep}}$(printf '%02d' "$((10#${h}))"):$(printf '%02d' "$((10#${SCHEDULE_MINUTE_UTC}))")"
+  done
+  [[ -n "${out}" ]] || out="$(printf '%02d:%02d' 0 "${SCHEDULE_MINUTE_UTC}")"
+  printf '%s UTC' "${out}"
+}
+
+# Sama ajakava Eesti aja järgi, nt "04:17 ja 16:17 EET" (suvel EEST).
+schedule_hours_text_eet() {
+  local h ts out="" sep=" ja " zone=""
+  local -a hours
+  IFS=',' read -ra hours <<< "${SCHEDULE_HOURS_UTC}"
+  for h in "${hours[@]}"; do
+    h="${h//[^0-9]/}"
+    [[ -n "${h}" ]] || continue
+    ts=$(date -u -d "$(date -u +%Y-%m-%d) $(printf '%02d' "$((10#${h}))"):$(printf '%02d' "$((10#${SCHEDULE_MINUTE_UTC}))"):00" +%s 2>/dev/null || true)
+    [[ "${ts}" =~ ^[0-9]+$ ]] || continue
+    out+="${out:+${sep}}$(TZ=Europe/Tallinn date -d "@${ts}" +%H:%M)"
+    zone=$(TZ=Europe/Tallinn date -d "@${ts}" +%Z)
+  done
+  printf '%s %s' "${out}" "${zone:-EET}"
+}
+
+# Järgmine ajastatud kontroll (SCHEDULE_HOURS_UTC:SCHEDULE_MINUTE_UTC) unix-ajana.
 next_check_epoch() {
   local now
   now=$(date -u +%s)
-  local ts d h
+  local ts d h hh mm
+  mm=$(printf '%02d' "$((10#${SCHEDULE_MINUTE_UTC}))")
+  local -a hours
+  IFS=',' read -ra hours <<< "${SCHEDULE_HOURS_UTC}"
   for d in 0 1 2 3; do
-    for h in "03:00:00" "15:00:00"; do
-      ts=$(date -u -d "$(date -u -d "+${d} days" +%Y-%m-%d) ${h}" +%s 2>/dev/null || true)
+    for h in "${hours[@]}"; do
+      h="${h//[^0-9]/}"
+      [[ -n "${h}" ]] || continue
+      hh=$(printf '%02d' "$((10#${h}))")
+      ts=$(date -u -d "$(date -u -d "+${d} days" +%Y-%m-%d) ${hh}:${mm}:00" +%s 2>/dev/null || true)
       [[ "${ts}" =~ ^[0-9]+$ ]] || continue
       if (( ts > now + 60 )); then
         echo "${ts}"
@@ -1501,6 +1556,13 @@ write_status() {
     badge3="https://img.shields.io/badge/$(url_encode "arhiveeritud ok / kokku (%)")-$(url_encode "${SUCCESS}/${PROCESSED} (${PCT}%)")-${color_pct}"
     badge4="https://img.shields.io/badge/$(url_encode "järgmine kontroll EET/EEST")-$(url_encode "${next_eet}")-lightgrey"
     echo "![arhiivi seis](${badge1}) ![uuendatud EET/EEST](${badge2}) ![arhiveeritud ok/kokku](${badge3}) ![järgmine kontroll EET/EEST](${badge4})"
+    echo ""
+
+    # ---------- 1b. Ajakava hoiatusriba ----------
+    # Vaikimisi tühi plokk: märgised on alati olemas, sisu kirjutab vajadusel
+    # schedule-watchdog töövoog (vahelejäänud ajastatud jooks).
+    echo "${STALE_BANNER_START}"
+    echo "${STALE_BANNER_END}"
     echo ""
 
     # ---------- 2. Kiirtööriistade tabel ----------
@@ -1861,6 +1923,7 @@ write_status() {
     fi
     echo "| Masinloetav seis | [exports/status.json](${RAW_EXPORTS}/status.json) |"
     echo "| Linkide failid | ${FILES} |"
+    echo "| Ajakava | $(schedule_hours_text), Eestis $(schedule_hours_text_eet) |"
     echo "| Töötlemisjärjekord | vanim-enne + juhuslik nihe (LRU) |"
     echo "| Viivitus (DELAY) | ${DELAY}s |"
     echo "| Ajaeelarve (MAX_RUNTIME) | ${MAX_RUNTIME}s |"
@@ -1896,7 +1959,7 @@ write_status() {
     echo "<sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud · Õnnestumine = õnnestunud arhiveerimiskatsed / katsed (%). Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>"
     echo ""
     echo "---"
-    echo "_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 03:00 / 15:00 UTC). Viimane jooks: ${last_eet} (${ISO_NOW} UTC)._"
+    echo "_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, $(schedule_hours_text) ehk $(schedule_hours_text_eet)). Viimane jooks: ${last_eet} (${ISO_NOW} UTC)._"
   } >> "${tmp}"
 
   mv "${tmp}" "${STATUS_FILE}"

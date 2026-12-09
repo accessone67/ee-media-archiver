@@ -1,0 +1,368 @@
+name: Ajakava järelevalve
+
+# Miks see töövoog olemas on:
+# GitHub Actionsi `schedule` on "best effort" – dokumenteeritult võivad ajastatud
+# jooksud kõrge koormuse ajal (eelkõige täistunni alguses) hilineda või sootuks
+# vahele jääda. Vahelejäänud jooks ei jäta mingit jälge (pole failed ega skipped
+# jooksu), seega ilma järelevalveta jääb arhiveerimine lihtsalt seisma.
+#
+# See töövoog töötab iga tund (minut 23 – taas mitte täistund) ja:
+#   1. arvutab, kui vana on viimane arhiveerimistegevus (viimase jooksu loomise
+#      aeg GitHubi API-st ja state/archive-history.tsv viimane lõpetamisaeg),
+#   2. kui vanus ületab künnise (vaikimisi 13 h) JA ükski jooks ei ole parasjagu
+#      käimas/järjekorras, käivitab archive-snapshot.yml-i workflow_dispatch'iga
+#      (GITHUB_TOKEN-iga dispatch on GitHubi dokumentatsiooni järgi lubatud),
+#   3. hoiab nähtavust: avab/sulgeb Issue sildiga `stale-run` ja kirjutab
+#      STATUS.md-i hoiatusriba (märgiste vahele, mille archive.sh alati loob).
+#
+# Nii muutub vahelejäänud ajastatud jooks ~1 tunni jooksul iseparanevaks.
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      stale_after_hours:
+        description: 'Mitme tunni järel loetakse jooks vahelejäänuks (tühi = 13)'
+        required: false
+        type: string
+        default: ''
+
+concurrency:
+  group: schedule-watchdog
+  cancel-in-progress: false
+
+permissions:
+  actions: write    # gh workflow run (workflow_dispatch)
+  contents: write   # STATUS.md hoiatusriba commit
+  issues: write     # stale-run Issue haldus
+
+env:
+  WORKFLOW_FILE: archive-snapshot.yml
+  # STATUS.md märgised – PEAVAD olema identsed archive.sh muutujatega
+  # STALE_BANNER_START / STALE_BANNER_END.
+  BANNER_START: '<!-- ALGUS: ajakava hoiatus (haldab schedule-watchdog) -->'
+  BANNER_END: '<!-- LÕPP: ajakava hoiatus -->'
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Lae repositoorium alla
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Arvuta viimase jooksu vanus
+        id: age
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STALE_AFTER_HOURS_INPUT: ${{ inputs.stale_after_hours }}
+        run: |
+          set -euo pipefail
+
+          threshold="${STALE_AFTER_HOURS_INPUT:-13}"
+          if ! [[ "${threshold}" =~ ^[0-9]+$ ]] || (( threshold < 1 )); then
+            echo "::error::stale_after_hours peab olema positiivne täisarv (sain: '${threshold}')."
+            exit 1
+          fi
+          export STALE_AFTER_HOURS="${threshold}"
+
+          # Kõik selle töövoo jooksud – vajame nii "kas midagi töötab" kui ka
+          # "millal viimati üldse midagi juhtus".
+          gh run list --workflow "${WORKFLOW_FILE}" --limit 50 \
+            --json status,conclusion,createdAt > /tmp/runs.json
+
+          : > /tmp/age.out
+          python3 - > /tmp/age.out <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+
+          threshold_h = int(os.environ["STALE_AFTER_HOURS"])
+          now = datetime.datetime.now(datetime.timezone.utc)
+          active_states = {"queued", "in_progress", "requested", "waiting", "pending"}
+
+          runs = json.load(open("/tmp/runs.json"))
+
+
+          def parse(ts):
+              if not ts:
+                  return None
+              try:
+                  return datetime.datetime.strptime(
+                      ts, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=datetime.timezone.utc)
+              except ValueError:
+                  return None
+
+
+          created = [t for t in (parse(r.get("createdAt")) for r in runs) if t]
+          active = [r for r in runs if r.get("status") in active_states]
+
+          # Viimane LÕPETATUD jooks ja selle tulemus. Värske tõrke korral ei tohi
+          # järelevalve igal tunnil uuesti käivitada (muidu tekib tõrketsükkel).
+          completed = [r for r in runs
+                       if r.get("status") == "completed" and parse(r.get("createdAt"))]
+          last_completed = max(completed, key=lambda r: parse(r.get("createdAt"))) if completed else None
+          last_conclusion = (last_completed or {}).get("conclusion") or "-"
+          lc_age_h = None
+          if last_completed:
+              lc_age_h = (now - parse(last_completed["createdAt"])).total_seconds() / 3600.0
+          failing = {"failure", "timed_out", "startup_failure", "cancelled"}
+          recent_failure = 1 if (last_conclusion in failing and lc_age_h is not None and lc_age_h < 6) else 0
+
+          # Viimane LÕPETATUD jooks ajaloo failist (uusim rida, sõltumata järjekorrast).
+          hist = None
+          hist_file = pathlib.Path("state/archive-history.tsv")
+          if hist_file.is_file():
+              best = None
+              for line in hist_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                  if not line or line.startswith("#"):
+                      continue
+                  t = parse(line.split("\t", 1)[0].strip())
+                  if t and (best is None or t > best):
+                      best = t
+              hist = best
+
+          # Viimane tõend tegevusest = värseim kahest allikast.
+          marks = [t for t in ((max(created) if created else None), hist) if t]
+          reference = max(marks) if marks else None
+          age_h = None if reference is None else (now - reference).total_seconds() / 3600.0
+          stale = 1 if (age_h is None or age_h > threshold_h) else 0
+
+          def iso(t):
+              return "-" if t is None else t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+          values = {
+              "stale": str(stale),
+              "threshold_hours": str(threshold_h),
+              "age_hours": "?" if age_h is None else "%.1f" % age_h,
+              "active": str(len(active)),
+              "last_finished": iso(hist),
+              "last_created": iso(max(created) if created else None),
+              "last_conclusion": last_conclusion,
+              "recent_failure": str(recent_failure),
+          }
+          for key, value in values.items():
+              print("%s=%s" % (key, value))
+          PY
+
+          cat /tmp/age.out >> "${GITHUB_OUTPUT}"
+          echo "--- järelevalve seis ---"
+          while IFS='=' read -r k v; do echo "${k}: ${v}"; done < /tmp/age.out
+
+      - name: Käivita arhiveerimine (ajastatud jooks jäi vahele)
+        id: dispatch
+        if: steps.age.outputs.stale == '1' && steps.age.outputs.active == '0' && steps.age.outputs.recent_failure == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGE_HOURS: ${{ steps.age.outputs.age_hours }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          ref="${DEFAULT_BRANCH:-}"
+          if [[ -z "${ref}" ]]; then
+            ref="$(gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name')"
+          fi
+          echo "Viimane arhiveerimistegevus on ${AGE_HOURS} h vana – käivitan ${WORKFLOW_FILE} (ref: ${ref})..."
+          gh workflow run "${WORKFLOW_FILE}" --ref "${ref}"
+          echo "dispatch=1" >> "${GITHUB_OUTPUT}"
+
+      - name: Märgi vahelejäänud jooks nähtavaks (Issue)
+        if: steps.age.outputs.stale == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGE_HOURS: ${{ steps.age.outputs.age_hours }}
+          THRESHOLD_HOURS: ${{ steps.age.outputs.threshold_hours }}
+          LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
+          LAST_CREATED: ${{ steps.age.outputs.last_created }}
+          ACTIVE: ${{ steps.age.outputs.active }}
+          DISPATCHED: ${{ steps.dispatch.outputs.dispatch }}
+          RECENT_FAILURE: ${{ steps.age.outputs.recent_failure }}
+        run: |
+          set -euo pipefail
+
+          gh label create stale-run \
+            --description "Ajastatud arhiveerimisjooks on vahele jäänud" \
+            --color D93F0B >/dev/null 2>&1 || true
+
+          open_count="$(gh issue list --label stale-run --state open --json number --jq 'length')"
+          if [[ "${open_count}" != "0" ]]; then
+            echo "Avatud stale-run Issue on juba olemas – uut ei loo."
+            exit 0
+          fi
+
+          if [[ "${DISPATCHED:-0}" == "1" ]]; then
+            restart="jah – uus jooks on käivitatud"
+          elif [[ "${ACTIVE:-0}" != "0" ]]; then
+            restart="ei – jooks on juba käimas/järjekorras (${ACTIVE})"
+          else
+            restart="ei – eelmine jooks lõppes tõrkega; automaatset korduskäivitust ei tehta (vaata logi)"
+          fi
+
+          body="$(cat <<EOF
+          Automaatne teavitus töövoost \`schedule-watchdog\`.
+
+          | Näitaja | Väärtus |
+          |---|---|
+          | Viimane lõpetatud arhiveerimisjooks | \`${LAST_FINISHED}\` |
+          | Viimane loodud jooks | \`${LAST_CREATED}\` |
+          | Vanus | ~${AGE_HOURS} h (künnis ${THRESHOLD_HOURS} h) |
+          | Käimasolevaid jooksusid | ${ACTIVE} |
+          | Automaatne taaskäivitus | ${restart} |
+
+          Põhjus: GitHub Actionsi ajastatud jooksud võivad kõrge koormuse ajal (eelkõige
+          täistunni alguses) hilineda või sootuks vahele jääda – vahelejäänud jooks ei
+          jäta maha ebaõnnestunud jooksu, seega ilma järelevalveta jääb arhiveerimine seisma.
+
+          See Issue suletakse automaatselt, kui värske jooks on lõpetatud.
+          Töövoo jooksud: https://github.com/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}
+          EOF
+          )"
+
+          gh issue create \
+            --title "Ajastatud arhiveerimisjooks jäi vahele (viimane: ${LAST_FINISHED})" \
+            --label stale-run \
+            --body "${body}"
+
+      - name: Uuenda STATUS.md hoiatusriba
+        id: banner
+        env:
+          STALE: ${{ steps.age.outputs.stale }}
+          AGE_HOURS: ${{ steps.age.outputs.age_hours }}
+          THRESHOLD_HOURS: ${{ steps.age.outputs.threshold_hours }}
+          LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
+          DISPATCHED: ${{ steps.dispatch.outputs.dispatch }}
+          ACTIVE: ${{ steps.age.outputs.active }}
+          LAST_CONCLUSION: ${{ steps.age.outputs.last_conclusion }}
+        run: |
+          set -euo pipefail
+
+          if [[ ! -f STATUS.md ]]; then
+            echo "STATUS.md puudub – hoiatusriba ei uuendata."
+            exit 0
+          fi
+
+          python3 - <<'PY'
+          import os
+          import pathlib
+          import re
+          import sys
+
+          start = os.environ["BANNER_START"]
+          end = os.environ["BANNER_END"]
+          stale = os.environ.get("STALE") == "1"
+          age_h = os.environ.get("AGE_HOURS", "?")
+          threshold_h = os.environ.get("THRESHOLD_HOURS", "13")
+          last = os.environ.get("LAST_FINISHED", "-")
+          dispatched = os.environ.get("DISPATCHED") == "1"
+          active = os.environ.get("ACTIVE", "0")
+          last_conclusion = os.environ.get("LAST_CONCLUSION", "-")
+          repo = os.environ.get("GITHUB_REPOSITORY", "")
+
+          path = pathlib.Path("STATUS.md")
+          text = path.read_text(encoding="utf-8")
+          if start not in text or end not in text:
+              print("::warning::STATUS.md märgised puuduvad – hoiatusriba ei muudeta.")
+              sys.exit(0)
+
+          failing = {"failure", "timed_out", "startup_failure"}
+          if stale:
+              if dispatched:
+                  action = ("Järelevalvetöövoog käivitas uue jooksu automaatselt; "
+                            "andmed uuenevad selle lõppedes (~4-5 h).")
+              elif active != "0":
+                  action = ("Parasjagu on jooks juba käimas või järjekorras; "
+                            "andmed uuenevad selle lõppedes (~4-5 h).")
+              else:
+                  action = ("Automaatset korduskäivitust ei tehtud, sest viimane jooks "
+                            "lõppes tõrkega – vaata töövoo logi.")
+              banner = "\n".join([
+                  "> [!WARNING]",
+                  "> **Ajastatud arhiveerimisjooks on vahele jäänud.** Viimane lõpetatud "
+                  "jooks: %s (UTC), vanus ~%s h (künnis %s h). %s" % (last, age_h, threshold_h, action),
+                  ">",
+                  "> Vaata [töövoo jooksusid](https://github.com/%s/actions/workflows/archive-snapshot.yml). "
+                  "Üksikasjad: Issue sildiga `stale-run`." % repo,
+                  "",
+              ])
+          elif last_conclusion in failing:
+              banner = "\n".join([
+                  "> [!WARNING]",
+                  "> **Viimane arhiveerimisjooks ebaõnnestus** (`%s`); viimane lõpetatud jooks: %s (UTC). "
+                  "Andmed võivad olla aegunud – vaata [töövoo logi](https://github.com/%s/actions/workflows/archive-snapshot.yml)."
+                  % (last_conclusion, last, repo),
+                  "",
+              ])
+          else:
+              banner = ""
+
+          def rebuild(_match):
+              return start + "\n" + banner + end
+
+          updated = re.sub(re.escape(start) + r".*?" + re.escape(end), rebuild, text, flags=re.S)
+          if updated == text:
+              print("Hoiatusriba on juba ajakohane.")
+              sys.exit(0)
+          path.write_text(updated, encoding="utf-8")
+          print("Hoiatusriba uuendatud (stale=%s)." % os.environ.get("STALE"))
+          PY
+
+          if git diff --quiet -- STATUS.md; then
+            echo "STATUS.md muutust ei vajanud."
+            echo "changed=0" >> "${GITHUB_OUTPUT}"
+          else
+            echo "changed=1" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Commiti hoiatusriba
+        if: steps.banner.outputs.changed == '1'
+        env:
+          STALE: ${{ steps.age.outputs.stale }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          if [[ "${STALE}" == "1" ]]; then
+            msg="chore: märgi STATUS.md-s vahelejäänud ajastatud jooks"
+          else
+            msg="chore: eemalda STATUS.md-st aegunud ajakava hoiatus"
+          fi
+
+          git add -- STATUS.md
+          git commit -m "${msg}"
+
+          branch="${GITHUB_REF_NAME}"
+          for i in 1 2 3; do
+            if ! git fetch origin "${branch}" --depth=5; then
+              echo "::error::git fetch ebaõnnestus (katse ${i})."
+              exit 1
+            fi
+            if ! git rebase "origin/${branch}"; then
+              echo "::error::git rebase konflikt – tühistan ja lõpetan."
+              git rebase --abort
+              exit 1
+            fi
+            if git push origin "HEAD:${branch}"; then
+              echo "STATUS.md hoiatusriba pushitud."
+              exit 0
+            fi
+          done
+          echo "::error::git push ebaõnnestus pärast 3 katset."
+          exit 1
+
+      - name: Sulge hoiatus-Issue (andmed on värsked ja jooks õnnestus)
+        if: steps.age.outputs.stale == '0' && steps.age.outputs.last_conclusion == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
+        run: |
+          set -euo pipefail
+          gh issue list --label stale-run --state open --json number --jq '.[].number' \
+            | while read -r n; do
+                [[ -z "${n}" ]] && continue
+                gh issue close "${n}" --comment "Värske arhiveerimisjooks on edukalt lõpetatud (viimane: ${LAST_FINISHED}) – ajakava töötab jälle."
+              done

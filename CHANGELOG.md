@@ -10,6 +10,32 @@ standardit.
 
 ### Lisatud
 
+- **Ajakava järelevalve töövoog** `.github/workflows/schedule-watchdog.yml`.
+  GitHub Actionsi `schedule` on dokumenteeritult "best effort": kõrge koormuse
+  ajal jooksud hilinevad või jäävad sootuks vahele, ilma et maha jääks
+  ebaõnnestunud jooksu. Uus töövoog töötab iga tund (minut 23) ja arvutab
+  viimase arhiveerimistegevuse vanuse kahest allikast (GitHubi API viimase
+  jooksu loomise aeg + `state/archive-history.tsv` viimane lõpetamisaeg). Kui
+  vanus ületab künnise (vaikimisi 13 h) ja ükski jooks ei ole käimas, käivitab
+  see `archive-snapshot.yml`-i `workflow_dispatch`-iga (`permissions: actions:
+  write` – GITHUB_TOKEN-iga dispatch on lubatud), avab sildiga `stale-run`
+  Issue ning kirjutab `STATUS.md`-i nähtava hoiatusriba. Värske jooksu
+  lõppedes suletakse Issue ja hoiatusriba eemaldatakse automaatselt.
+  Kaitse tõrketsükli vastu: kui viimane lõpetatud jooks ebaõnnestus vähem kui
+  6 tunni eest, automaatset korduskäivitust ei tehta (Issue ja `STATUS.md`
+  hoiatusriba jäävad püsima, kuni jooks õnnestub). Testitav käsitsi
+  (`workflow_dispatch` + valikuline `stale_after_hours`).
+- `archive.sh` uued seadistusmuutujad `SCHEDULE_MINUTE_UTC` (vaikimisi `17`) ja
+  `SCHEDULE_HOURS_UTC` (vaikimisi `2,14`) – ajakava ainus tõeallikas skripti
+  jaoks, millest tuletatakse `next_check_epoch`, `STATUS.md` tekst ja
+  `exports/status.json` (`next_check_eest`).
+- `STATUS.md`-i hoiatusriba märgised (`<!-- ALGUS: ajakava hoiatus ... -->` /
+  `<!-- LÕPP: ajakava hoiatus -->`), mille vahele järelevalvetöövoog kirjutab
+  hoiatuse; iga uus jooks kirjutab ploki tühjaks.
+- `lint.yml`-i uus samm „Ajakava kokkulangevuse kontroll“: cron
+  `archive-snapshot.yml`-s peab kattuma `archive.sh` väärtustega
+  `SCHEDULE_MINUTE_UTC` / `SCHEDULE_HOURS_UTC`, hoiatab kui minut on `0`
+  (GitHubi kõrge koormuse aeg) ning kontrollib, et järelevalvetöövoog on olemas.
 - `CHANGELOG.md` (Keep a Changelog 1.1.0 + SemVer 2.0.0) kogu senise töö kirjeldamiseks.
 - Autori tagasihoidlik äramärkimine standardsetes kohtades: `LICENSE`
   (autoriõiguse rida), `README.md` (Autor ja litsents) ja käsiraamatu leht
@@ -24,6 +50,17 @@ standardit.
 
 ### Muudetud
 
+- **Arhiveerimise ajakava nihutati täistunnilt ära: `0 3,15 * * *` → `17 2,14 * * *`**
+  (Eestis 04:17 ja 16:17 EET). Põhjus: 2026-12-08 seisuga oli ~8 oodatud
+  ajastatud jooksust toimunud ainult üks (ja seegi 80 minutit hiljem) – GitHub
+  dokumenteerib täistunni alguse kõrge koormuse ajana, mil `schedule`-jooksud
+  hilinevad või jäävad vahele. Uued ajad on kajastatud ka `README.md`-s,
+  `wiki/Metoodika-ja-piirangud.md`-s ja `wiki/Kogutavad-andmed-ja-kasutusjuhud.md`-s.
+- `archive.sh` ei sisalda enam kõvakodeeritud kellaaegu: `next_check_epoch()`
+  ja `STATUS.md` (tehniline tabel + jaluse tekst) kasutavad nüüd
+  `SCHEDULE_MINUTE_UTC` / `SCHEDULE_HOURS_UTC` väärtusi, mis kuvatakse nii UTC
+  kui Eesti aja järgi. Varem juhtus, et aruanne ja `exports/status.json`
+  näitasid juba muudetud cron'i puhul vana „järgmine kontroll“ aega.
 - Käsiraamatu kataloog `docs/wiki/` nimetati ümber `wiki/`-ks; viited
   `README.md`-s, `CONTRIBUTING.md`-s, `lint.yml`-s ja `wiki-sync.yml`-s uuendati.
 - `CONTRIBUTING.md` kirjutati ümber nii, et see kajastab mõlemat

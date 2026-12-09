@@ -68,6 +68,10 @@ shellcheck --severity=warning archive.sh dedupe.sh
 CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral:
 
 - Bashi süntaksit (`bash -n`) ja ShellChecki (`--severity=warning`),
+- ajakava ühtsust: `archive-snapshot.yml` cron peab kattuma `archive.sh`
+  väärtustega `SCHEDULE_MINUTE_UTC` / `SCHEDULE_HOURS_UTC` (ja minut ei tohi olla
+  `0`, sest siis jätab GitHub ajastatud jooksud kõrge koormuse tõttu vahele),
+  ning järelevalvetöövoo `schedule-watchdog.yml` olemasolu,
 - kõigi `.github/**/*.yml` failide YAML-i kehtivust,
 - nimekirjade (`master.txt`, `community.txt`) vormingut: CRLF-i puudumine,
   `https://` eesliide, ohtlike märkide puudumine ja `community.txt` 500 reegel,
