@@ -6,24 +6,34 @@ name: Ajakava järelevalve
 # vahele jääda. Vahelejäänud jooks ei jäta mingit jälge (pole failed ega skipped
 # jooksu), seega ilma järelevalveta jääb arhiveerimine lihtsalt seisma.
 #
-# See töövoog töötab iga tund (minut 23 – taas mitte täistund) ja:
-#   1. arvutab, kui vana on viimane arhiveerimistegevus (viimase jooksu loomise
-#      aeg GitHubi API-st ja state/archive-history.tsv viimane lõpetamisaeg),
-#   2. kui vanus ületab künnise (vaikimisi 13 h) JA ükski jooks ei ole parasjagu
-#      käimas/järjekorras, käivitab archive-snapshot.yml-i workflow_dispatch'iga
-#      (GITHUB_TOKEN-iga dispatch on GitHubi dokumentatsiooni järgi lubatud),
-#   3. hoiab nähtavust: avab/sulgeb Issue sildiga `stale-run` ja kirjutab
-#      STATUS.md-i hoiatusriba (märgiste vahele, mille archive.sh alati loob).
+# See töövoog töötab iga tund (minut 23 – taas mitte täistund) ja tagab, et
+# arhiveerimine toimub kindlalt vähemalt kord 24 tunni jooksul. Kaks tasandit:
+#   1. AJASTATUD AJA TASE – loeb cron'i otse failist archive-snapshot.yml (ainsast
+#      tõeallikast) ja kontrollib, kas viimase ajastatud aja möödudes (pluss
+#      GRACE_MINUTES varu GitHubi hilinemiste jaoks) on mõni jooks tegelikult
+#      käivitunud. Kui ei ole, on ajastatud jooks vahele jäänud → käivitatakse
+#      asendusjooks workflow_dispatch'iga. Nii ei jää süsteem vahelejäänud jooksu
+#      järel ootama järgmist päeva, vaid parandab end ~1–2 tunni jooksul.
+#   2. ANDMETE VÄRSKUSE TASE – kui eduka jooksu lõpetamisest on möödas üle
+#      DATA_STALE_HOURS tunni (vaikimisi 30 h), tehakse varukäivitus ja nähtav
+#      hoiatus. See katab juhud, kus ajastatud jooks küll käivitus, aga
+#      ebaõnnestus, või kus cron'i lugemine ebaõnnestus.
 #
-# Nii muutub vahelejäänud ajastatud jooks ~1 tunni jooksul iseparanevaks.
+# Lisaks hoiab töövoog nähtavust: avab/sulgeb Issue sildiga `stale-run` ja
+# kirjutab STATUS.md-i hoiatusriba (märgiste vahele, mille archive.sh alati loob).
 
 on:
   schedule:
     - cron: '23 * * * *'
   workflow_dispatch:
     inputs:
-      stale_after_hours:
-        description: 'Mitme tunni järel loetakse jooks vahelejäänuks (tühi = 13)'
+      grace_minutes:
+        description: 'Mitu minutit pärast ajastatud aega oodata, enne kui jooks loetakse vahelejäänuks (tühi = 120)'
+        required: false
+        type: string
+        default: ''
+      stale_data_hours:
+        description: 'Mitu tundi ilma eduka jooksuta käivitab varukäivituse ja hoiatuse (tühi = 30)'
         required: false
         type: string
         default: ''
@@ -39,6 +49,10 @@ permissions:
 
 env:
   WORKFLOW_FILE: archive-snapshot.yml
+  # Vaikeväärtused – workflow_dispatch sisendid (grace_minutes /
+  # stale_data_hours) on ülimuslikud.
+  GRACE_MINUTES: '120'
+  DATA_STALE_HOURS: '30'
   # STATUS.md märgised – PEAVAD olema identsed archive.sh muutujatega
   # STALE_BANNER_START / STALE_BANNER_END.
   BANNER_START: '<!-- ALGUS: ajakava hoiatus (haldab schedule-watchdog) -->'
@@ -54,23 +68,30 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Arvuta viimase jooksu vanus
+      - name: Arvuta ajakava seis
         id: age
         env:
           GH_TOKEN: ${{ github.token }}
-          STALE_AFTER_HOURS_INPUT: ${{ inputs.stale_after_hours }}
+          GRACE_MINUTES_INPUT: ${{ inputs.grace_minutes }}
+          STALE_DATA_HOURS_INPUT: ${{ inputs.stale_data_hours }}
         run: |
           set -euo pipefail
 
-          threshold="${STALE_AFTER_HOURS_INPUT:-13}"
-          if ! [[ "${threshold}" =~ ^[0-9]+$ ]] || (( threshold < 1 )); then
-            echo "::error::stale_after_hours peab olema positiivne täisarv (sain: '${threshold}')."
+          grace="${GRACE_MINUTES_INPUT:-${GRACE_MINUTES:-120}}"
+          data_h="${STALE_DATA_HOURS_INPUT:-${DATA_STALE_HOURS:-30}}"
+          if ! [[ "${grace}" =~ ^[0-9]+$ ]] || (( grace < 1 )); then
+            echo "::error::grace_minutes peab olema positiivne täisarv (sain: '${grace}')."
             exit 1
           fi
-          export STALE_AFTER_HOURS="${threshold}"
+          if ! [[ "${data_h}" =~ ^[0-9]+$ ]] || (( data_h < 1 )); then
+            echo "::error::stale_data_hours peab olema positiivne täisarv (sain: '${data_h}')."
+            exit 1
+          fi
+          export GRACE_MINUTES="${grace}"
+          export DATA_STALE_HOURS="${data_h}"
 
-          # Kõik selle töövoo jooksud – vajame nii "kas midagi töötab" kui ka
-          # "millal viimati üldse midagi juhtus".
+          # Kõik arhiveerimistöövoo jooksud – vajame nii "kas midagi töötab",
+          # "millal viimati midagi käivitus" kui ka "millal viimati lõppes".
           gh run list --workflow "${WORKFLOW_FILE}" --limit 50 \
             --json status,conclusion,createdAt > /tmp/runs.json
 
@@ -80,12 +101,14 @@ jobs:
           import json
           import os
           import pathlib
+          import re
 
-          threshold_h = int(os.environ["STALE_AFTER_HOURS"])
           now = datetime.datetime.now(datetime.timezone.utc)
+          grace_min = int(os.environ["GRACE_MINUTES"])
+          data_stale_h = int(os.environ["DATA_STALE_HOURS"])
           active_states = {"queued", "in_progress", "requested", "waiting", "pending"}
-
-          runs = json.load(open("/tmp/runs.json"))
+          failing = {"failure", "timed_out", "startup_failure", "cancelled"}
+          recent_failure_h = 6.0
 
 
           def parse(ts):
@@ -98,6 +121,7 @@ jobs:
                   return None
 
 
+          runs = json.load(open("/tmp/runs.json"))
           created = [t for t in (parse(r.get("createdAt")) for r in runs) if t]
           active = [r for r in runs if r.get("status") in active_states]
 
@@ -110,10 +134,9 @@ jobs:
           lc_age_h = None
           if last_completed:
               lc_age_h = (now - parse(last_completed["createdAt"])).total_seconds() / 3600.0
-          failing = {"failure", "timed_out", "startup_failure", "cancelled"}
-          recent_failure = 1 if (last_conclusion in failing and lc_age_h is not None and lc_age_h < 6) else 0
+          recent_failure = 1 if (last_conclusion in failing and lc_age_h is not None and lc_age_h < recent_failure_h) else 0
 
-          # Viimane LÕPETATUD jooks ajaloo failist (uusim rida, sõltumata järjekorrast).
+          # Viimane EDUKAS lõpetamine ajaloo failist (uusim rida, sõltumata järjekorrast).
           hist = None
           hist_file = pathlib.Path("state/archive-history.tsv")
           if hist_file.is_file():
@@ -126,49 +149,108 @@ jobs:
                       best = t
               hist = best
 
-          # Viimane tõend tegevusest = värseim kahest allikast.
+          # Ajakava cron loetakse otse arhiveerimistöövoo failist – nii on see
+          # alati sama, mis tegelik ajakava (üks tõeallikas, mitte kolm).
+          cron = None
+          wf = pathlib.Path(".github/workflows/archive-snapshot.yml")
+          if wf.is_file():
+              for line in wf.read_text(encoding="utf-8", errors="replace").splitlines():
+                  m = re.match(r'^\s*-\s*cron:\s*[\'"]([^\'"]+)[\'"]', line)
+                  if m:
+                      cron = m.group(1)
+                      break
+
+
+          def parse_cron(cron):
+              parts = cron.split()
+              if len(parts) != 5:
+                  return None, None
+              if not re.fullmatch(r"\d+", parts[0]):
+                  return None, None
+              hours = []
+              for h in parts[1].split(","):
+                  if not re.fullmatch(r"\d+", h):
+                      return None, None
+                  hours.append(int(h))
+              return int(parts[0]), hours
+
+
+          minute = hours = None
+          last_slot = None
+          if cron:
+              minute, hours = parse_cron(cron)
+          if minute is not None and hours:
+              base = now.replace(hour=0, minute=0, second=0, microsecond=0)
+              cands = []
+              for day in (0, -1):
+                  d = base + datetime.timedelta(days=day)
+                  for h in hours:
+                      cands.append(d.replace(hour=h, minute=minute))
+              past = [c for c in cands if c <= now]
+              if past:
+                  last_slot = max(past)
+
+          after_grace = False
+          has_run_since_slot = False
+          if last_slot is not None:
+              after_grace = now >= last_slot + datetime.timedelta(minutes=grace_min)
+              has_run_since_slot = any(t >= last_slot for t in created)
+
+          # Vahelejäänud ajastatud jooks: ajastatud aeg + armuaeg on möödas ja
+          # ühtki jooksu ei ole pärast seda käivitunud.
+          missed_slot = 1 if (after_grace and not has_run_since_slot) else 0
+
+          # Viimane tõend tegevusest (käivitus või lõpetamine) – kuvamiseks.
           marks = [t for t in ((max(created) if created else None), hist) if t]
           reference = max(marks) if marks else None
           age_h = None if reference is None else (now - reference).total_seconds() / 3600.0
-          stale = 1 if (age_h is None or age_h > threshold_h) else 0
 
-          # Andmete vanus mõõdetakse AINULT viimasest LÕPETATUD jooksust (ajalugu).
-          # Vahe: `age_h`/`stale` ütleb, kas ajakava on üldse tõotanud (dispatch-otsus),
-          # `data_stale` ütleb, kas aruanne/andmed on lugeja jaoks aegunud. Kui jooks
-          # parasjagu töötab (4-5 h), on `age_h` väike, aga andmed on ikka veel vanad –
-          # seetõttu ei tohi hoiatus ega Issue selle akna jooksul kaduda.
+          # Andmete vanus = aeg viimasest EDUKAST lõpetamisest. See on varukäivituse
+          # ja hoiatusriba alus: kui eduka jooksu lõpetamisest on liiga kaua möödas,
+          # on arhiiv lugeja jaoks aegunud – isegi kui mõni jooks parasjagu töötab.
           data_age_h = None if hist is None else (now - hist).total_seconds() / 3600.0
-          data_stale = 1 if (data_age_h is None or data_age_h > threshold_h) else 0
+          data_stale = 1 if (data_age_h is None or data_age_h > data_stale_h) else 0
+
+          # Dispatch-otsus (ilma active/recent_failure'ta – neid kontrollib samm):
+          # vahelejäänud ajastatud jooks VÕI andmed kõvasti aegunud.
+          stale = 1 if (missed_slot or data_stale) else 0
+
 
           def iso(t):
               return "-" if t is None else t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
+
           values = {
               "stale": str(stale),
               "data_stale": str(data_stale),
-              "threshold_hours": str(threshold_h),
+              "missed_slot": str(missed_slot),
+              "grace_minutes": str(grace_min),
+              "data_stale_hours": str(data_stale_h),
               "age_hours": "?" if age_h is None else "%.1f" % age_h,
               "data_age_hours": "?" if data_age_h is None else "%.1f" % data_age_h,
               "active": str(len(active)),
               "last_finished": iso(hist),
               "last_created": iso(max(created) if created else None),
+              "last_slot": iso(last_slot),
               "last_conclusion": last_conclusion,
               "recent_failure": str(recent_failure),
           }
-          for key, value in values.items():
-              print("%s=%s" % (key, value))
+          for k, v in values.items():
+              print("%s=%s" % (k, v))
           PY
 
           cat /tmp/age.out >> "${GITHUB_OUTPUT}"
           echo "--- järelevalve seis ---"
           while IFS='=' read -r k v; do echo "${k}: ${v}"; done < /tmp/age.out
 
-      - name: Käivita arhiveerimine (ajastatud jooks jäi vahele)
+      - name: Käivita arhiveerimine (ajastatud jooks jäi vahele / andmed aegunud)
         id: dispatch
         if: steps.age.outputs.stale == '1' && steps.age.outputs.active == '0' && steps.age.outputs.recent_failure == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           AGE_HOURS: ${{ steps.age.outputs.age_hours }}
+          LAST_SLOT: ${{ steps.age.outputs.last_slot }}
+          MISSED_SLOT: ${{ steps.age.outputs.missed_slot }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
@@ -176,7 +258,11 @@ jobs:
           if [[ -z "${ref}" ]]; then
             ref="$(gh repo view --json defaultBranchRef --jq '.defaultBranchRef.name')"
           fi
-          echo "Viimane arhiveerimistegevus on ${AGE_HOURS} h vana – käivitan ${WORKFLOW_FILE} (ref: ${ref})..."
+          if [[ "${MISSED_SLOT}" == "1" ]]; then
+            echo "Ajastatud jooks (${LAST_SLOT} UTC + armuaeg) jäi vahele – käivitan ${WORKFLOW_FILE} (ref: ${ref})."
+          else
+            echo "Edukat jooksu pole olnud liiga kaua (viimane tegevus ${AGE_HOURS} h) – käivitan ${WORKFLOW_FILE} (ref: ${ref})."
+          fi
           gh workflow run "${WORKFLOW_FILE}" --ref "${ref}"
           echo "dispatch=1" >> "${GITHUB_OUTPUT}"
 
@@ -186,9 +272,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AGE_HOURS: ${{ steps.age.outputs.data_age_hours }}
           QUIET_HOURS: ${{ steps.age.outputs.age_hours }}
-          THRESHOLD_HOURS: ${{ steps.age.outputs.threshold_hours }}
+          THRESHOLD_HOURS: ${{ steps.age.outputs.data_stale_hours }}
           LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
           LAST_CREATED: ${{ steps.age.outputs.last_created }}
+          LAST_SLOT: ${{ steps.age.outputs.last_slot }}
           ACTIVE: ${{ steps.age.outputs.active }}
           DISPATCHED: ${{ steps.dispatch.outputs.dispatch }}
           RECENT_FAILURE: ${{ steps.age.outputs.recent_failure }}
@@ -196,7 +283,7 @@ jobs:
           set -euo pipefail
 
           gh label create stale-run \
-            --description "Ajastatud arhiveerimisjooks on vahele jäänud" \
+            --description "Ajastatud arhiveerimisjooks on vahele jäänud või andmed aegunud" \
             --color D93F0B >/dev/null 2>&1 || true
 
           open_count="$(gh issue list --label stale-run --state open --json number --jq 'length')"
@@ -218,8 +305,9 @@ jobs:
 
           | Näitaja | Väärtus |
           |---|---|
-          | Viimane lõpetatud arhiveerimisjooks | \`${LAST_FINISHED}\` |
-          | Viimane loodud jooks | \`${LAST_CREATED}\` |
+          | Viimane edukas jooks | \`${LAST_FINISHED}\` |
+          | Viimane käivitatud jooks | \`${LAST_CREATED}\` |
+          | Viimane ajastatud aeg | \`${LAST_SLOT}\` |
           | Andmete vanus | ~${AGE_HOURS} h (künnis ${THRESHOLD_HOURS} h) |
           | Viimase tegevuse vanus | ~${QUIET_HOURS} h |
           | Käimasolevaid jooksusid | ${ACTIVE} |
@@ -227,7 +315,8 @@ jobs:
 
           Põhjus: GitHub Actionsi ajastatud jooksud võivad kõrge koormuse ajal (eelkõige
           täistunni alguses) hilineda või sootuks vahele jääda – vahelejäänud jooks ei
-          jäta maha ebaõnnestunud jooksu, seega ilma järelevalveta jääb arhiveerimine seisma.
+          jäta maha ebaõnnestunud jooksu, seega ilma järelevalveta jääks arhiveerimine
+          seisma kuni järgmise päevani.
 
           See Issue suletakse automaatselt, kui värske jooks on lõpetatud.
           Töövoo jooksud: https://github.com/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}
@@ -244,7 +333,7 @@ jobs:
         env:
           STALE: ${{ steps.age.outputs.data_stale }}
           AGE_HOURS: ${{ steps.age.outputs.data_age_hours }}
-          THRESHOLD_HOURS: ${{ steps.age.outputs.threshold_hours }}
+          THRESHOLD_HOURS: ${{ steps.age.outputs.data_stale_hours }}
           LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
           DISPATCHED: ${{ steps.dispatch.outputs.dispatch }}
           ACTIVE: ${{ steps.age.outputs.active }}
@@ -267,7 +356,7 @@ jobs:
           end = os.environ["BANNER_END"]
           stale = os.environ.get("STALE") == "1"
           age_h = os.environ.get("AGE_HOURS", "?")
-          threshold_h = os.environ.get("THRESHOLD_HOURS", "13")
+          threshold_h = os.environ.get("THRESHOLD_HOURS", "30")
           last = os.environ.get("LAST_FINISHED", "-")
           dispatched = os.environ.get("DISPATCHED") == "1"
           active = os.environ.get("ACTIVE", "0")
@@ -293,7 +382,7 @@ jobs:
                             "lõppes tõrkega – vaata töövoo logi.")
               banner = "\n".join([
                   "> [!WARNING]",
-                  "> **Ajastatud arhiveerimisjooks on vahele jäänud.** Viimane lõpetatud "
+                  "> **Ajastatud arhiveerimisjooks on vahele jäänud või andmed aegunud.** Viimane edukas "
                   "jooks: %s (UTC), vanus ~%s h (künnis %s h). %s" % (last, age_h, threshold_h, action),
                   ">",
                   "> Vaata [töövoo jooksusid](https://github.com/%s/actions/workflows/archive-snapshot.yml). "
@@ -303,7 +392,7 @@ jobs:
           elif last_conclusion in failing:
               banner = "\n".join([
                   "> [!WARNING]",
-                  "> **Viimane arhiveerimisjooks ebaõnnestus** (`%s`); viimane lõpetatud jooks: %s (UTC). "
+                  "> **Viimane arhiveerimisjooks ebaõnnestus** (`%s`); viimane edukas jooks: %s (UTC). "
                   "Andmed võivad olla aegunud – vaata [töövoo logi](https://github.com/%s/actions/workflows/archive-snapshot.yml)."
                   % (last_conclusion, last, repo),
                   "",

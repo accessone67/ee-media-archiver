@@ -129,28 +129,33 @@ eraldi otsima**:
 | Kõik töövood korraga (arhiveerimine, lint, wiki sünkroonimine, ajakava järelevalve) | [Actions'i avaleht](https://github.com/accessone67/eesti-veebiarhiveerija/actions) |
 | Kas andmed on värsked? Kas jooks jäi vahele või ebaõnnestus? | [`STATUS.md`](STATUS.md) hoiatusriba ja Issue silt [`stale-run`](https://github.com/accessone67/eesti-veebiarhiveerija/issues?q=label%3Astale-run) |
 
-Ajastatud jooksud algavad kell **02:17 ja 14:17 UTC** (Eestis **04:17 ja 16:17**)
-ja kestavad tavaliselt **3,5–5 tundi**. Seega vahetult pärast ajastatud aega on
+Ajastatud jooks algab kord ööpäevas (öösel) Eesti aja järgi kell **03:41**
+(**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**)
+ja kestab tavaliselt **3,5–5 tundi**. Seega vahetult pärast ajastatud aega on
 töövoog Actions'i lehel enamasti veel olekus *in progress* ning
 [`STATUS.md`](STATUS.md) uueneb alles jooksu **lõpus** – kui leht on mõne tunni
 vanune, ei tähenda see veel, et jooks ei tööta.
 
 ## Kuidas süsteem töötab ja töökindlus
 
-- **Ajastus** – töövoog käivitub 2× ööpäevas: kell **02:17 ja 14:17 UTC**
-  (Eestis talveajal **04:17 ja 16:17 EET**). Minut ei ole juhuslik: GitHub
-  dokumenteerib täistunni alguse GitHub Actionsi kõrge koormuse ajana, mil
-  `schedule`-jooksud hilinevad või jäävad sootuks vahele. Iga jooksu toimumist ja
-  seisu näed [Actions'i lehelt](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml);
+- **Ajastus** – töövoog käivitub 1× ööpäevas (öösel) Eesti aja järgi kell
+  **03:41** (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**). Minut
+  ei ole juhuslik: GitHub dokumenteerib täistunni alguse GitHub Actionsi kõrge
+  koormuse ajana, mil `schedule`-jooksud hilinevad või jäävad sootuks vahele.
+  Iga jooksu toimumist ja seisu näed
+  [Actions'i lehelt](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml);
   tulemus kirjutatakse alati [`STATUS.md`](STATUS.md)-i.
-- **Ajakava järelevalve** – kuna ajastatud jooks võib vahele jääda nii, et maha ei
-  jää ühtki ebaõnnestunud jooksu, kontrollib `schedule-watchdog.yml` igal tunnil
-  viimase jooksu vanust: kui arhiveerimist pole toimunud ~13 h jooksul ja ükski
-  jooks ei ole käimas, käivitab see arhiveerimise `workflow_dispatch`-iga, avab
-  sildiga `stale-run` Issue ning lisab `STATUS.md`-i hoiatusriba (sama riba
-  ilmub ka siis, kui viimane jooks ebaõnnestus). Nii paraneb vahelejäänud jooks
-  ~1 tunni jooksul ise; tõrketsükli vältimiseks ei korrata automaatset
-  käivitust, kui viimane jooks ebaõnnestus vähem kui 6 tunni eest.
+- **Ajakava järelevalve (24 h garantii)** – kuna ajastatud jooks võib vahele
+  jääda nii, et maha ei jää ühtki ebaõnnestunud jooksu, kontrollib
+  `schedule-watchdog.yml` igal tunnil, kas ajastatud jooks on tegelikult
+  käivitunud: kui viimase ajastatud aja möödudes (pluss ~2 h varu) ei ole ühtki
+  jooksu käivitunud ega käimas, käivitab see arhiveerimise
+  `workflow_dispatch`-iga, avab sildiga `stale-run` Issue ning lisab
+  `STATUS.md`-i hoiatusriba (sama riba ilmub ka siis, kui viimane jooks
+  ebaõnnestus). Tulemus: arhiveerimine toimub kindlalt vähemalt kord 24 tunni
+  jooksul – vahelejäänud jooksu järel ei jää süsteem ootama järgmist päeva,
+  vaid parandab end ~1–2 tunni jooksul ise. Tõrketsükli vältimiseks ei korrata
+  automaatset käivitust, kui viimane jooks ebaõnnestus vähem kui 6 tunni eest.
 - **Töötlemisjärjekord** – URL-id töödeldakse **LRU** põhimõttel (vanim-enne)
   koos **juhusliku nihkega**, nii et ühegi domeeni snapshotid ei satu alati
   samale kellaajale.

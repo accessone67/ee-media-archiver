@@ -6,8 +6,8 @@
 # 2. Saadab iga URL-i Wayback Machine'i Save Page Now (SPN2) API-le.
 # 3. Kontrollib status-API kaudu, et snapshot on PÄRISELT valmis.
 # 4. Peab järge järjestikuste ebaõnnestumiste kohta (state/archive-state.tsv).
-# 5. Kui link on ebaõnnestunud MAX_FAILURES korda järjest (vaikimisi 6 ≈ 3 päeva
-#    12 h intervalliga), kommenteerib selle nimekirjas automaatselt välja.
+# 5. Kui link on ebaõnnestunud MAX_FAILURES korda järjest (vaikimisi 6 ≈ 6 päeva
+#    24 h intervalliga), kommenteerib selle nimekirjas automaatselt välja.
 # 6. Proovib välja kommenteeritud (surnud) linke DEAD_RETRY_AFTER möödudes
 #    juhusliku tõenäosusega uuesti ning taastab need, kui need jälle töötavad.
 # 7. Kirjutab iga jooksu järel kogukonna-/ajakirjandussõbraliku STATUS.md aruande
@@ -74,8 +74,8 @@
 #   DEAD_RETRY_PROB         – tõenäosus protsentides, et vanuse ületanud surnud
 #                             linki antud jooksul proovitakse (vaikimisi: 25)
 #   STATUS_FILE             – aruanne (vaikimisi: STATUS.md)
-#   SCHEDULE_MINUTE_UTC     – ajakava minut (UTC, vaikimisi: 17)
-#   SCHEDULE_HOURS_UTC      – ajakava tunnid (UTC, komaga, vaikimisi: 2,14)
+#   SCHEDULE_MINUTE_UTC     – ajakava minut (UTC, vaikimisi: 41)
+#   SCHEDULE_HOURS_UTC      – ajakava tunnid (UTC, komaga, vaikimisi: 1)
 #                             NB! Need kaks peavad kattuma cron-iga failis
 #                             .github/workflows/archive-snapshot.yml – siin on
 #                             ajakava ainus tõeallikas skripti jaoks
@@ -170,8 +170,8 @@ STATUS_FILE="${STATUS_FILE:-STATUS.md}"
 # Minut EI ole teadlikult 0: GitHub dokumenteerib täistunni alguse GitHub Actionsi
 # kõrge koormuse ajana, mil ajastatud jooksud hilinevad või jäävad sootuks
 # vahele. Vahelejäänud jooksud taastab .github/workflows/schedule-watchdog.yml.
-SCHEDULE_MINUTE_UTC="${SCHEDULE_MINUTE_UTC:-17}"
-SCHEDULE_HOURS_UTC="${SCHEDULE_HOURS_UTC:-2,14}"
+SCHEDULE_MINUTE_UTC="${SCHEDULE_MINUTE_UTC:-41}"
+SCHEDULE_HOURS_UTC="${SCHEDULE_HOURS_UTC:-1}"
 # STATUS.md hoiatusriba märgised – nende vahele kirjutab schedule-watchdog
 # töövoog hoiatuse, kui ajastatud jooks jäi vahele. Iga uus jooks kirjutab
 # ploki tühjaks (andmed on värsked). Märgised peavad olema identsed failis
@@ -1227,7 +1227,7 @@ utc_iso() {
   printf '%s' "${out}"
 }
 
-# Ajakava inimloetaval kujul, nt "02:17 ja 14:17 UTC".
+# Ajakava inimloetaval kujul, nt "01:41 UTC".
 # Tuletatud SCHEDULE_MINUTE_UTC / SCHEDULE_HOURS_UTC väärtustest, et aruanne,
 # exports/status.json ja next_check ei läheks cron-iga lahku.
 schedule_hours_text() {
@@ -1243,7 +1243,7 @@ schedule_hours_text() {
   printf '%s UTC' "${out}"
 }
 
-# Sama ajakava Eesti aja järgi, nt "04:17 ja 16:17 EET" (suvel EEST).
+# Sama ajakava Eesti aja järgi, nt "03:41 EET" (suvel EEST).
 schedule_hours_text_eet() {
   local h ts out="" sep=" ja " zone=""
   local -a hours

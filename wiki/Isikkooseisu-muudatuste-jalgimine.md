@@ -14,7 +14,7 @@ struktuurimuutused).
 
 ## Kuidas muudatus tuvastatakse?
 
-1. Arhiveerimispipeline salvestab iga lehe kaks korda ööpäevas
+1. Arhiveerimispipeline salvestab iga lehe üks kord ööpäevas
    **Internet Archive'i Wayback Machine'i**.
 2. Pärast arhiveerimist võrdleb eraldi skript iga lehe **viimast** arhiveeritud
    koopiat **eelmise õnnestunud** koopiaga.

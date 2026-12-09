@@ -2,19 +2,20 @@ name: Wayback arhiveerimine
 
 on:
   schedule:
-    # Käivitub iga 12 tunni tagant: 02:17 ja 14:17 UTC
-    # (Eestis talveajal 04:17 ja 16:17 EET, suveajal 05:17 ja 17:17 EEST).
+    # Käivitub 1× ööpäevas (öösel) Eesti aja järgi kell 03:41:
+    #   01:41 UTC → 03:41 EET (talvel) / 04:41 EEST (suvel).
     #
-    # Miks :17 ja mitte täistund? GitHub dokumenteerib otsesõnu, et `schedule`
+    # Miks :41 ja mitte täistund? GitHub dokumenteerib otsesõnu, et `schedule`
     # on "best effort": jooksud hilinevad ja mõnikord jäävad sootuks vahele
     # (dropped) täistunni alguse kõrge koormuse ajal – jälgegi ei jää.
     # Seetõttu: (a) väldime minutit 0, (b) vahelejäänud jooksud taastab
-    # .github/workflows/schedule-watchdog.yml, mis käivitab selle töövoo
-    # workflow_dispatch'iga, kui viimane edukas jooks on liiga vana.
+    # .github/workflows/schedule-watchdog.yml, mis kontrollib iga tund, kas
+    # ajastatud jooks on jäänud vahele, ja käivitab selle töövoo
+    # workflow_dispatch'iga – nii ei jää arhiveerimine 24 h jagu seisma.
     #
-    # NB! Cron PEAB kattuma archive.sh väärtustega SCHEDULE_MINUTE_UTC (17) ja
-    # SCHEDULE_HOURS_UTC (2,14) – lint.yml kontrollib seda automaatselt.
-    - cron: '17 2,14 * * *'
+    # NB! Cron PEAB kattuma archive.sh väärtustega SCHEDULE_MINUTE_UTC (41) ja
+    # SCHEDULE_HOURS_UTC (1) – lint.yml kontrollib seda automaatselt.
+    - cron: '41 1 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -37,8 +38,8 @@ concurrency:
 # Ajakava tõeallikas ka skripti jaoks (archive.sh SCHEDULE_* vaikeväärtused).
 # Muutes cron'i, muuda ka siin ja archive.sh-s – lint.yml kontrollib kokkulangevust.
 env:
-  SCHEDULE_MINUTE_UTC: '17'
-  SCHEDULE_HOURS_UTC: '2,14'
+  SCHEDULE_MINUTE_UTC: '41'
+  SCHEDULE_HOURS_UTC: '1'
 
 jobs:
   archive:

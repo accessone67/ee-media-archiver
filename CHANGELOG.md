@@ -6,6 +6,28 @@ Vorming järgib standardit [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 ning versiooninumbrid järgivad [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 standardit.
 
+## [Avaldamata]
+
+### Muudetud
+
+- **Arhiveerimise ajakava viidi 2× ööpäevaselt ühele ööpäevasele jooksule**:
+  cron `17 2,14 * * *` → `41 1 * * *` ehk iga päev Eesti aja järgi kell
+  **03:41** (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**).
+  Vastavad väärtused `archive.sh`-s (`SCHEDULE_MINUTE_UTC` = 41,
+  `SCHEDULE_HOURS_UTC` = 1), `README.md`-s ja käsiraamatu lehtedel uuendati.
+- **Ajakava järelevalve tagab nüüd 24-tunnise garantii** –
+  `schedule-watchdog.yml` ei vaata enam pelgalt viimase jooksu vanust (künnis
+  13 h), vaid loeb cron'i otse `archive-snapshot.yml`-st ja kontrollib, kas
+  viimase ajastatud aja möödudes (pluss 2 h armuaeg) on mõni jooks tegelikult
+  käivitunud. Kui ajastatud jooks jäi vahele, käivitab see asendusjooksu
+  `workflow_dispatch`-iga ~1–2 tunni jooksul – mitte alles järgmisel päeval.
+  Varukäivitus ja nähtav hoiatus rakenduvad ka siis, kui edukast jooksust on
+  möödas üle 30 h (katab ebaõnnestunud jooksud). `stale_after_hours` sisend
+  asendati sisenditega `grace_minutes` (vaikimisi 120) ja `stale_data_hours`
+  (vaikimisi 30).
+- `archive.sh` päises ja dokumentatsioonis kajastatakse, et 6 järjestikust
+  ebaõnnestumist tähendab nüüd ~6 päeva (24 h intervall), mitte ~3 päeva.
+
 ## [1.2.0] - 2026-12-09
 
 ### Lisatud
@@ -270,7 +292,8 @@ Esialgne seadistus.
 - `.github/workflows/archive-snapshot.yml` – ajastatud arhiveerimistöövoog.
 - Esimesed Eesti meediaväljaannete lingid.
 
+[1.2.0]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/accessone67/eesti-veebiarhiveerija/releases/tag/v0.1.0
-[Avaldamata]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.1.0...HEAD
+[Avaldamata]: https://github.com/accessone67/eesti-veebiarhiveerija/compare/v1.2.0...HEAD
