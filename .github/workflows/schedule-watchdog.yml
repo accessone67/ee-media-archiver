@@ -132,13 +132,23 @@ jobs:
           age_h = None if reference is None else (now - reference).total_seconds() / 3600.0
           stale = 1 if (age_h is None or age_h > threshold_h) else 0
 
+          # Andmete vanus mõõdetakse AINULT viimasest LÕPETATUD jooksust (ajalugu).
+          # Vahe: `age_h`/`stale` ütleb, kas ajakava on üldse tõotanud (dispatch-otsus),
+          # `data_stale` ütleb, kas aruanne/andmed on lugeja jaoks aegunud. Kui jooks
+          # parasjagu töötab (4-5 h), on `age_h` väike, aga andmed on ikka veel vanad –
+          # seetõttu ei tohi hoiatus ega Issue selle akna jooksul kaduda.
+          data_age_h = None if hist is None else (now - hist).total_seconds() / 3600.0
+          data_stale = 1 if (data_age_h is None or data_age_h > threshold_h) else 0
+
           def iso(t):
               return "-" if t is None else t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
           values = {
               "stale": str(stale),
+              "data_stale": str(data_stale),
               "threshold_hours": str(threshold_h),
               "age_hours": "?" if age_h is None else "%.1f" % age_h,
+              "data_age_hours": "?" if data_age_h is None else "%.1f" % data_age_h,
               "active": str(len(active)),
               "last_finished": iso(hist),
               "last_created": iso(max(created) if created else None),
@@ -171,10 +181,11 @@ jobs:
           echo "dispatch=1" >> "${GITHUB_OUTPUT}"
 
       - name: Märgi vahelejäänud jooks nähtavaks (Issue)
-        if: steps.age.outputs.stale == '1'
+        if: steps.age.outputs.data_stale == '1'
         env:
           GH_TOKEN: ${{ github.token }}
-          AGE_HOURS: ${{ steps.age.outputs.age_hours }}
+          AGE_HOURS: ${{ steps.age.outputs.data_age_hours }}
+          QUIET_HOURS: ${{ steps.age.outputs.age_hours }}
           THRESHOLD_HOURS: ${{ steps.age.outputs.threshold_hours }}
           LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
           LAST_CREATED: ${{ steps.age.outputs.last_created }}
@@ -209,7 +220,8 @@ jobs:
           |---|---|
           | Viimane lõpetatud arhiveerimisjooks | \`${LAST_FINISHED}\` |
           | Viimane loodud jooks | \`${LAST_CREATED}\` |
-          | Vanus | ~${AGE_HOURS} h (künnis ${THRESHOLD_HOURS} h) |
+          | Andmete vanus | ~${AGE_HOURS} h (künnis ${THRESHOLD_HOURS} h) |
+          | Viimase tegevuse vanus | ~${QUIET_HOURS} h |
           | Käimasolevaid jooksusid | ${ACTIVE} |
           | Automaatne taaskäivitus | ${restart} |
 
@@ -230,8 +242,8 @@ jobs:
       - name: Uuenda STATUS.md hoiatusriba
         id: banner
         env:
-          STALE: ${{ steps.age.outputs.stale }}
-          AGE_HOURS: ${{ steps.age.outputs.age_hours }}
+          STALE: ${{ steps.age.outputs.data_stale }}
+          AGE_HOURS: ${{ steps.age.outputs.data_age_hours }}
           THRESHOLD_HOURS: ${{ steps.age.outputs.threshold_hours }}
           LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
           DISPATCHED: ${{ steps.dispatch.outputs.dispatch }}
@@ -320,7 +332,7 @@ jobs:
       - name: Commiti hoiatusriba
         if: steps.banner.outputs.changed == '1'
         env:
-          STALE: ${{ steps.age.outputs.stale }}
+          STALE: ${{ steps.age.outputs.data_stale }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
@@ -355,7 +367,7 @@ jobs:
           exit 1
 
       - name: Sulge hoiatus-Issue (andmed on värsked ja jooks õnnestus)
-        if: steps.age.outputs.stale == '0' && steps.age.outputs.last_conclusion == 'success'
+        if: steps.age.outputs.data_stale == '0' && steps.age.outputs.active == '0' && steps.age.outputs.last_conclusion == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           LAST_FINISHED: ${{ steps.age.outputs.last_finished }}

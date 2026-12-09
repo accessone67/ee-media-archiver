@@ -23,8 +23,14 @@ standardit.
   lõppedes suletakse Issue ja hoiatusriba eemaldatakse automaatselt.
   Kaitse tõrketsükli vastu: kui viimane lõpetatud jooks ebaõnnestus vähem kui
   6 tunni eest, automaatset korduskäivitust ei tehta (Issue ja `STATUS.md`
-  hoiatusriba jäävad püsima, kuni jooks õnnestub). Testitav käsitsi
-  (`workflow_dispatch` + valikuline `stale_after_hours`).
+  hoiatusriba jäävad püsima, kuni jooks õnnestub). Eristatakse kahte vanust:
+  *tegevuse vanus* (viimase jooksu loomine või lõpetamine) annab
+  dispatch-otsuse, *andmete vanus* (ainult viimane lõpetatud jooks) hoiab
+  hoiatusriba ja Issue avatuna kogu 4–5-tunnise jooksu vältel – muidu kaoks
+  hoiatus hetkel, kui uus jooks alles töötab ja andmed on ikka veel vanad.
+  Issue suletakse alles siis, kui jooks on lõppenud, õnnestunud ja andmed
+  värsked. Testitav käsitsi (`workflow_dispatch` + valikuline
+  `stale_after_hours`).
 - `archive.sh` uued seadistusmuutujad `SCHEDULE_MINUTE_UTC` (vaikimisi `17`) ja
   `SCHEDULE_HOURS_UTC` (vaikimisi `2,14`) – ajakava ainus tõeallikas skripti
   jaoks, millest tuletatakse `next_check_epoch`, `STATUS.md` tekst ja
