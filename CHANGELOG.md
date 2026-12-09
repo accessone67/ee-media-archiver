@@ -46,6 +46,10 @@ standardit.
   avalikku URL-i kuues uues alarühmas: riigiosalusega äriühingud, HVA haiglad,
   riiklikud rakenduskõrgkoolid, keskvalitsuse portaalid/registrid, KOV-ide
   liidud ja maakondlikud arenduskeskused ning riigi kultuuriasutused ja mõttekojad.
+- **Politsei- ja Piirivalveameti kontaktide puu** – `master.txt`-s asendati
+  senine üksik PPA kontaktide kirje terve `/et/kontaktid/` struktuuriüksuste
+  puuga (324 lehte: 4 prefektuuri ning nende jaoskonnad, bürood, talitused ja
+  grupid). Teenistujate (`/ametnik/*`) lehed jäeti nimekirjast välja.
 
 ### Muudetud
 
