@@ -299,15 +299,49 @@ def cdx_previous(final_url: str, current_ts: str, timeout: int,
 # Sõrmejälg
 # -----------------------------------------------------------------------------
 def fingerprint(raw: bytes, fname: str, allikas: str) -> dict:
-    """Arvutab isikkooseisu sõrmejälje (ilma loetavate nimedeta)."""
+    """Arvutab isikkooseisu sõrmejälje + mälus hoitavad nime/ameti võtmed.
+
+    NB! `names` ja `pairs` on AINULT mälus suunaarvude (lisandus/lahkus/
+    ametikohamuutus) arvutamiseks – neid EI tohi kuhugi giti kirjutada.
+    Püsivaks salvestamiseks kasutatakse ainult räsisid ja arve.
+    """
     text = raw.decode("utf-8", errors="ignore")
     r = roster_extract.extract_html(text, fname, allikas)
+    names: set[str] = set()
+    pairs: dict[str, str] = {}
+    for p in r.get("isikud", []):
+        n = roster_extract.norm_name(p.get("nimi") or "")
+        if not n:
+            continue
+        names.add(n)
+        pairs[n] = roster_extract.norm_name(p.get("amet") or "")
     return {
         "meetod": r["meetod"],
         "isikute_arv": r["isikute_arv"],
         "koosseisu_sha": r["koosseisu_sha"],
         "ametite_sha": r["ametite_sha"],
+        "names": names,
+        "pairs": pairs,
     }
+
+
+def diff_counts(prev: dict, cur: dict) -> tuple[int | None, int | None, int | None]:
+    """Arvutab (lisandus, lahkus, ametikohamuutus) – puhtad arvud, mitte nimed.
+
+    Vajab mõlemal poolel `names` ja `pairs` (mälus). Kui need puuduvad
+    (nt baseline'ist loetud eelmine seis), tagastab (None, None, None).
+    """
+    if "names" not in prev or "names" not in cur:
+        return None, None, None
+    p_names = prev.get("names") or set()
+    c_names = cur.get("names") or set()
+    p_pairs = prev.get("pairs") or {}
+    c_pairs = cur.get("pairs") or {}
+    lisandus = len(c_names - p_names)
+    lahkus = len(p_names - c_names)
+    common = p_names & c_names
+    amk = sum(1 for n in common if p_pairs.get(n) != c_pairs.get(n))
+    return lisandus, lahkus, amk
 
 
 def classify(prev: dict, cur: dict) -> str | None:
@@ -558,11 +592,15 @@ def _render_md_table(items: list[dict]) -> list[str]:
             typ = "👥 koosseis"
         else:
             typ = "📋 ametikohad"
-        out.append("| %s | **%s** | %s | %d → %d | [enne](%s) → [pärast](%s) | [%s](%s) |" % (
+        cnt = "%d → %d" % (it["isikuid_enne"], it["isikuid_parast"])
+        detail = _direction_detail(it)
+        if detail:
+            cnt += " (%s)" % detail
+        out.append("| %s | **%s** | %s | %s | [enne](%s) → [pärast](%s) | [%s](%s) |" % (
             dt.strftime("%d.%m.%Y %H:%M"),
             md_escape(it["asutus"]),
             typ,
-            it["isikuid_enne"], it["isikuid_parast"],
+            cnt,
             it["snapshot_enne_url"], it["snapshot_parast_url"],
             md_escape(it["nimetus"]), it["final_url"]))
     return out
@@ -573,10 +611,12 @@ def _render_md_recent(it: dict) -> list[str]:
     dt = estonian_time(safe_parse_utc(iso))
     emoji = "👥" if it["muutus"] == "koosseis" else "📋"
     typ = "koosseis muutus" if it["muutus"] == "koosseis" else "ametikohad muutusid"
+    detail = _direction_detail(it)
+    suffix = ("; %s" % detail) if detail else ""
     return [
-        "- **%s** · %s **%s** — %s (%d → %d isikut)" % (
+        "- **%s** · %s **%s** — %s (%d → %d isikut%s)" % (
             dt.strftime("%d.%m.%Y %H:%M"), emoji, md_escape(it["asutus"]), typ,
-            it["isikuid_enne"], it["isikuid_parast"]),
+            it["isikuid_enne"], it["isikuid_parast"], suffix),
         "  - Arhiiv: [enne](%s) → [pärast](%s) · [Originaal](%s)" % (
             it["snapshot_enne_url"], it["snapshot_parast_url"], it["final_url"]),
     ]
@@ -710,6 +750,20 @@ def _eet_date(iso: str) -> str:
     return estonian_time(safe_parse_utc(iso)).strftime("%d.%m.%Y")
 
 
+def _direction_detail(it: dict) -> str:
+    """Inimloetav suunakirjeldus (ainult arvud) – tühi, kui andmed puuduvad.
+
+    Õiguslikult ohutu: ei sisalda nimesid ega ametikohti, ainult agregaatarve.
+    """
+    if it.get("muutus") == "koosseis":
+        if it.get("lisandus") is None or it.get("lahkus") is None:
+            return ""
+        return "lisandus %d, lahkus %d" % (it["lisandus"], it["lahkus"])
+    if it.get("ametikoht_muutus") is None:
+        return ""
+    return "ametikohamuutus %d" % it["ametikoht_muutus"]
+
+
 def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
     items = [i for i in history.get("items", []) if i.get("staatus") == "muutus"]
     now = datetime.now(timezone.utc)
@@ -734,11 +788,17 @@ def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
     for it in items:
         dt = safe_parse_utc(it.get("avastatud_utc") or utc_now())
         title = "%s – %s" % (it["asutus"], "koosseis muutus" if it["muutus"] == "koosseis" else "ametikohad muutusid")
+        detail = _direction_detail(it)
         if it["muutus"] == "koosseis":
-            lead = "Isikkooseis muutus: <strong>%d → %d</strong> isikut." % (
+            lead = "Isikkooseis muutus: <strong>%d → %d</strong> isikut" % (
                 it["isikuid_enne"], it["isikuid_parast"])
         else:
-            lead = "Ametikohad muutusid (isikuid: <strong>%d</strong>)." % it["isikuid_parast"]
+            lead = "Ametikohad muutusid (isikuid: <strong>%d</strong>" % it["isikuid_parast"]
+        if detail:
+            lead += ", %s" % detail
+        if it["muutus"] != "koosseis":
+            lead += ")"
+        lead += "."
         # NB! HTML-sildid jäetakse siin tahtlikult alles (RSS-i description on HTML),
         # aga dünaamilised väärtused (nimed, URL-id) tuleb eraldi eskeipida.
         enne = xml_escape(it.get("snapshot_enne_url") or "")
@@ -961,6 +1021,23 @@ def main() -> int:
             baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
             continue
 
+        # Suunaarvud (lisandus/lahkus/ametikohamuutus) – ainult agregaatarvud,
+        # mitte nimed ega ametikohad. Arvutatakse mälus kahe nimekirja vahena.
+        lisandus = lahkus = amk = None
+        if muutus != "KAHTLANE":
+            if "names" in prev:
+                lisandus, lahkus, amk = diff_counts(prev, cur)
+            elif not args.local_current and prev_ts:
+                # prev tuli baseline'ist (räsid + ajatempel, nimekirja pole):
+                # lae eelmine hetktõmmis uuesti, et suunaarvud arvutada.
+                praw = download_snapshot(
+                    wayback_snapshot_url(prev_ts, prev.get("original") or key),
+                    args.timeout, args.delay, limiter)
+                if praw is not None:
+                    prev_full = fingerprint(
+                        praw, "%s_%s" % (entry["nimetus"], prev_ts), "wayback-prev")
+                    lisandus, lahkus, amk = diff_counts(prev_full, cur)
+
         status = "kahtlane" if muutus == "KAHTLANE" else "muutus"
         record = {
             "id": change_id(key, entry["wayback_ts"], muutus),
@@ -973,6 +1050,9 @@ def main() -> int:
             "final_url": key,
             "isikuid_enne": int(prev.get("isikute_arv") or 0),
             "isikuid_parast": int(cur["isikute_arv"] or 0),
+            "lisandus": lisandus,
+            "lahkus": lahkus,
+            "ametikoht_muutus": amk,
             "meetod": cur["meetod"],
             "snapshot_enne_ts": prev_ts,
             "snapshot_enne_iso": ts_to_iso(prev_ts) if prev_ts else "",

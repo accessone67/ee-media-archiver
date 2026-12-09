@@ -127,8 +127,11 @@ loo ega avalda.
    kande kumulatiivsesse `ISIKKOOSEIS-MUUDATUSED.md`-sse ja
    `exports/roster-muudatused.json`-i ning genereerib RSS-voo
    `exports/roster-muudatused.xml`. Kanded sisaldavad üksnes asutuse nime,
-   muutuse tüüpi, isikute arvu muutust ning viiteid Waybaci koopiatele ja
-   originaallehele.
+   muutuse tüüpi, isikute arvu muutust, **agregaatarve muutuse suuna kohta**
+   (lisandus / lahkus / ametikohamuutus) ning viiteid Waybacki koopiatele ja
+   originaallehele. Nimesid ega ametikohti ei salvestata ka suunaarvude
+   arvutamisel – need arvutatakse mälus kahe nimekirja vahena ja väljundisse
+   kirjutatakse ainult arvud.
 6. Kvaliteediväravad: alla 3 isiku lehti ja üle 50% hüppeid ei avaldata
    (loetakse lehe/parseri tõrkeks).
 
@@ -141,7 +144,7 @@ loo ega avalda.
 | Seisuleht | asutuste nimed, olekud, % | `STATUS.md` | Ei |
 | Ekspordid | URL-id, asutuste nimed, ajatemplid, olekud | `exports/` | Ei |
 | Isikkooseisu baas | URL, ajatempel, SHA-256 räsid, isikute arv, meetod | `state/roster-baseline.tsv` | Ei (pseudonüümsed räsid + arv) |
-| Isikkooseisu logi/RSS | asutuse nimi, arvud, viited | `ISIKKOOSEIS-MUUDATUSED.md`, `exports/roster-muudatused.*` | Ei |
+| Isikkooseisu logi/RSS | asutuse nimi, arvud (sh lisandus/lahkus/ametikohamuutus), viited | `ISIKKOOSEIS-MUUDATUSED.md`, `exports/roster-muudatused.*` | Ei |
 | **Lehtede täiskoopiad** | kogu lehe sisu (võib sisaldada avalikke nimesid/ametikohti) | **Internet Archive'i** (Wayback) serverid | **Jah, kolmanda osapoole valduses** – juba avalikustatud sisu koopia |
 
 Eristus on õiguslikult määrav: projekt ise **ei reprodutseeri** lehtede sisu ega
@@ -299,6 +302,8 @@ teave kasutamiseks vajadusel **viisil, mis ei kahjusta eraelu puutumatust**
 
 - loetavast nimekirjast tuletatakse üksnes **SHA-256 räsid** ja **isikute arv**;
 - repositooriumi ei kirjutata ühtegi nime, ametikohta, e-posti ega telefoninumbrit;
+- muutuse suund avaldatakse üksnes **agregaatarvudena** (lisandus / lahkus /
+  ametikohamuutus), mis ei võimalda isikuid tuvastada;
 - alla 3 isiku lehti ja üle 50% hüppeid ei avaldata (valepositiivide ja
   tundlike väikekollektiivide kaitse).
 
@@ -376,8 +381,9 @@ välista vabatahtlikku suhtlust ja avalikku läbipaistvust.)
 ### K4. Kas isikkooseisu (nimede) jälgimine ei riku andmekaitset?
 
 **Ei riku.** Projekt töötleb üksnes juba avalikustatud nimekirja, tuletab sellest
-räsid ja arvud ega salvesta nimesid ega kontaktandmeid. Väljund ei võimalda
-isikuid tuvastada. See on AvTS § 3¹ lg 8 nõutud „eraelu mittekahjustav“ viis ja
+räsid ja arvud ega salvesta nimesid, ametikohti ega kontaktandmeid. Muutuse
+suunda näidatakse ainult agregaatarvudena (lisandus / lahkus / ametikohamuutus).
+Väljund ei võimalda isikuid tuvastada. See on AvTS § 3¹ lg 8 nõutud „eraelu mittekahjustav“ viis ja
 ühtlasi IKS/GDPR minimaalsuse põhimõtte rakendus.
 
 ### K5. Kas lehtede täiskoopiad, mis sisaldavad nimesid, on probleem?

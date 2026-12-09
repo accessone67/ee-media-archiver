@@ -48,6 +48,8 @@ struktuurimuutused).
 Iga voo kirje sisaldab:
 
 - asutuse nime ja muutuse tüüpi (koosseis või ametikohad),
+- **muutuse suunda arvudena**: kui mitu isikut *lisandus* või *lahkus* ning kui
+  mitmel isikul *ametikoht muutus* (nimesid seejuures ei avaldata),
 - linki **Wayback Machine'i arhiveeritud koopiale** (enne ja pärast),
 - linki **originaallehele**,
 - isikute arvu muutust (enne → pärast).

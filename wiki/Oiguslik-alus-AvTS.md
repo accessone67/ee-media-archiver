@@ -50,6 +50,8 @@ Projekt teeb seda nii:
 - loeb nimekirja **ajutiselt mälus**, arvutab sellest **sõrmejälje** (SHA-256
   räsi) ja isikute arvu;
 - salvestab **ainult räsid ja arvud** – mitte ühtegi nime, e-posti ega telefoninumbrit;
+  muutuse suunda näidatakse ainult **agregaatarvudena** (lisandus / lahkus /
+  ametikohamuutus), mis ei võimalda isikuid tuvastada;
 - alla 3 isiku lehti ja järske, üle 50% hüppeid **ei avaldata** (kaitseb tundlikke
   väikekollektiive ja väldib valehäireid).
 
