@@ -74,3 +74,7 @@ Täpsemad viitamisjuhised: [Viitamine ja tõendatavus](Viitamine-ja-toendatavus)
 - **Ei kuuluta kahtlaseid hüppeid muutuseks** – kui isikute arv muutub järsult
   üle 50% või leht on tühi, loetakse see pigem lehe/parseri tõrkeks kui
   personalimuutuseks ja seda ei avaldata logis.
+
+Isikkooseisu jälgimise õiguslik alus ja selle vastavus Avaliku teabe seadusele
+(AvTS) ning isikuandmete kaitse põhimõtetele on selgitatud lehel
+[Õiguslik alus (AvTS)](Oiguslik-alus-AvTS).

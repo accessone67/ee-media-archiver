@@ -95,3 +95,8 @@ Exceli tabelis on 14 veergu. Siin on igaühe selgitus ja näidisväärtus.
   Waybacki aadress ja ajatempel → koosta teabenõue, viidates sõltumatule
   arhiivikoopiale (valmis mall on lehel
   [Viitamine ja tõendatavus](Viitamine-ja-toendatavus)).
+
+---
+
+Projekti andmete kogumise ja talletamise õiguslik alus (Avaliku teabe seadus)
+on selgitatud lehel [Õiguslik alus (AvTS)](Oiguslik-alus-AvTS).

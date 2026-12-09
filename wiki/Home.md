@@ -56,3 +56,5 @@ veebilehitsejast ja tabelitarkvarast.
   teatada vigadest ilma tehniliste oskusteta.
 - **[Metoodika ja piirangud](Metoodika-ja-piirangud)** – kuidas arhiveerimine
   töötab, kuidas tõrkeid käsitletakse ja millised on piirangud.
+- **[Õiguslik alus (AvTS)](Oiguslik-alus-AvTS)** – millel põhineb projekti
+  seaduslikkus Avaliku teabe seaduse järgi ja mida projekt teadlikult ei tee.

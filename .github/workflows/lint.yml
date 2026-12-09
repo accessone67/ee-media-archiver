@@ -188,9 +188,10 @@ jobs:
             Viitamine-ja-toendatavus.md
             Kogukonna-panus.md
             Metoodika-ja-piirangud.md
+            Oiguslik-alus-AvTS.md
           )
 
-          # Kõik 8 kohustuslikku faili peavad olemas ja mittetühjad olema.
+          # Kõik 9 kohustuslikku faili peavad olemas ja mittetühjad olema.
           for f in "${required[@]}"; do
             if [[ ! -s "wiki/${f}" ]]; then
               echo "Viga: kohustuslik Wiki fail wiki/${f} puudub või on tühi." >&2

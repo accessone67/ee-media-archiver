@@ -196,6 +196,18 @@ vanune, ei tähenda see veel, et jooks ei tööta.
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
 
+## Õiguslik alus (Avaliku teabe seadus)
+
+Projekt arhiveerib **üksnes avalikult, ilma sisselogimiseta kättesaadavaid**
+lehti ja talletab oma repositooriumis ainult aadresse, asutuste nimesid,
+ajatempleid, statistikat ning isikkooseisu **räsisid ja arve** – mitte lehtede
+sisu ega inimeste nimesid. Avaliku sektori lehed on **avalik teave** (AvTS § 3),
+mille kasutamine on **teabe taaskasutamine** (AvTS § 3¹); isikuandmeid töödeldakse
+anonümiseeritult (AvTS § 3¹ lg 7–8).
+
+- 📜 **Täielik juriidiline analüüs:** [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md)
+- 📖 **Inimkeelne selgitus:** [Wiki: Õiguslik alus (AvTS)](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Oiguslik-alus-AvTS)
+
 ## Turvalisus
 
 Turvaprobleemidest teavitamise juhised: [`SECURITY.md`](SECURITY.md).

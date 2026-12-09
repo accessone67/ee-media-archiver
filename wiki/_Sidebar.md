@@ -7,6 +7,7 @@
 - [Viitamine ja tõendatavus](Viitamine-ja-toendatavus)
 - [Kogukonna panus](Kogukonna-panus)
 - [Metoodika ja piirangud](Metoodika-ja-piirangud)
+- [Õiguslik alus (AvTS)](Oiguslik-alus-AvTS)
 
 **Otselingid andmetele**
 

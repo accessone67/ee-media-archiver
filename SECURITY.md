@@ -54,3 +54,7 @@ Vastan nii kiiresti kui võimalik ja kinnitan paranduse enne avalikustamist.
 - **Skript ei käivita välist koodi** – see töötleb ainult URL-ide nimekirju ja
   suhtleb üksnes `web.archive.org` API-ga (nii arhiveerimine kui isikkooseisu
   võrdlus).
+
+Projekti tegevuse õiguslik alus Avaliku teabe seaduse (AvTS) järgi on kirjeldatud
+failis [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md) ja inimkeelselt Wiki lehel
+[Õiguslik alus (AvTS)](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Oiguslik-alus-AvTS).

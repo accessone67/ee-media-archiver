@@ -84,3 +84,8 @@ kas mõne asutuse **isikkooseis** (kontaktide/personali nimekiri) on muutunud:
 
 Tegemist on sõltumatu avatud lähtekoodiga kodanikualgatusega, mille autor ja
 haldaja on **Tambet Paide** (`@accessone67`).
+
+Projekti tegevuse õiguslik alus Avaliku teabe seaduse (AvTS) järgi on selgitatud
+lehel [Õiguslik alus (AvTS)](Oiguslik-alus-AvTS); täpne paragrahvidele viitav
+analüüs on repositooriumi failis
+[OIGUSLIK-ANALUUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/OIGUSLIK-ANALUUS.md).

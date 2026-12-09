@@ -52,6 +52,16 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
   välja pärast **6** kordset ebaõnnestumist (ligikaudu 3 päeva) ja neid
   proovitakse hiljem automaatselt uuesti.
 
+## Õiguslik raamistik uute linkide lisamisel
+
+Arhiivi sobivad üksnes **avalikult, ilma sisselogimiseta kättesaadavad** lehed,
+millel on selge avalik huvi (avaliku sektori kontakt-/infolehed, meediaväljaanded,
+avalikud registrid). See tagab, et projekti tegevus jääb Avaliku teabe seaduse
+(AvTS) piiresse. Täpsemalt:
+
+- projekti tegevuse õiguslik alus: [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md);
+- valikukriteeriumid: käsiraamatu leht [Kogukonna panus](wiki/Kogukonna-panus.md).
+
 ## Kuidas muudatust kontrollida
 
 Enne PR-i esitamist kontrolli oma muudatus lokaalselt:
