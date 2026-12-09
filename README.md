@@ -178,7 +178,7 @@ vanune, ei tähenda see veel, et jooks ei tööta.
   automaatselt anonüümsele režiimile **ega hakka linke massiliselt eemaldama**;
   töövoog avab vajadusel automaatse Issue teavituse.
 - **Katkised lingid** – kommenteeritakse välja alles pärast **6 kordset
-  püsivat ebaõnnestumist** (≈ 3 päeva); surnud linke proovitakse uuesti pärast
+  püsivat ebaõnnestumist** (≈ 6 päeva); surnud linke proovitakse uuesti pärast
   minimaalselt **7 päeva** juhusliku tõenäosusega (**25%** jooksus).
 - **Hooldus** – Dependabot hoiab tegevused ajakohasena ja CI (`lint.yml`)
   kontrollib skripte, YAML-e ja nimekirju iga muudatuse korral.

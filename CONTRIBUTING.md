@@ -49,7 +49,7 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
   suhtes prioriteetne (esimene kirje jääb alles).
 - `community.txt` võib sisaldada kuni **500** aktiivset URL-i.
 - Katkised lingid ei eemalda keegi käsitsi: need kommenteeritakse automaatselt
-  välja pärast **6** kordset ebaõnnestumist (ligikaudu 3 päeva) ja neid
+  välja pärast **6** kordset ebaõnnestumist (ligikaudu 6 päeva) ja neid
   proovitakse hiljem automaatselt uuesti.
 
 ## Õiguslik raamistik uute linkide lisamisel
