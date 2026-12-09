@@ -703,6 +703,13 @@ def xml_escape(s: str) -> str:
     return html.escape(s, quote=True)
 
 
+def _eet_date(iso: str) -> str:
+    """ISO (UTC) -> Eesti kohalik kuupäev DD.MM.YYYY (tühi, kui sisend puudub)."""
+    if not iso:
+        return ""
+    return estonian_time(safe_parse_utc(iso)).strftime("%d.%m.%Y")
+
+
 def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
     items = [i for i in history.get("items", []) if i.get("staatus") == "muutus"]
     now = datetime.now(timezone.utc)
@@ -738,11 +745,19 @@ def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
         parast = xml_escape(it.get("snapshot_parast_url") or "")
         orig = xml_escape(it.get("final_url") or "")
         name = xml_escape(it.get("nimetus") or it.get("asutus") or "")
+        # Lingi tekstile lisatakse viidatava hetktõmmise kuupäev (Eesti aeg),
+        # et oleks kohe selge, millisele kuupäevale kumbki link viitab.
+        enne_iso = it.get("snapshot_enne_iso") or ts_to_iso(it.get("snapshot_enne_ts") or "")
+        parast_iso = it.get("snapshot_parast_iso") or ts_to_iso(it.get("snapshot_parast_ts") or "")
+        enne_date = _eet_date(enne_iso)
+        parast_date = _eet_date(parast_iso)
+        enne_label = xml_escape("enne" + (" (%s)" % enne_date if enne_date else ""))
+        parast_label = xml_escape("pärast" + (" (%s)" % parast_date if parast_date else ""))
         desc = (
             "<p>%s</p>"
-            "<p>Arhiveeritud (Wayback): <a href=\"%s\">enne</a> → <a href=\"%s\">pärast</a></p>"
+            "<p>Arhiveeritud (Wayback): <a href=\"%s\">%s</a> → <a href=\"%s\">%s</a></p>"
             "<p>Originaal: <a href=\"%s\">%s</a></p>"
-        ) % (lead, enne, parast, orig, name)
+        ) % (lead, enne, enne_label, parast, parast_label, orig, name)
         lines += [
             "    <item>",
             "      <title>%s</title>" % xml_escape(title),
