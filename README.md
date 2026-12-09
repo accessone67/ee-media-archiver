@@ -26,6 +26,7 @@ seadistust ega käsitsi haldamist pole vaja.
 | ⏱️ **Kas töövoog jookseb praegu? Millal viimati käivitus?** | [GitHub Actions'i jooksud](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) |
 | 📊 Exceli-valmis tabel kõigist lehtedest | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
 | 🔔 Muudatuste RSS/Atom voog | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |
+| 👥 Isikkooseisu muudatused | [ISIKKOOSEIS-MUUDATUSED.md](ISIKKOOSEIS-MUUDATUSED.md) · [RSS](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml) |
 | ➕ Uue lehe soovitamise veebivorm | [Lisa uus veebileht](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=lisa-url.yml) |
 
 ## Mis on Internet Archive?
@@ -64,6 +65,25 @@ sõltumatu, muutumatu jälje, mida igaüks saab hiljem Wayback Machine'is kontro
 
 See toetab kodanikukontrolli, ajakirjandust, teadustööd ja ajaloolist täpsust –
 avalikku infot ei saa enam lihtsalt "kaduma panna".
+
+## Isikkooseisu muudatuste tuvastamine
+
+Lisaks lehtede arhiveerimisele tuvastab projekt automaatselt, kui mõne asutuse
+**isikkooseis** (kontaktide/personali nimekiri) on muutunud:
+
+- pärast iga arhiveerimisjooksu võrreldakse iga lehe **viimast** Waybacki
+  hetktõmmist **eelmise õnnestunud** hetktõmmisega;
+- võrdlus toimub **ainult Wayback Machine'i koopiate põhjal** – originaallehti ei
+  külastata;
+- isikkooseisust arvutatakse sõrmejälg (rüsi) ja gitti salvestatakse **ainult
+  rüsid, arvud ja viited** – nimesid ega ametikohti ei salvestata;
+- muutus jääb kirja kumulatiivsesse
+  [`ISIKKOOSEIS-MUUDATUSED.md`](ISIKKOOSEIS-MUUDATUSED.md)-sse ja
+  [RSS-voo](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml)
+  kaudu saab sellest automaatselt teada.
+
+Täpsem ülevaade: Wiki leht
+[Isikkooseisu muudatuste jälgimine](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Isikkooseisu-muudatuste-j%C3%A4lgimine).
 
 ## URL-ide lisamine
 
@@ -163,13 +183,16 @@ vanune, ei tähenda see veel, et jooks ei tööta.
 | Fail / kataloog | Kirjeldus |
 |---|---|
 | [**`STATUS.md`**](STATUS.md) | **Peamine tulemusleht:** reaalajas arhiivi seis, iga lehe viimane koopia, õnnestumise % ja muudatused – genereeritakse automaatselt iga jooksu järel. |
+| [**`ISIKKOOSEIS-MUUDATUSED.md`**](ISIKKOOSEIS-MUUDATUSED.md) | Kumulatiivne isikkooseisu muudatuste logi (ainult viited Waybacki koopiatele ja originaallehtedele). |
 | [`master.txt`](master.txt) | Peamine nimekiri – meediaväljaanded ja avaliku sektori asutused. |
 | [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
-| [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `status.json` (sh `next_check_eest`). |
+| [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `roster-muudatused.xml` (isikkooseisu RSS), `roster-muudatused.json`, `status.json` (sh `next_check_eest`). |
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
 | [`state/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/state) | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
 | [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), `lint.yml`, `wiki-sync.yml`, `dependabot-auto-merge.yml`. |
 | [`archive.sh`](archive.sh) | Peamine arhiveerimisskript. |
+| [`detect_isikkooseis.py`](detect_isikkooseis.py) | Isikkooseisu muutuste tuvastamine Waybacki hetktõmmistelt (käivitatakse arhiveerimisjooksu järel). |
+| [`roster_extract.py`](roster_extract.py) | Isikkooseisu sõrmejälje ekstraktor (`detect_isikkooseis.py` sõltuvus). |
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
 

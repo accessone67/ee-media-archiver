@@ -22,6 +22,24 @@ projekti alus – seepärast on kõik siin kirjeldatud reeglid avalikud.
 - **Automaatne duplikaatide välistamine** – korduvad aadressid eemaldatakse iga
   jooksu käigus, nii et ühte lehte ei salvestata tarbetult mitu korda.
 
+## Isikkooseisu muudatuste tuvastamine
+
+Lisaks lehtede arhiveerimisele otsib süsteem pärast iga jooksu automaatselt,
+kas mõne asutuse **isikkooseis** (kontaktide/personali nimekiri) on muutunud:
+
+- võrreldakse iga lehe **viimast** arhiveeritud koopiat **eelmise õnnestunud**
+  koopiaga;
+- võrdlus toimub **ainult Wayback Machine'i** koopiate põhjal – originaallehti
+  ei külastata;
+- isikkooseisust arvutatakse **sõrmejälg** (räsi) ja gitti salvestatakse ainult
+  räsi, isikute arv ja viide – nimesid, ametikohti ega kontaktandmeid ei
+  salvestata;
+- muutus jääb kirja kumulatiivsesse
+  [ISIKKOOSEIS-MUUDATUSED.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md)-sse
+  ja RSS-voo
+  [roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml)
+  kaudu saab sellest automaatselt teada.
+
 ## Kuidas süsteem tõrkeid kohtleb
 
 - **Ajutised tõrked ei kustuta lehte** – kui server või võrk korraks ebaõnnestub,
@@ -49,6 +67,10 @@ projekti alus – seepärast on kõik siin kirjeldatud reeglid avalikud.
 - **Failimanused** – arhiveeritakse konkreetne HTML-leht, mitte kogu domeeni
   PDF-arhiiv; üksikud manused (PDF-id, dokumendid) ei pruugi alati kaasa
   talletuda.
+- **Isikkooseisu tuvastamise piirangud** – lehed, kus kontaktandmed laetakse
+  alles brauseris (JavaScript/SPA) või kus nimekiri on väga väike (alla 3
+  isiku), jäetakse võrdlusest välja. Järsud, üle 50% kõikumised loetakse pigem
+  lehe/parseri tõrkeks kui personalimuutuseks ja neid ei avaldata.
 
 ## Andmekaitse ja sõltumatus
 

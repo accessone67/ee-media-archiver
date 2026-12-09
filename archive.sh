@@ -1571,6 +1571,8 @@ write_status() {
     echo "| Tööriist | Link |"
     echo "|---|---|"
     echo "| 📊 Exceli tabel (kõik lehed) | [Laadi alla snapshots.csv](${RAW_EXPORTS}/snapshots.csv) |"
+    echo "| 👥 Isikkooseisu muudatused | [Vaata ISIKKOOSEIS-MUUDATUSED.md](./ISIKKOOSEIS-MUUDATUSED.md) |"
+    echo "| 🔔 Isikkooseisu RSS | [Telli roster-muudatused.xml](${RAW_EXPORTS}/roster-muudatused.xml) |"
     echo "| 🔔 RSS/Atom teavitused | [Telli events.xml](${RAW_EXPORTS}/events.xml) |"
     echo "| ➕ Uue lehe soovitamine | [Täida veebivorm](${ISSUE_URL}) |"
     echo "| 📖 Käsiraamat ajakirjanikele ja kogukonnale | [Ava Wiki](https://github.com/${REPO}/wiki) |"

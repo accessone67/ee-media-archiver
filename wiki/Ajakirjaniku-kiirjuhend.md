@@ -93,3 +93,25 @@ Reaalajas aruandes on igal lehel olekut tähistav ikoon:
 > salvestatud versioon), **Võrdle muudatusi** (mis ja millal muutus) ning
 > **Ajalugu** (kõik salvestatud hetked). Alusta alati lingist *Võrdle muudatusi*,
 > kui soovid näha, mis täpselt muutus.
+
+## Töövoog 5 — Isikkooseisu muudatuste jälgimine (uued, lahkunud, ametikoha muutused)
+
+Projekt tuvastab automaatselt, kui mõne asutuse **isikkooseis** (kontaktide/
+personali nimekiri) on kahe arhiveeritud koopia vahel muutunud – keegi lisandus,
+lahkus või vahetas ametikohta. Tulemus on kumulatiivne logi ja RSS-voog:
+
+1. **Vaata logi:** ava
+   [ISIKKOOSEIS-MUUDATUSED.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md).
+   Iga kirje näitab asutust, muutuse tüüpi (**koosseis** või **ametikohad**),
+   isikute arvu (enne → pärast) ning linke arhiveeritud koopiatele ja
+   originaallehele.
+2. **Telli RSS:** lisa uudistelugejasse voog
+   [roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml)
+   – samad teavitused jõuavad sinuni automaatselt (tellimise sammud on ülal
+   Töövoog 3 juures).
+3. **Kontrolli muutust:** ava logis link **„pärast“** ja võrdle seda lingiga
+   **„enne“** – need viivad kahele Wayback Machine'i koopiale, mille vahel
+   muutus toimus.
+
+> ℹ️ Logi ei salvesta nimesid ega ametikohti – ainult asutuse nime, arve ja
+> viiteid. Et näha, kes täpselt muutus, ava Waybacki koopiad ja võrdle neid.

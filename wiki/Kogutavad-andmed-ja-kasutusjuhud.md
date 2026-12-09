@@ -12,6 +12,8 @@ kodanikukontrollis kasutada.
 | **STATUS.md** | Inimloetav aruanne: kokkuvõte, muudatused, kõik lehed valdkondade kaupa, tõrked. | Pärast iga jooksu | [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) |
 | **snapshots.csv** | Exceli-valmis tabel kõigi lehtede ja nende olekutega. | Pärast iga jooksu | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
 | **events.xml** | RSS/Atom voog sündmustest (kadunud, kolinud, taastunud lehed). | Pärast iga jooksu | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |
+| **roster-muudatused.xml** | RSS-voog asutuste isikkooseisu muutustest (viited Waybackile ja originaalile). | Pärast iga jooksu | [roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml) |
+| **ISIKKOOSEIS-MUUDATUSED.md** | Kumulatiivne inimloetav logi isikkooseisu muutustest. | Pärast iga jooksu | [ISIKKOOSEIS-MUUDATUSED.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md) |
 | **status.json** | Masinloetav koondseis (arvud, kestus, aeg) edasiseks analüüsiks. | Pärast iga jooksu | [status.json](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/status.json) |
 
 ## snapshots.csv veergude kirjeldus

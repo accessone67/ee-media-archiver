@@ -1,0 +1,1058 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+detect_isikkooseis.py — isikkooseisu (personali) muutuste tuvastamine
+Wayback Machine'i hetketõmmistelt, ilma originaallehti külastamata.
+
+Tööpõhimõte
+-----------
+1. Loeb arhiveerimispipeline'i väljundi `exports/snapshots.csv` (veerg
+   `ava_koopia_url` on täpne Wayback Machine'i hetketõmmise URL).
+2. Laeb iga lehe kohta toore HTML-i Waybackist (URL-i `id_` kuju), mitte kunagi
+   originaalserverist.
+3. Arvutab isikkooseisu sõrmejälje (koosseisu_sha + ametite_sha + isikute arv)
+   mooduli `roster_extract.py` abil. Nimesid EI salvestata kuhugi giti.
+4. Võrdleb sõrmejälge eelmise eduka hetktõmmisega:
+   - baseline on failis `state/roster-baseline.tsv` (ainult hashid, arvud, viited);
+   - kui baseline puudub, otsitakse eelmine õnnestunud hetktõmmis Waybacki CDX
+     API-st ja võrreldakse selle vastu (kõige värskem, mis õnnestus).
+5. Muutuse korral:
+   - lisab kande kumulatiivsesse `ISIKKOOSEIS-MUUDATUSED.md`-sse (ainult viited),
+   - lisab kande `exports/roster-muudatused.json`-i (masinloetav ajalugu),
+   - genereerib RSS-voo `exports/roster-muudatused.xml` (feed-lugejatele).
+
+Ohutusreeglid (võrreldes eelmisega):
+   - originaal URL-e EI külastata – kogu diff toimub Waybackist;
+   - gitti EI salvestata loetavat isikkooseisu (nimesid/ametikohti);
+   - `puudub` (0 isikut) ja < 3 isikut lehti ei diffta;
+   - > 50% hüpe isikute arvus loetakse KAHTLASEKS (parseri tõrge, mitte
+     personalimuutus) ja seda ei avaldata .md/RSS-väljundis.
+
+Kasutus
+-------
+    python3 detect_isikkooseis.py                         # tootmisrežiim (4 lõime)
+    python3 detect_isikkooseis.py --workers 8             # rohkem paralleelsust
+    python3 detect_isikkooseis.py --workers 1             # järjestikune (konservatiivne)
+    python3 detect_isikkooseis.py --dry-run               # kuivkäivitus
+    python3 detect_isikkooseis.py --limit 5               # ainult 5 lehte (test)
+
+Kohalik testimine kahe päeva kaustadega (võrguvaba):
+    python3 detect_isikkooseis.py \
+        --local-current  ../tulemus/archivefast \
+        --local-previous "../../archive_downloader/snapshots_html (Copy)" \
+        --snapshots-csv  exports/snapshots.csv
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import hashlib
+import html
+import json
+import os
+import re
+import sys
+import threading
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+import zlib
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timedelta, timezone
+
+try:
+    from zoneinfo import ZoneInfo  # Python 3.9+
+    TALLINN_TZ = ZoneInfo("Europe/Tallinn")
+except Exception:  # pragma: no cover – fallback, kui tzdata puudub
+    TALLINN_TZ = None
+
+import roster_extract
+
+# -----------------------------------------------------------------------------
+# Seaded
+# -----------------------------------------------------------------------------
+USER_AGENT = "eesti-veebiarhiveerija/1.0 (+https://github.com/accessone67/eesti-veebiarhiveerija)"
+DEFAULT_CATEGORY = "Avaliku sektori asutused"
+
+# Domeenid, mida vaikimisi ignoreeritakse (sama poliitika nagu allalaadimisskriptil).
+# Eesti.ee riigiportaal on SPA, mille kontaktandmed laetakse alles brauseris –
+# toor-Waybacki HTML on tühi ja sellest pole midagi võrrelda.
+IGNORED_DOMAINS = ("eesti.ee",)
+
+
+def is_ignored_domain(url: str) -> bool:
+    """Kas URL-i host on (või kuulub) ignoreeritud domeeni alla."""
+    host = (urllib.parse.urlsplit(url).hostname or "").lower()
+    return any(host == d or host.endswith("." + d) for d in IGNORED_DOMAINS)
+
+
+class RateLimiter:
+    """Globaalne, lõimeturvaline päringupiiraja web.archive.org päringutele.
+
+    Garanteerib, et kahe Waybacki päringu alguse vahel jääb vähemalt
+    `min_interval` sekundit – see kehtib ka paralleelsete töölõimede korral,
+    nii et `--workers` kiirendab, aga serverit ei uputata.
+    """
+
+    def __init__(self, min_interval: float) -> None:
+        self.min_interval = max(0.0, min_interval)
+        self._lock = threading.Lock()
+        self._next = 0.0
+
+    def acquire(self) -> None:
+        with self._lock:
+            now = time.monotonic()
+            wait = self._next - now
+            if wait > 0:
+                time.sleep(wait)
+            self._next = time.monotonic() + self.min_interval
+
+    def penalize(self, wait_seconds: float) -> None:
+        """Pärast 429/5xx lükka järgmine lubatud päring kaugemale."""
+        with self._lock:
+            target = time.monotonic() + max(wait_seconds, self.min_interval)
+            if target > self._next:
+                self._next = target
+
+# Wayback Machine'i vealehed, mida ei tohi päris HTML-ina parsida.
+WAYBACK_MISSING_MARKERS = (
+    b"Wayback Machine has not archived that URL",
+    b"This URL has been excluded from the Wayback Machine",
+    b"This page is temporarily unavailable",
+    b"Wayback Machine is temporarily unavailable",
+)
+
+# RFC 822 kuupäev RSS-i pubDate jaoks (UTC).
+_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_MONTHS = ("Jan", "Feb", "Mar", "Apr", "May", "Jun",
+           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_utc(iso: str) -> datetime:
+    return datetime.strptime(iso.replace("Z", "+00:00"), "%Y-%m-%dT%H:%M:%S%z")
+
+
+def safe_parse_utc(iso: str) -> datetime:
+    """Nagu parse_utc, aga ei viska kunagi – vigase kuupäeva korral 'now'.
+
+    Kaitseb aastatepikkuse töö puhul käsitsi rikutud/pärandandmete eest.
+    """
+    try:
+        return parse_utc(iso)
+    except Exception:
+        return datetime.now(timezone.utc)
+
+
+def estonian_time(utc_dt: datetime) -> datetime:
+    """UTC -> Eesti kohalik aeg (EET/EEST), fallback +2 h."""
+    if TALLINN_TZ is not None:
+        return utc_dt.astimezone(TALLINN_TZ)
+    return utc_dt + timedelta(hours=2)
+
+
+def rfc822(utc_dt: datetime) -> str:
+    return "%s, %02d %s %04d %02d:%02d:%02d GMT" % (
+        _WEEKDAYS[utc_dt.weekday()], utc_dt.day, _MONTHS[utc_dt.month - 1],
+        utc_dt.year, utc_dt.hour, utc_dt.minute, utc_dt.second)
+
+
+def ts_to_iso(ts: str) -> str:
+    """Waybacki 14-kohaline ajatempel -> ISO 8601."""
+    if len(ts) < 14:
+        return ""
+    return "%s-%s-%sT%s:%s:%sZ" % (ts[0:4], ts[4:6], ts[6:8], ts[8:10], ts[10:12], ts[12:14])
+
+
+def norm(s: str) -> str:
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]+", " ", s.lower()).strip()
+
+
+# -----------------------------------------------------------------------------
+# Waybacki URL-id
+# -----------------------------------------------------------------------------
+WAYBACK_RE = re.compile(r"^(https?://web\.archive\.org/web/(\d+))/")
+
+
+def wayback_ts_from_url(ava_url: str) -> str:
+    m = WAYBACK_RE.match(ava_url)
+    return m.group(2) if m else ""
+
+
+def strip_fragment(url: str) -> str:
+    """Eemaldab URL-i fragmendi (`#...`) – Waybacki CDX ja toorlaadimine seda ei vaja."""
+    return url.split("#", 1)[0]
+
+
+def raw_wayback_url(ava_url: str) -> str:
+    """`.../web/<ts>/<orig>` -> `.../web/<ts>id_/<orig>` (toororiginaal)."""
+    m = WAYBACK_RE.match(ava_url)
+    if not m:
+        return strip_fragment(ava_url)
+    return strip_fragment(ava_url[:m.end(1)] + "id_" + ava_url[m.end(1):])
+
+
+def wayback_snapshot_url(ts: str, original: str) -> str:
+    return "https://web.archive.org/web/%s/%s" % (ts, original)
+
+
+# -----------------------------------------------------------------------------
+# Võrguabi
+# -----------------------------------------------------------------------------
+def _decode_content(data: bytes) -> bytes:
+    """Lahti pakib Waybacki `id_` sisu (gzip/zlib), kui see on pakitud.
+
+    urllib ei dekompresseeri automaatselt. Toetame gzip + zlib/deflate, et skript
+    püsiks töös ka siis, kui Internet Archive tulevikus pakkimisviisi muudab.
+    """
+    if not data:
+        return data
+    if data[:2] == b"\x1f\x8b":
+        try:
+            return gzip.decompress(data)
+        except Exception:
+            return data
+    if data[:2] in (b"\x78\x9c", b"\x78\x01", b"\x78\xda"):
+        try:
+            return zlib.decompress(data)
+        except Exception:
+            return data
+    return data
+
+
+def http_get(url: str, timeout: int, retries: int = 3, delay: float = 0.3,
+             limiter: "RateLimiter | None" = None) -> bytes | None:
+    """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine)."""
+    last_err = None
+    for attempt in range(retries):
+        if limiter is not None:
+            limiter.acquire()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return _decode_content(resp.read())
+        except urllib.error.HTTPError as e:
+            last_err = e
+            # 429/5xx on taristu – proovi uuesti; 403/404 jätame rahule.
+            if e.code not in (429, 500, 502, 503, 504):
+                return None
+            if e.code == 429 and limiter is not None:
+                limiter.penalize(delay * (attempt + 1) * 2)
+        except Exception as e:  # URLError, timeout jne
+            last_err = e
+        if attempt < retries - 1:
+            time.sleep(delay * (attempt + 1) * 2)
+    sys.stderr.write("  ! allalaadimine ebaõnnestus: %s (%s)\n" % (url, last_err))
+    return None
+
+
+def download_snapshot(ava_url: str, timeout: int, delay: float,
+                      limiter: "RateLimiter | None" = None) -> bytes | None:
+    """Laeb toore HTML-i Waybackist; lükkab tagasi Waybacki vealehed."""
+    raw_url = raw_wayback_url(ava_url)
+    data = http_get(raw_url, timeout, delay=delay, limiter=limiter)
+    if data is None:
+        return None
+    for marker in WAYBACK_MISSING_MARKERS:
+        if marker in data:
+            return None
+    return data
+
+
+def cdx_previous(final_url: str, current_ts: str, timeout: int,
+                 delay: float = 0.5, limiter: "RateLimiter | None" = None) -> tuple[str, str] | None:
+    """Leiab CDX API-st kõige värskema õnnestunud hetktõmmise ENNE current_ts.
+
+    Tagastab (wayback_ts, original) või None.
+    """
+    q = urllib.parse.quote(strip_fragment(final_url), safe="")
+    url = ("https://web.archive.org/cdx/search/cdx?url=%s&output=json"
+           "&fl=timestamp,original&filter=statuscode:200&limit=-5" % q)
+    data = http_get(url, timeout, retries=2, delay=delay, limiter=limiter)
+    if data is None:
+        return None
+    try:
+        rows = json.loads(data.decode("utf-8", errors="ignore"))
+    except Exception:
+        return None
+    if not isinstance(rows, list) or len(rows) < 2:
+        return None
+    # Esimene rida on päis ['timestamp','original'], ülejäänud tõusvas järjekorras.
+    for row in reversed(rows[1:]):
+        if not isinstance(row, list) or len(row) < 2:
+            continue
+        ts, original = str(row[0]), str(row[1])
+        if ts.isdigit() and ts < current_ts and original.startswith("http"):
+            return ts, original
+    return None
+
+
+# -----------------------------------------------------------------------------
+# Sõrmejälg
+# -----------------------------------------------------------------------------
+def fingerprint(raw: bytes, fname: str, allikas: str) -> dict:
+    """Arvutab isikkooseisu sõrmejälje (ilma loetavate nimedeta)."""
+    text = raw.decode("utf-8", errors="ignore")
+    r = roster_extract.extract_html(text, fname, allikas)
+    return {
+        "meetod": r["meetod"],
+        "isikute_arv": r["isikute_arv"],
+        "koosseisu_sha": r["koosseisu_sha"],
+        "ametite_sha": r["ametite_sha"],
+    }
+
+
+def classify(prev: dict, cur: dict) -> str | None:
+    """Tagastab 'koosseis', 'ametikohad', 'KAHTLANE' või None."""
+    vana = int(prev.get("isikute_arv") or 0)
+    uus = int(cur.get("isikute_arv") or 0)
+
+    # Quality gate: tühi/väga väike leht ei ole võrreldav.
+    if cur.get("meetod") == "puudub" or uus < 3:
+        return None
+
+    # Eelmine hetktõmmis oli tühi/katkine, praegune on loetav – see on
+    # peaaegu alati lehe/parseri paranemine, mitte massiline palkamine.
+    if vana == 0 and uus > 0:
+        return "KAHTLANE"
+
+    # Sanity: liiga suur hüpe on peaaegu alati parseri/lehe tõrge.
+    if vana and (abs(uus - vana) / float(vana)) > 0.5:
+        return "KAHTLANE"
+
+    if prev.get("koosseisu_sha") != cur.get("koosseisu_sha"):
+        return "koosseis"
+    if prev.get("ametite_sha") != cur.get("ametite_sha"):
+        return "ametikohad"
+    return None
+
+
+# -----------------------------------------------------------------------------
+# Baseline (state/roster-baseline.tsv) – ainult hashid + arvud + viited
+# -----------------------------------------------------------------------------
+BASELINE_HEADER = (
+    "# final_url<TAB>wayback_ts<TAB>iso<TAB>koosseisu_sha<TAB>ametite_sha"
+    "<TAB>isikute_arv<TAB>meetod<TAB>viimane_kontroll_iso\n"
+    "# Ainult isikkooseisu sõrmejäljed ja viited – nimesid ega ametikohti ei salvestata.\n"
+)
+
+
+def load_baseline(path: str) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    if not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if not line.strip() or line.startswith("#"):
+                continue
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) < 7 or not cols[0].startswith("http"):
+                continue
+            try:
+                out[cols[0]] = {
+                    "wayback_ts": cols[1],
+                    "iso": cols[2],
+                    "koosseisu_sha": cols[3],
+                    "ametite_sha": cols[4],
+                    "isikute_arv": int(cols[5] or 0),
+                    "meetod": cols[6],
+                    "viimane_kontroll_iso": cols[7] if len(cols) > 7 else "",
+                }
+            except (ValueError, IndexError):
+                continue
+    return out
+
+
+def save_baseline(path: str, data: dict[str, dict]) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(BASELINE_HEADER)
+        for url in sorted(data):
+            b = data[url]
+            fh.write("%s\t%s\t%s\t%s\t%s\t%d\t%s\t%s\n" % (
+                url, b["wayback_ts"], b["iso"], b["koosseisu_sha"],
+                b["ametite_sha"], int(b["isikute_arv"] or 0), b["meetod"],
+                b["viimane_kontroll_iso"]))
+    os.replace(tmp, path)
+
+
+def baseline_row(url: str, wayback_ts: str, fp: dict) -> dict:
+    return {
+        "wayback_ts": wayback_ts,
+        "iso": ts_to_iso(wayback_ts),
+        "koosseisu_sha": fp["koosseisu_sha"],
+        "ametite_sha": fp["ametite_sha"],
+        "isikute_arv": fp["isikute_arv"],
+        "meetod": fp["meetod"],
+        "viimane_kontroll_iso": utc_now(),
+    }
+
+
+# -----------------------------------------------------------------------------
+# Kumulatiivne ajalugu (JSON on .md ja RSS-i allikas)
+# -----------------------------------------------------------------------------
+def load_history(path: str) -> dict:
+    if os.path.exists(path):
+        try:
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                data.setdefault("hoiatused", {})
+                return data
+        except Exception as e:
+            # Ära lase rikutud failil ajalugu vaikselt nullida – tee varukoopia
+            # (aastatepikkuse autonoomse töö puhul on ajalugu väärtuslik).
+            backup = path + ".corrupt"
+            try:
+                os.replace(path, backup)
+                sys.stderr.write("  ! ajalugu %s oli vigane (%s) – varukoopia: %s\n" % (path, e, backup))
+            except Exception:
+                sys.stderr.write("  ! ajalugu %s oli vigane (%s) – jätkatakse tühjalt\n" % (path, e))
+    return {"items": [], "hoiatused": {}}
+
+
+def save_history(path: str, history: dict) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(history, fh, ensure_ascii=False, indent=2)
+        fh.write("\n")
+    os.replace(tmp, path)
+
+
+def change_id(final_url: str, ts: str, muutus: str) -> str:
+    return hashlib.sha256(("%s|%s|%s" % (final_url, ts, muutus)).encode("utf-8")).hexdigest()[:16]
+
+
+def _ensure_parent(path: str) -> None:
+    """Loob sihtfaili kataloogi, kui see veel puudub (fresh clone'i kaitse)."""
+    d = os.path.dirname(path)
+    if d:
+        os.makedirs(d, exist_ok=True)
+
+
+# -----------------------------------------------------------------------------
+# Sisendi lugemine
+# -----------------------------------------------------------------------------
+def read_snapshot_entries(csv_path: str, category: str, skip_ignored: bool = True) -> list[dict]:
+    """Loeb snapshots.csv-st ainult eduka Wayback-URL-iga kategooria lehed.
+
+    `skip_ignored=True` jätab vahele IGNORED_DOMAINS-is olevad domeenid (nt
+    eesti.ee riigiportaal, mis on SPA ja toor-HTML-is tühi).
+    """
+    entries = []
+    with open(csv_path, encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            if (row.get("kategooria") or "").strip() != category:
+                continue
+            ava = (row.get("ava_koopia_url") or "").strip()
+            if not ava.startswith("http"):
+                continue
+            final_url = (row.get("final_url") or row.get("url") or "").strip()
+            if not final_url.startswith("http"):
+                continue
+            if skip_ignored and is_ignored_domain(final_url):
+                continue
+            entries.append({
+                "nimetus": (row.get("nimetus") or "").strip() or final_url,
+                "url": (row.get("url") or final_url).strip(),
+                "final_url": final_url,
+                "ava_url": ava,
+                "wayback_ts": wayback_ts_from_url(ava),
+            })
+    entries.sort(key=lambda e: e["final_url"])
+    return entries
+
+
+def read_all_watched_urls(csv_path: str) -> set[str]:
+    """Tagastab KÕIGI snapshots.csv-s olevate (jälgitavate) lehtede võtmed.
+
+    Kasutatakse baseline'i prügikoristuseks: kui URL on nimekirjadest
+    (master.txt/community.txt) eemaldatud, kaob see ka snapshots.csv-st ja me
+    saame selle jäänukrea baasist ära koristada.
+    """
+    keys: set[str] = set()
+    if not os.path.exists(csv_path):
+        return keys
+    with open(csv_path, encoding="utf-8-sig", newline="") as fh:
+        for row in csv.DictReader(fh):
+            final = (row.get("final_url") or row.get("url") or "").strip()
+            if final.startswith("http"):
+                keys.add(final)
+    return keys
+
+
+def read_local_entries(current_dir: str, previous_dir: str | None, csv_path: str | None) -> tuple[list[dict], dict[str, dict]]:
+    """Kohalik testimisrežiim: kahe päeva HTML-kaustad + (valikuline) snapshots.csv.
+
+    Tagastab (current_entries, previous_entries).
+    """
+    lookup: dict[str, str] = {}   # norm(nimetus) -> final_url
+    if csv_path and os.path.exists(csv_path):
+        with open(csv_path, encoding="utf-8-sig", newline="") as fh:
+            for row in csv.DictReader(fh):
+                name = (row.get("nimetus") or "").strip()
+                final = (row.get("final_url") or row.get("url") or "").strip()
+                if name and final.startswith("http"):
+                    lookup[norm(name)] = final
+
+    def build(directory: str) -> list[dict]:
+        out = []
+        if not directory or not os.path.isdir(directory):
+            return out
+        for fname in sorted(os.listdir(directory)):
+            if not fname.endswith(".html"):
+                continue
+            m = re.match(r"^\d+_(.+?)_(\d{14})_[0-9a-f]+\.html$", fname)
+            if not m:
+                continue
+            org, ts = m.group(1).replace("_", " "), m.group(2)
+            final_url = lookup.get(norm(org), "")
+            if not final_url:
+                # Ilma snapshots.csv-ta kasutame stabiilset näidis-URL-i.
+                slug = re.sub(r"[^a-z0-9]+", "-", norm(org)).strip("-")
+                final_url = "https://example.invalid/%s" % slug
+            out.append({
+                "nimetus": org,
+                "url": final_url,
+                "final_url": final_url,
+                "file": os.path.join(directory, fname),
+                "wayback_ts": ts,
+                "ava_url": wayback_snapshot_url(ts, final_url),
+            })
+        out.sort(key=lambda e: e["final_url"])
+        return out
+
+    current = build(current_dir)
+    previous = {e["final_url"]: e for e in build(previous_dir)}
+    return current, previous
+
+
+# -----------------------------------------------------------------------------
+# Väljundid
+# -----------------------------------------------------------------------------
+def _shield(label: str, value: str, color: str) -> str:
+    """shields.io märk (badge) – väärtused URL-kodeeritakse."""
+    q = urllib.parse.quote
+    return "![%s](https://img.shields.io/badge/%s-%s-%s)" % (label, q(label), q(value), color)
+
+
+def _render_md_table(items: list[dict]) -> list[str]:
+    out = [
+        "| Kuupäev (Eesti aeg) | Asutus | Muutus | Isikuid (enne → pärast) | Arhiveeritud koopiad (Wayback) | Originaal |",
+        "|---|---|---|---|---|---|",
+    ]
+    for it in items:
+        iso = it.get("snapshot_parast_iso") or it.get("avastatud_utc") or utc_now()
+        dt = estonian_time(safe_parse_utc(iso))
+        if it["muutus"] == "koosseis":
+            typ = "👥 koosseis"
+        else:
+            typ = "📋 ametikohad"
+        out.append("| %s | **%s** | %s | %d → %d | [enne](%s) → [pärast](%s) | [%s](%s) |" % (
+            dt.strftime("%d.%m.%Y %H:%M"),
+            md_escape(it["asutus"]),
+            typ,
+            it["isikuid_enne"], it["isikuid_parast"],
+            it["snapshot_enne_url"], it["snapshot_parast_url"],
+            md_escape(it["nimetus"]), it["final_url"]))
+    return out
+
+
+def _render_md_recent(it: dict) -> list[str]:
+    iso = it.get("snapshot_parast_iso") or it.get("avastatud_utc") or utc_now()
+    dt = estonian_time(safe_parse_utc(iso))
+    emoji = "👥" if it["muutus"] == "koosseis" else "📋"
+    typ = "koosseis muutus" if it["muutus"] == "koosseis" else "ametikohad muutusid"
+    return [
+        "- **%s** · %s **%s** — %s (%d → %d isikut)" % (
+            dt.strftime("%d.%m.%Y %H:%M"), emoji, md_escape(it["asutus"]), typ,
+            it["isikuid_enne"], it["isikuid_parast"]),
+        "  - Arhiiv: [enne](%s) → [pärast](%s) · [Originaal](%s)" % (
+            it["snapshot_enne_url"], it["snapshot_parast_url"], it["final_url"]),
+    ]
+
+
+def render_md(history: dict, feed_url: str, tracked: int = 0, repo_url: str = "") -> str:
+    """Renderdab professionaalse, kumulatiivse isikkooseisu muudatuste logi."""
+    items = [i for i in history.get("items", []) if i.get("staatus") == "muutus"]
+    generated_iso = history.get("generated_at_utc") or utc_now()
+    gen_local = estonian_time(safe_parse_utc(generated_iso))
+    total = len(items)
+
+    raw_base = ""
+    if repo_url:
+        raw_base = repo_url.replace("github.com", "raw.githubusercontent.com").rstrip("/") + "/main"
+    snapshots_url = (raw_base + "/exports/snapshots.csv") if raw_base else "./exports/snapshots.csv"
+    wiki_url = ("https://github.com/accessone67/eesti-veebiarhiveerija/wiki/"
+                "Isikkooseisu-muudatuste-j%C3%A4lgimine")
+
+    badges = [
+        _shield("uuendatud", gen_local.strftime("%d.%m.%Y"), "blue"),
+        _shield("muudatusi kokku", str(total), "brightgreen" if total else "lightgrey"),
+    ]
+    if tracked > 0:
+        badges.append(_shield("jälgitavaid lehti", str(tracked), "lightgrey"))
+
+    lines = [
+        "# Isikkooseisu muudatuste logi",
+        "",
+        " ".join(badges),
+        "",
+        "> Automaatne, **kumulatiivne** register avaliku sektori asutuste **isikkooseisu**",
+        "> (personali) muutustest. Muutus tuvastatakse **Wayback Machine'i** arhiveeritud",
+        "> koopiate võrdlemisel – originaallehti ei külastata. Siin on ainult **viited** ja",
+        "> **arvud**; nimesid, ametikohti ega kontaktandmeid ei salvestata.",
+        "",
+        "| | |",
+        "|---|---|",
+        "| 🕒 **Viimati uuendatud** | %s |" % gen_local.strftime("%d.%m.%Y %H:%M %Z"),
+        "| 📊 **Muudatusi kokku** | %d |" % total,
+        "| 🔔 **RSS-voog** | [roster-muudatused.xml](%s) |" % feed_url,
+        "| 📋 **Kõik arhiveeritud lehed** | [snapshots.csv](%s) |" % snapshots_url,
+        "| 📖 **Lugemisjuhend** | [Wiki: Isikkooseisu muudatuste jälgimine](%s) |" % wiki_url,
+        "",
+        "---",
+        "",
+    ]
+
+    if not items:
+        lines += [
+            "## 📭 Muudatused",
+            "",
+            "> Hetkel ei ole ühtegi isikkooseisu muudatust tuvastatud. Esimesed kanded ilmuvad",
+            "> siia automaatselt, kui mõne asutuse isikkooseis arhiveeritud koopiate vahel muutub.",
+            "",
+        ]
+    elif len(items) <= 5:
+        lines.append("## 📜 Muudatuste ajalugu")
+        lines.append("")
+        lines += _render_md_table(items)
+        lines.append("")
+    else:
+        lines += [
+            "## 📌 Viimased muudatused",
+            "",
+        ]
+        for it in items[:5]:
+            lines += _render_md_recent(it)
+        lines += [
+            "",
+            "## 📜 Kogu ajalugu",
+            "",
+            "<details>",
+            "<summary>Näita kõiki %d kirjet</summary>" % total,
+            "",
+        ]
+        lines += _render_md_table(items)
+        lines += [
+            "",
+            "</details>",
+            "",
+        ]
+
+    lines += [
+        "---",
+        "",
+        "## 🔍 Kuidas seda logi lugeda",
+        "",
+        "- **Kuupäev** – hetktõmmise aeg (Eesti aeg), millal muutus arhiveeritud koopias ilmnes.",
+        "- **Isikuid (enne → pärast)** – tuvastatud isikkooseisu suurus; arv ei avalda, kes täpselt.",
+        "- **Arhiveeritud koopiad (Wayback)** – kaks püsivat linki Internet Archive'i: `enne`",
+        "  (eelmine seis) ja `pärast` (uus seis).",
+        "- **Originaal** – link asutuse praegusele lehele.",
+        "",
+        "Muutuse sisu kontrollimiseks ava link **pärast** ja võrdle seda lingiga **enne** –",
+        "näed täpselt, mis kahe arhiveeritud koopia vahel muutus.",
+        "",
+        "## 🛡️ Metoodika ja privaatsus",
+        "",
+        "- Võrdlus toimub **ainult Wayback Machine'i** koopiate põhjal; originaalservereid ei külastata.",
+        "- Isikkooseisust arvutatakse **sõrmejäljed** (räsid) ja võrreldakse; sellesse faili ega",
+        "  gitti ei salvestata nimesid, ametikohti ega kontaktandmeid.",
+        "- Järsud, üle 50% hüpped ja tühjad lehed loetakse pigem lehe/parseri tõrkeks ning neid",
+        "  logisse **ei** kanta.",
+        "- Logi on **kumulatiivne**: uued kanded lisatakse ettepoole, vanu ei kustutata.",
+        "",
+        "---",
+        "",
+        "_Fail genereeritakse automaatselt arhiveerimisjooksu järel (`detect_isikkooseis.py`). · "
+        "RSS: [roster-muudatused.xml](%s) · Alusandmed: [snapshots.csv](%s)_" % (feed_url, snapshots_url),
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def md_escape(s: str) -> str:
+    return s.replace("|", "\\|").replace("\n", " ")
+
+
+def xml_escape(s: str) -> str:
+    return html.escape(s, quote=True)
+
+
+def render_rss(history: dict, feed_url: str, repo_url: str) -> str:
+    items = [i for i in history.get("items", []) if i.get("staatus") == "muutus"]
+    now = datetime.now(timezone.utc)
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+        "  <channel>",
+        "    <title>%s</title>" % xml_escape("Eesti avaliku veebi arhiiv – isikkooseisu muudatused"),
+        "    <link>%s</link>" % xml_escape(repo_url),
+        "    <description>%s</description>" % xml_escape(
+            "Automaatsed teavitused avaliku sektori asutuste isikkooseisu (personali) muutustest. "
+            "Kirje sisaldab linki Wayback Machine'i arhiveeritud koopiale ja originaallehele."),
+        "    <language>et</language>",
+        "    <lastBuildDate>%s</lastBuildDate>" % rfc822(now),
+        "    <atom:link href=\"%s\" rel=\"self\" type=\"application/rss+xml\"/>" % xml_escape(feed_url),
+    ]
+    for it in items:
+        dt = safe_parse_utc(it.get("avastatud_utc") or utc_now())
+        title = "%s – %s" % (it["asutus"], "koosseis muutus" if it["muutus"] == "koosseis" else "ametikohad muutusid")
+        if it["muutus"] == "koosseis":
+            lead = "Isikkooseis muutus: <strong>%d → %d</strong> isikut." % (
+                it["isikuid_enne"], it["isikuid_parast"])
+        else:
+            lead = "Ametikohad muutusid (isikuid: <strong>%d</strong>)." % it["isikuid_parast"]
+        # NB! HTML-sildid jäetakse siin tahtlikult alles (RSS-i description on HTML),
+        # aga dünaamilised väärtused (nimed, URL-id) tuleb eraldi eskeipida.
+        enne = xml_escape(it.get("snapshot_enne_url") or "")
+        parast = xml_escape(it.get("snapshot_parast_url") or "")
+        orig = xml_escape(it.get("final_url") or "")
+        name = xml_escape(it.get("nimetus") or it.get("asutus") or "")
+        desc = (
+            "<p>%s</p>"
+            "<p>Arhiveeritud (Wayback): <a href=\"%s\">enne</a> → <a href=\"%s\">pärast</a></p>"
+            "<p>Originaal: <a href=\"%s\">%s</a></p>"
+        ) % (lead, enne, parast, orig, name)
+        lines += [
+            "    <item>",
+            "      <title>%s</title>" % xml_escape(title),
+            "      <link>%s</link>" % xml_escape(it.get("snapshot_parast_url") or ""),
+            "      <guid isPermaLink=\"false\">%s</guid>" % xml_escape(it.get("id") or ""),
+            "      <pubDate>%s</pubDate>" % rfc822(dt),
+            "      <description>%s</description>" % desc,
+            "    </item>",
+        ]
+    lines += [
+        "  </channel>",
+        "</rss>",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+# -----------------------------------------------------------------------------
+# Ühe lehe analüüs (allalaadimine + sõrmejäljestamine)
+# -----------------------------------------------------------------------------
+def analyze_entry(entry: dict, baseline: dict, previous: dict, args, limiter) -> tuple[dict | None, dict | None, str]:
+    """Laeb ja sõrmejäljestab ühe lehe praeguse (ja vajadusel eelmise) seisu.
+
+    Tagastab (cur, prev, prev_ts):
+      - `cur=None` – praegust ei saanud (allalaadimine/lugemine ebaõnnestus);
+      - `prev=None` – võrdlusbaasi pole (uus leht või CDX-st eelmist ei leidnud).
+
+    Pretsedents eelmise seisu valikul on sama mis varasemas järjestikuses
+    loogikas: 1) baseline, 2) kohalik eelmise päeva kaust, 3) Waybacki CDX.
+    """
+    key = entry["final_url"]
+    local = bool(entry.get("file"))
+    try:
+        # Praegune hetktõmmis.
+        if local:
+            try:
+                with open(entry["file"], "rb") as fh:
+                    raw = fh.read()
+            except Exception as e:
+                sys.stderr.write("  ! faili lugemine ebaõnnestus: %s (%s)\n" % (entry["file"], e))
+                return None, None, ""
+        else:
+            raw = download_snapshot(entry["ava_url"], args.timeout, args.delay, limiter)
+            if raw is None:
+                return None, None, ""
+        cur = fingerprint(raw, entry.get("file") or entry["nimetus"], "local" if local else "wayback")
+
+        # Eelmine hetktõmmis.
+        prev = baseline.get(key)
+        prev_ts = None
+        if prev is not None:
+            prev = dict(prev)
+            prev_ts = prev.get("wayback_ts") or ""
+        elif local and key in previous:
+            p = previous[key]
+            try:
+                with open(p["file"], "rb") as fh:
+                    praw = fh.read()
+            except Exception:
+                praw = None
+            if praw is not None:
+                prev = {
+                    "wayback_ts": p["wayback_ts"],
+                    "iso": ts_to_iso(p["wayback_ts"]),
+                    **fingerprint(praw, p["file"], "local-previous"),
+                }
+                prev_ts = p["wayback_ts"]
+        elif not local:
+            # Esimene jooks: otsi Waybackist kõige värskem varasem õnnestunud hetktõmmis.
+            cdx = cdx_previous(key, entry["wayback_ts"], args.timeout, args.delay, limiter)
+            if cdx is not None:
+                pts, poriginal = cdx
+                praw = download_snapshot(wayback_snapshot_url(pts, poriginal), args.timeout, args.delay, limiter)
+                if praw is not None:
+                    prev = {
+                        "wayback_ts": pts,
+                        "iso": ts_to_iso(pts),
+                        "original": poriginal,
+                        **fingerprint(praw, "%s_%s" % (entry["nimetus"], pts), "wayback-prev"),
+                    }
+                    prev_ts = pts
+        return cur, prev, prev_ts
+    except Exception as e:  # turvavõrk: üks vigane leht ei tohi jooksu peatada
+        sys.stderr.write("  ! viga lehel %s: %s\n" % (key, e))
+        return None, None, ""
+
+
+# -----------------------------------------------------------------------------
+# Pealoogika
+# -----------------------------------------------------------------------------
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Tuvasta isikkooseisu muutused Waybacki hetktõmmistelt.")
+    ap.add_argument("--snapshots-csv", default="exports/snapshots.csv")
+    ap.add_argument("--baseline", default="state/roster-baseline.tsv")
+    ap.add_argument("--changelog", default="ISIKKOOSEIS-MUUDATUSED.md")
+    ap.add_argument("--json", default="exports/roster-muudatused.json")
+    ap.add_argument("--rss", default="exports/roster-muudatused.xml")
+    ap.add_argument("--category", default=DEFAULT_CATEGORY)
+    ap.add_argument("--workers", type=int, default=4,
+                    help="paralleelsete allalaadimiste arv (1 = järjestikune; vaikimisi 4)")
+    ap.add_argument("--delay", type=float, default=0.3,
+                    help="minimaalne paus sekundites kahe Waybacki päringu vahel (globaalne piiraja)")
+    ap.add_argument("--timeout", type=int, default=40)
+    ap.add_argument("--limit", type=int, default=0, help="max lehtede arv (0 = kõik)")
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-default-ignore", action="store_true",
+                    help="ära ignoreeri vaikimisi domeene (nt eesti.ee)")
+    ap.add_argument("--local-current", default=None, help="kohalik praeguse päeva HTML-kaust (test)")
+    ap.add_argument("--local-previous", default=None, help="kohalik eelmise päeva HTML-kaust (test)")
+    args = ap.parse_args()
+
+    repo = os.environ.get("GITHUB_REPOSITORY", "accessone67/eesti-veebiarhiveerija")
+    ref = os.environ.get("GITHUB_REF_NAME", "main")
+    if os.environ.get("GITHUB_REPOSITORY"):
+        feed_base = "https://raw.githubusercontent.com/%s/%s" % (repo, ref)
+    else:
+        feed_base = ""
+    feed_url = (feed_base + "/exports/roster-muudatused.xml") if feed_base else args.rss
+    repo_url = "https://github.com/%s" % repo
+
+    baseline = load_baseline(args.baseline)
+    history = load_history(args.json)
+    existing_ids = {it.get("id") for it in history.get("items", []) if it.get("id")}
+    new_items: list[dict] = []
+
+    # 1) Sisend: tootmisrežiim (CSV + Wayback) või kohalik testimisrežiim.
+    if args.local_current:
+        current, previous = read_local_entries(
+            args.local_current, args.local_previous, args.snapshots_csv)
+    else:
+        current = read_snapshot_entries(
+            args.snapshots_csv, args.category, skip_ignored=not args.no_default_ignore)
+        previous = {}
+
+    if args.limit > 0:
+        current = current[:args.limit]
+
+    if not current:
+        print("Pole ühtegi võrreldavat lehte – lõpetan.")
+        return 0
+
+    # 2) Laadi alla ja sõrmejäljesta kõik lehed (vajadusel paralleelselt).
+    #    Võrgupäringuid piirab globaalne RateLimiter, nii et --workers kiirendab,
+    #    aga Wayback Machine'i ei uputata.
+    limiter = RateLimiter(args.delay) if not args.local_current else None
+    analyzed: list[tuple[dict, dict | None, dict | None, str]] = []
+    if args.workers > 1 and not args.local_current:
+        with ThreadPoolExecutor(max_workers=args.workers) as ex:
+            futs = {ex.submit(analyze_entry, e, baseline, previous, args, limiter): e for e in current}
+            for fut in as_completed(futs):
+                e = futs[fut]
+                try:
+                    cur, prev, prev_ts = fut.result()
+                except Exception as exc:  # turvavõrk lõime tasemel
+                    sys.stderr.write("  ! töö lõpetas erindiga %s: %s\n" % (e["final_url"], exc))
+                    cur, prev, prev_ts = None, None, ""
+                analyzed.append((e, cur, prev, prev_ts))
+        # Taasta määrav järjekord (väljundid olgu iga jooksuga identsed).
+        analyzed.sort(key=lambda t: t[0]["final_url"])
+    else:
+        for e in current:
+            cur, prev, prev_ts = analyze_entry(e, baseline, previous, args, limiter)
+            analyzed.append((e, cur, prev, prev_ts))
+
+    # 3) Võrdle tulemused (võrguvaba) ja uuenda baas/ajalugu.
+    processed = 0
+    changed = 0
+    skipped = 0
+    for entry, cur, prev, prev_ts in analyzed:
+        processed += 1
+        key = entry["final_url"]
+
+        if cur is None:
+            skipped += 1
+            continue
+
+        if prev is None:
+            # Võrdlusbaasi pole – loo baas, muutust ei emiteeri.
+            baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
+            continue
+
+        prev_ts = prev_ts or prev.get("wayback_ts") or ""
+        same = (prev.get("koosseisu_sha") == cur["koosseisu_sha"]
+                and prev.get("ametite_sha") == cur["ametite_sha"])
+
+        if same:
+            baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
+            continue
+
+        # Tühi/katkine praegune snapshot: ära kirjuta head baasi üle ega
+        # emiteeri „kõik lahkusid" valemuutust. Kui ka eelmine oli tühi,
+        # uuendame vaid ajatemplit (et baas ei vananeks asjata).
+        if cur["meetod"] == "puudub" or int(cur["isikute_arv"] or 0) == 0:
+            if not (int(prev.get("isikute_arv") or 0)):
+                baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
+            continue
+
+        muutus = classify(prev, cur)
+        if muutus is None:
+            # Nt väike leht, mida ei tohi diffta – uuenda baas, aga ära emiteeri.
+            baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
+            continue
+
+        status = "kahtlane" if muutus == "KAHTLANE" else "muutus"
+        record = {
+            "id": change_id(key, entry["wayback_ts"], muutus),
+            "avastatud_utc": utc_now(),
+            "staatus": status,
+            "muutus": muutus,
+            "asutus": entry["nimetus"],
+            "nimetus": entry["nimetus"],
+            "url": entry["url"],
+            "final_url": key,
+            "isikuid_enne": int(prev.get("isikute_arv") or 0),
+            "isikuid_parast": int(cur["isikute_arv"] or 0),
+            "meetod": cur["meetod"],
+            "snapshot_enne_ts": prev_ts,
+            "snapshot_enne_iso": ts_to_iso(prev_ts) if prev_ts else "",
+            "snapshot_enne_url": wayback_snapshot_url(prev_ts, prev.get("original") or key) if prev_ts else "",
+            "snapshot_parast_ts": entry["wayback_ts"],
+            "snapshot_parast_iso": ts_to_iso(entry["wayback_ts"]),
+            "snapshot_parast_url": wayback_snapshot_url(entry["wayback_ts"], key),
+            "koosseisu_sha_enne": prev.get("koosseisu_sha", ""),
+            "koosseisu_sha_parast": cur["koosseisu_sha"],
+            "ametite_sha_enne": prev.get("ametite_sha", ""),
+            "ametite_sha_parast": cur["ametite_sha"],
+        }
+
+        if muutus == "KAHTLANE":
+            # Parseritõrge kahtlus – baasi EI uuendata, et järgmine jooks võrdleks
+            # taas viimase hea seisu vastu. Hoiatus EI lähe kumulatiivsesse ajalukku
+            # (see kasvaks igal jooksul lõputult, sest igal jooksul on uus snapshoti
+            # ajatempel); alles jääb vaid viimane seis URL-i kohta.
+            history.setdefault("hoiatused", {})[key] = record
+            skipped += 1
+            continue
+
+        # Päris muutus: uuenda baas ja lisa kumulatiivsesse ajalukku.
+        baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
+        if record["id"] not in existing_ids:
+            new_items.append(record)
+            existing_ids.add(record["id"])
+            changed += 1
+
+    # 3a) Baseline'i prügikoristus: eemalda read, mille URL-i enam nimekirjades
+    #     (master.txt/community.txt) ei ole. Ainult tootmisrežiimis – kohalikus
+    #     testimisrežiimis võib baas sisaldada näidis-URL-e (example.invalid).
+    if not args.local_current and os.path.exists(args.snapshots_csv):
+        watched = read_all_watched_urls(args.snapshots_csv)
+        # Kaitse: kui snapshots.csv on tühi/vigane, EI tohi kogu baasi kustutada.
+        if watched:
+            stale = [u for u in baseline if u not in watched]
+            for u in stale:
+                del baseline[u]
+            if stale:
+                print("Baseline'i prügikoristus: eemaldatud %d vananenud rida." % len(stale))
+            # Sama koristus ka hoiatuskirjetele, et needki lõputult ei koguneks.
+            h_stale = [u for u in history.get("hoiatused", {}) if u not in watched]
+            for u in h_stale:
+                history["hoiatused"].pop(u, None)
+            if h_stale:
+                print("Hoiatuskirjete prügikoristus: eemaldatud %d vananenud rida." % len(h_stale))
+
+    # 3b) Kumulatiivne ajalugu: uued (uusimad ees) + vanad alles.
+    history["items"] = new_items + history.get("items", [])[:]
+    # Eemalda võimalikud täpsed duplikaadid id järgi.
+    seen = set()
+    deduped = []
+    for it in history["items"]:
+        if it.get("id") in seen:
+            continue
+        seen.add(it["id"])
+        deduped.append(it)
+    history["items"] = deduped
+    history["title"] = "Eesti avaliku veebi arhiiv – isikkooseisu muudatused"
+    history["description"] = ("Isikkooseisu muutuste logi. Ainult viited Wayback Machine'i "
+                              "arhiveeritud koopiatele ja originaallehtedele – nimesid ei salvestata.")
+    history["generated_at_utc"] = utc_now()
+
+    # 4) Kirjuta väljundid.
+    if args.dry_run:
+        print("DRY-RUN: kirjutamine vahele jäetud.")
+    else:
+        save_baseline(args.baseline, baseline)
+        save_history(args.json, history)
+        _ensure_parent(args.changelog)
+        with open(args.changelog, "w", encoding="utf-8") as fh:
+            fh.write(render_md(history, feed_url, tracked=len(current), repo_url=repo_url))
+        _ensure_parent(args.rss)
+        with open(args.rss, "w", encoding="utf-8") as fh:
+            fh.write(render_rss(history, feed_url, repo_url))
+
+    print("Töödeldud lehti: %d | muutusi: %d | kahtlaseid/vahele jäetud: %d" % (processed, changed, skipped))
+
+    # GitHub Actions'i step-summary nähtavuseks.
+    summary = os.environ.get("GITHUB_STEP_SUMMARY")
+    if summary:
+        try:
+            with open(summary, "a", encoding="utf-8") as fh:
+                fh.write("## Isikkooseisu muutuste tuvastamine\n\n")
+                fh.write("- Töödeldud lehti: %d\n" % processed)
+                fh.write("- Muutusi: %d\n" % changed)
+                fh.write("- Kahtlaseid/vahele jäetud: %d\n" % skipped)
+                muutused = [i for i in new_items if i.get("staatus") == "muutus"]
+                if muutused:
+                    fh.write("\n### Tuvastatud muutused\n\n")
+                    for it in muutused:
+                        fh.write("- **%s** – %s (%d → %d isikut) — [Wayback](%s) · [Originaal](%s)\n" % (
+                            it["asutus"],
+                            "koosseis muutus" if it["muutus"] == "koosseis" else "ametikohad muutusid",
+                            it["isikuid_enne"], it["isikuid_parast"],
+                            it["snapshot_parast_url"], it["final_url"]))
+                fh.write("\n")
+        except Exception:
+            pass
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

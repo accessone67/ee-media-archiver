@@ -12,6 +12,8 @@ See leht näitab Eesti avaliku veebi automaatse arhiveerimise hetkeseisu. Iga le
 | Tööriist | Link |
 |---|---|
 | 📊 Exceli tabel (kõik lehed) | [Laadi alla snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
+| 👥 Isikkooseisu muudatused | [Vaata ISIKKOOSEIS-MUUDATUSED.md](./ISIKKOOSEIS-MUUDATUSED.md) |
+| 🔔 Isikkooseisu RSS | [Telli roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml) |
 | 🔔 RSS/Atom teavitused | [Telli events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |
 | ➕ Uue lehe soovitamine | [Täida veebivorm](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=lisa-url.yml) |
 | 📖 Käsiraamat ajakirjanikele ja kogukonnale | [Ava Wiki](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) |

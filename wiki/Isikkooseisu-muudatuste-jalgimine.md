@@ -1,0 +1,76 @@
+# Isikkooseisu muudatuste jälgimine
+
+See leht selgitab, kuidas projekt tuvastab avaliku sektori asutuste
+**isikkooseisu** (personali, kontaktide nimekirja) muutusi ja kuidas ajakirjanik
+või kodanik saab neid muutusi mugavalt jälgida – ilma ühegi tehnilise oskuseta.
+
+## Mis on isikkooseisu muudatus?
+
+Paljud asutused avaldavad oma veebilehel kontaktide nimekirja: kes asutuses
+töötab, mis ametikohal ja millised on kontaktandmed. Kui sealt keegi **lisandub**,
+**lahkub** või kellegi **ametikoht muutub**, on see isikkooseisu muudatus – sageli
+avaliku huvi seisukohalt oluline signaal (uued juhid, nõunikud, pressiesindajad,
+struktuurimuutused).
+
+## Kuidas muudatus tuvastatakse?
+
+1. Arhiveerimispipeline salvestab iga lehe kaks korda ööpäevas
+   **Internet Archive'i Wayback Machine'i**.
+2. Pärast arhiveerimist võrdleb eraldi skript iga lehe **viimast** arhiveeritud
+   koopiat **eelmise õnnestunud** koopiaga.
+3. Võrdlus toimub **ainult Wayback Machine'i hetktõmmistelt** – originaallehti ei
+   külastata. Lehe isikkooseisust arvutatakse **sõrmejälg** (rüsi), mida
+   võrreldakse; nimesid ega ametikohti süsteem **gitti ei salvesta**.
+4. Kui sõrmejälg muutus, kirjutatakse sellest kumulatiivne märge koos
+   **Wayback Machine'i viitega** ja **originaallehe lingiga**.
+
+> ℹ️ **Mis jääb alles?** Ainult viide muutusele: asutuse nimi, muutuse tüüp,
+> isikute arvu muutus (enne → pärast) ning lingid arhiveeritud koopiatele ja
+> originaallehele. Konkreetseid nimesid, e-poste ega telefoninumbreid ei kopeerita.
+
+## Kust muutusi näeb?
+
+| Mida vajad? | Link | Milleks? |
+|---|---|---|
+| 👥 **Muudatuste logi** | [ISIKKOOSEIS-MUUDATUSED.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md) | Kumulatiivne, inimloetav nimekiri kõigist tuvastatud muutustest. |
+| 🔔 **RSS-voog** | [roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml) | Telli oma RSS-lugejasse ja saad muudatustest automaatselt teada. |
+| 📊 **Alusandmed** | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) | Kõikide lehtede hetkeseis ja viited koopiatele. |
+
+## Kuidas RSS-voogu tellida?
+
+1. Kopeeri voo aadress:
+   `https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml`
+2. Ava oma RSS-lugeja (näiteks Feedly, Inoreader, NewsBlur, Thunderbird või
+   mõni mobiilirakendus) ja vali **Lisa voog / Subscribe**.
+3. Kleebi aadress ja kinnita. Edaspidi näed uued isikkooseisu muudatused
+   automaatselt, nagu uudiste pealkirju.
+
+Iga voo kirje sisaldab:
+
+- asutuse nime ja muutuse tüüpi (koosseis või ametikohad),
+- linki **Wayback Machine'i arhiveeritud koopiale** (enne ja pärast),
+- linki **originaallehele**,
+- isikute arvu muutust (enne → pärast).
+
+## Kuidas muutust kontrollida ja artiklis viidata?
+
+1. Ava muudatuste logis huvipakkuv rida.
+2. Klõpsa lingil **„pärast“** – see avab Wayback Machine'is täpse arhiveeritud
+   koopia hetkest, mil muutus tuvastati.
+3. Võrdle lingiga **„enne“** – nii näed, mis on kahe koopia vahel muutunud.
+4. Artiklis viita arhiveeritud koopiale (Waybacki link on püsiv ja tõendusjõuline);
+   originaallehe link näitab, kus leht praegu asub.
+
+Täpsemad viitamisjuhised: [Viitamine ja tõendatavus](Viitamine-ja-toendatavus).
+
+## Mida süsteem teadlikult EI tee
+
+- **Ei salvesta nimesid ega ametikohti** giti loetaval kujul – ainult sõrmejäljed,
+  arvud ja viited.
+- **Ei külasta originaallehti** muutuste tuvastamisel – kogu võrdlus toimub
+  Wayback Machine'i arhiveeritud koopiate põhjal.
+- **Ei kustuta vanu kandeid** – muudatuste logi ja RSS-voog on kumulatiivsed,
+  ajalugu jääb alles.
+- **Ei kuuluta kahtlaseid hüppeid muutuseks** – kui isikute arv muutub järsult
+  üle 50% või leht on tühi, loetakse see pigem lehe/parseri tõrkeks kui
+  personalimuutuseks ja seda ei avaldata logis.

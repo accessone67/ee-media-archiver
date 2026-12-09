@@ -95,3 +95,16 @@ https://web.archive.org/web/20261207063800/https://www.riigikohus.ee/et/kontakti
   konkreetne veebileht, mitte alati kõik selle manused,
 - et leht nägi igal ajahetkel täpselt samasugune välja – koopia jäädvustab ühe
   konkreetse hetke.
+
+## Isikkooseisu muudatuste logi kasutamine allikana
+
+[Isikkooseisu muudatuste logi](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md)
+on automaatne **teavitus**, mitte ise tõend. Tõendiks kasuta alati Wayback
+Machine'i koopiaid, millele logi viitab:
+
+- **„pärast“** – arhiveeritud koopia hetkest, mil muutus tuvastati,
+- **„enne“** – eelmine koopia, millega võrreldi.
+
+Artiklis viita konkreetsele Waybacki koopiale (vt ülaltoodud viitemallid) ja
+vajadusel märkida, et muutus on tuvastatud projekti automaatse isikkooseisu
+võrdluse kaudu. Logi ise nimesid ei sisalda – need tuleb kontrollida koopiatest.

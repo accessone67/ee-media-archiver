@@ -68,6 +68,7 @@ shellcheck --severity=warning archive.sh dedupe.sh
 CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral:
 
 - Bashi süntaksit (`bash -n`) ja ShellChecki (`--severity=warning`),
+- Pythoni süntaksit (`python3 -m py_compile detect_isikkooseis.py roster_extract.py`),
 - ajakava ühtsust: `archive-snapshot.yml` cron peab kattuma `archive.sh`
   väärtustega `SCHEDULE_MINUTE_UTC` / `SCHEDULE_HOURS_UTC` (ja minut ei tohi olla
   `0`, sest siis jätab GitHub ajastatud jooksud kõrge koormuse tõttu vahele),
@@ -75,7 +76,7 @@ CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral
 - kõigi `.github/**/*.yml` failide YAML-i kehtivust,
 - nimekirjade (`master.txt`, `community.txt`) vormingut: CRLF-i puudumine,
   `https://` eesliide, ohtlike märkide puudumine ja `community.txt` 500 reegel,
-- kõigi seitsme `wiki/*.md` lehe olemasolu ja Wiki-lingireegleid,
+- kohustuslike `wiki/*.md` lehtede olemasolu ja Wiki-lingireegleid,
 - duplikaate (`bash dedupe.sh --check`),
 - suitsutesti (`archive.sh` kuivkäivitus + ekspordifailide kontroll).
 
@@ -91,6 +92,6 @@ GitHub Wiki-sse (töövoog `wiki-sync.yml`). Wiki-lehtede muutmisel:
 
 ## Aruandlus
 
-Iga jooksu järel uueneb **`STATUS.md`** ning `state/` ja `exports/` kataloogid.
-Need on automaatselt genereeritud failid – ära muuda neid käsitsi, sest järgmine
-arhiveerimisjooks kirjutab need üle.
+Iga jooksu järel uuenevad **`STATUS.md`**, **`ISIKKOOSEIS-MUUDATUSED.md`** ning
+`state/` ja `exports/` kataloogid. Need on automaatselt genereeritud failid –
+ära muuda neid käsitsi, sest järgmine arhiveerimisjooks kirjutab need üle.

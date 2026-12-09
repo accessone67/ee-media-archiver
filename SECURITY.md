@@ -21,8 +21,11 @@ Vastan nii kiiresti kui võimalik ja kinnitan paranduse enne avalikustamist.
 
 ## Mis on turvaprobleemi ulatuses
 
-- Skriptide (`archive.sh`, `dedupe.sh`) vead, mis võimaldavad volitamata
-  muudatusi repositooriumis või tundlike andmete leket.
+- Skriptide (`archive.sh`, `dedupe.sh`, `detect_isikkooseis.py`,
+  `roster_extract.py`) vead, mis võimaldavad volitamata muudatusi
+  repositooriumis või tundlike andmete leket.
+- Isikkooseisu andmete (nimed, ametikohad, kontaktandmed) lekkimine
+  repositooriumisse – neid ei tohi gitti kirjutada.
 - Saladuste (`IA_ACCESS_KEY`, `IA_SECRET_KEY`) lekkimine repositooriumi kaudu.
 - Töövoo seadistuse vead, mis laiendavad õigusi üle vajaliku.
 
@@ -44,5 +47,10 @@ Vastan nii kiiresti kui võimalik ja kinnitan paranduse enne avalikustamist.
   töövood piiravad õigused oma töö minimaalselt vajalikuni.
 - **Kogukonna sisend on piiratud** – välised panused lisatakse üksnes
   `community.txt` andmefaili ning pull requestid vaadatakse enne merge'imist üle.
+- **Isikkooseisu andmeid ei salvestata** – isikkooseisu muutuste tuvastamine
+  arvutab lehtedest ainult sõrmejäljed (räsid) ja isikute arvud; nimesid,
+  ametikohti ega kontaktandmeid ei kirjutata gitti (vt `ISIKKOOSEIS-MUUDATUSED.md`,
+  `state/roster-baseline.tsv`, `exports/roster-muudatused.json`).
 - **Skript ei käivita välist koodi** – see töötleb ainult URL-ide nimekirju ja
-  suhtleb üksnes `web.archive.org` API-ga.
+  suhtleb üksnes `web.archive.org` API-ga (nii arhiveerimine kui isikkooseisu
+  võrdlus).

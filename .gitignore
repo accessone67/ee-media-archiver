@@ -8,6 +8,13 @@ desktop.ini
 *.swo
 *~
 
+# Python
+__pycache__/
+*.pyc
+
+# Rikutud andmefailide varukoopiad (detect_isikkooseis.py load_history)
+*.corrupt
+
 # Ajutised failid
 *.tmp
 *.tmp.*

@@ -6,6 +6,70 @@ Vorming järgib standardit [Keep a Changelog 1.1.0](https://keepachangelog.com/e
 ning versiooninumbrid järgivad [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html)
 standardit.
 
+## [1.2.0] - 2026-12-09
+
+### Lisatud
+
+- **Isikkooseisu muudatuste tuvastamine** – uus skript `detect_isikkooseis.py`
+  käivitatakse automaatselt pärast Waybacki arhiveerimispipeline'i (`archive.sh`)
+  lõppu. See võrdleb iga avaliku sektori lehe viimast arhiveeritud hetktõmmist
+  eelmise õnnestunud hetktõmmisega **ainult Wayback Machine'i koopiate põhjal**
+  (originaallehti ei külastata). Isikkooseisust arvutatakse sõrmejäljed
+  (`koosseisu_sha`, `ametite_sha`) ja gitti salvestatakse ainult rüsid, isikute
+  arvud ja viited – nimesid ega ametikohti ei salvestata.
+- **`ISIKKOOSEIS-MUUDATUSED.md`** – kumulatiivne, inimloetav muudatuste logi
+  (asutus, muutuse tüüp, isikute arv enne → pärast, lingid Waybacki koopiatele
+  ja originaallehele). Vanu kandeid ei kustutata.
+- **`exports/roster-muudatused.xml`** – RSS 2.0 voog isikkooseisu muudatustest,
+  mida saab tellida tavalise RSS-lugejaga. Samuti masinloetav
+  `exports/roster-muudatused.json` (kumulatiivne ajalugu).
+- **`state/roster-baseline.tsv`** – lehe kaupa viimase hea seisu sõrmejälg
+  (räsi + arv + viide), et võrdlus oleks kiire ja ei nõuaks iga päev ajaloo
+  uuesti allalaadimist.
+- **Paralleelne allalaadimine** – `detect_isikkooseis.py --workers N` laeb
+  hetktõmmised mitme lõimega (vaikimisi 4). Globaalne lõimeturvaline
+  `RateLimiter` hoiab Waybacki päringute vahel vähemalt `--delay` (vaikimisi
+  0,3 s) sekundit, nii et serverit ei uputata; 429 korral viivitus kasvab.
+- **Baseline'i prügikoristus** – kui URL on `master.txt`/`community.txt`-st
+  eemaldatud (kadunud ka `snapshots.csv`-st), eemaldatakse selle vananenud
+  rida automaatselt `state/roster-baseline.tsv`-st.
+- **`roster_extract.py`** – isikkooseisu sõrmejälje ekstraktor (kolm tasandit:
+  struktuur, tabel, heuristika), mida kasutab `detect_isikkooseis.py`.
+- Töövoog `archive-snapshot.yml` käivitab tuvastuse arhiveerimise järel ja
+  commitib `ISIKKOOSEIS-MUUDATUSED.md` koos ülejäänud olekufailidega.
+- `lint.yml` kontrollib nüüd ka Pythoni failide süntaksit.
+
+### Muudetud
+
+- `STATUS.md` kiirtööriistade tabelisse lisati lingid isikkooseisu muudatuste
+  logile ja RSS-voo.
+- Wiki käsiraamatusse lisati leht „Isikkooseisu muudatuste jälgimine“ ja
+  uuendati külgriba.
+
+### Parandatud
+
+- **RSS `<description>`** saadeti varem topelt-eskeituna (feed-lugeja näitas
+  tooreid HTML-silte). Nüüd on kirjeldus päris HTML, dünaamilised väärtused
+  (nimed, URL-id) eskeitakse eraldi.
+- **Kahtlaste tuvastuste kuhjumine** – `KAHTLANE` kanded ei lähe enam
+  kumulatiivsesse ajalukku (iga jooks oleks lisanud uue kirje uue snapshoti
+  ajatempliga); alles jääb ainult viimane seis URL-i kohta (`hoiatused`).
+- **Rikutud ajaloo kaitse** – kui `roster-muudatused.json` on vigane, tehakse
+  sellest varukoopia (`.corrupt`) ega kirjutata ajalugu vaikselt üle.
+- **URL-i fragment** (`#...`) eemaldatakse CDX päringust ja toorlaadimisest,
+  et fragmendiga lehed (nt Eesti Kunstimuuseum) leiaksid eelmise hetktõmmise.
+- **Prügikoristuse kaitse** – baseline'i ei tühjendata, kui `snapshots.csv` on
+  tühi/vigane.
+- **Vigaste kuupäevade kaitse** – `safe_parse_utc()` ei lase käsitsi rikutud/
+  pärandajaloo vigasel kuupäeval tervet renderdamist kokku kukkuda.
+- **Pakkimisviiside tugi** – lisaks gzip-ile toetatakse ka zlib/deflate'i ning
+  tuvastatakse Waybacki „temporarily unavailable" vealehed.
+- **Hoiatuskirjete prügikoristus** – ka `hoiatused` kirjetest eemaldatakse URL-id,
+  mida enam ei jälgita.
+- **Ajapiirang tuvastusetapile** – töövoos jookseb `detect_isikkooseis.py` nüüd
+  `timeout 1800` sees, et aeglane võrk ei tarbiks kogu 350-minutilist
+  töövoo-eelarvet.
+
 ## [1.1.0] - 2026-12-09
 
 ### Lisatud

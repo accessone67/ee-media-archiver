@@ -30,6 +30,9 @@ jobs:
       - name: Bash süntaksikontroll
         run: bash -n archive.sh dedupe.sh
 
+      - name: Pythoni süntaksikontroll
+        run: python3 -m py_compile detect_isikkooseis.py roster_extract.py
+
       - name: ShellCheck
         run: |
           set -euo pipefail
@@ -180,13 +183,14 @@ jobs:
             Home.md
             _Sidebar.md
             Ajakirjaniku-kiirjuhend.md
+            Isikkooseisu-muudatuste-jalgimine.md
             Kogutavad-andmed-ja-kasutusjuhud.md
             Viitamine-ja-toendatavus.md
             Kogukonna-panus.md
             Metoodika-ja-piirangud.md
           )
 
-          # Kõik 7 kohustuslikku faili peavad olemas ja mittetühjad olema.
+          # Kõik 8 kohustuslikku faili peavad olemas ja mittetühjad olema.
           for f in "${required[@]}"; do
             if [[ ! -s "wiki/${f}" ]]; then
               echo "Viga: kohustuslik Wiki fail wiki/${f} puudub või on tühi." >&2

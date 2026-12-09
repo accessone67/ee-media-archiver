@@ -70,6 +70,14 @@ jobs:
           MAX_RUNTIME: ${{ inputs.max_runtime }}
         run: bash archive.sh
 
+      - name: Tuvasta isikkooseisu muutused (Wayback diff)
+        if: steps.checkout.outcome == 'success' && inputs.dry_run != true
+        # `timeout` hoiab tuvastusetapi oma eelarves: kui arhiveerimine on
+        # kasutanud peaaegu kogu 350 min töövoo-eelarve, ei tohi tuvastus
+        # tervet jooksu katkestada. Ebaõnnestumise korral commitib commit-etapp
+        # ikkagi arhiveerimise tulemused (roster jääb lihtsalt uuendamata).
+        run: timeout 1800 python3 detect_isikkooseis.py
+
       - name: Committi ja pushi automaatsed muudatused
         if: (success() || failure()) && steps.checkout.outcome == 'success' && inputs.dry_run != true
         run: |
@@ -80,7 +88,7 @@ jobs:
           # Sihitud failid: inimloetavad põhifailid + masinloetav state/ +
           # kogukonna ekspordid exports/ (lisatakse ainult olemasolevad).
           existing=()
-          for f in master.txt community.txt STATUS.md; do
+          for f in master.txt community.txt STATUS.md ISIKKOOSEIS-MUUDATUSED.md; do
             [[ -f "${f}" ]] && existing+=("${f}")
           done
           [[ -d state ]] && existing+=(state)
