@@ -593,8 +593,11 @@ def render_md(history: dict, feed_url: str, tracked: int = 0, repo_url: str = ""
     if repo_url:
         raw_base = repo_url.replace("github.com", "raw.githubusercontent.com").rstrip("/") + "/main"
     snapshots_url = (raw_base + "/exports/snapshots.csv") if raw_base else "./exports/snapshots.csv"
+    # NB! Wiki lehe failinimi on ASCII-kujul ("jalgimine", ilma täpitähtedeta) –
+    # sellega peab ka URL täpselt kattuma.
     wiki_url = ("https://github.com/accessone67/eesti-veebiarhiveerija/wiki/"
-                "Isikkooseisu-muudatuste-j%C3%A4lgimine")
+                "Isikkooseisu-muudatuste-jalgimine")
+    wiki_rss_url = wiki_url + "#kuidas-rss-voogu-tellida"
 
     badges = [
         _shield("uuendatud", gen_local.strftime("%d.%m.%Y"), "blue"),
@@ -617,7 +620,7 @@ def render_md(history: dict, feed_url: str, tracked: int = 0, repo_url: str = ""
         "|---|---|",
         "| 🕒 **Viimati uuendatud** | %s |" % gen_local.strftime("%d.%m.%Y %H:%M %Z"),
         "| 📊 **Muudatusi kokku** | %d |" % total,
-        "| 🔔 **RSS-voog** | [roster-muudatused.xml](%s) |" % feed_url,
+        "| 🔔 **RSS-voog** | [roster-muudatused.xml](%s) · [tellimise juhend](%s) |" % (feed_url, wiki_rss_url),
         "| 📋 **Kõik arhiveeritud lehed** | [snapshots.csv](%s) |" % snapshots_url,
         "| 📖 **Lugemisjuhend** | [Wiki: Isikkooseisu muudatuste jälgimine](%s) |" % wiki_url,
         "",

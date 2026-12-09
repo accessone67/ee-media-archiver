@@ -83,7 +83,7 @@ Lisaks lehtede arhiveerimisele tuvastab projekt automaatselt, kui mõne asutuse
   kaudu saab sellest automaatselt teada.
 
 Täpsem ülevaade: Wiki leht
-[Isikkooseisu muudatuste jälgimine](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Isikkooseisu-muudatuste-j%C3%A4lgimine).
+[Isikkooseisu muudatuste jälgimine](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Isikkooseisu-muudatuste-jalgimine).
 
 ## URL-ide lisamine
 
