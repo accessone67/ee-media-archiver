@@ -22,8 +22,10 @@
 ## 1. Kokkuvõte
 
 1. Projekt arhiveerib **üksnes avalikult, ilma sisselogimiseta kättesaadavaid
-   veebilehti** – avaliku sektori kontakt- ja infolehti ning meediaväljaandeid –
-   saates need Internet Archive'i Wayback Machine'i (*Save Page Now*) arhiivi.
+   veebilehti** – avaliku sektori kontakt- ja infolehti (sealhulgas jõustruktuuride
+   nagu Politsei- ja Piirivalveamet ja Kaitsepolitseiamet avalikke kontaktlehti)
+   ning meediaväljaandeid – saates need Internet Archive'i Wayback Machine'i
+   (*Save Page Now*) arhiivi.
 2. Projekti **enda repositoorium ei salvesta ühtegi lehe sisu** (ei teksti ega
    pilte) ega **ühtegi isikunime, ametikohta ega kontaktandmeid**. Sinna
    salvestatakse üksnes aadressid (URL-id), asutuste nimetused, ajatemplid,
@@ -134,6 +136,11 @@ loo ega avalda.
    kirjutatakse ainult arvud.
 6. Kvaliteediväravad: alla 3 isiku lehti ja üle 50% hüppeid ei avaldata
    (loetakse lehe/parseri tõrkeks).
+
+Näide: avaliku sektori kontaktlehed – sealhulgas Politsei- ja Piirivalveameti
+struktuuriüksuste lehed (`politsei.ee/et/kontaktid/...`) – võivad sisaldada
+ametnike nimesid (nt „juht“, „teenistujad“). Neid nimesid kasutatakse **üksnes
+mälus** sõrmejälje arvutamiseks; gitti jõuab ainult räsi ja isikute arv (vt 3.4).
 
 ### 3.4 Andmed, mida projekt loob, talletab ja viitab
 
@@ -341,6 +348,47 @@ põhimõtet (piiratud teavet ei kasutata):
   link peatatakse;
 - HTTP 429 → austatakse päringulimiiti adaptiivse viivitusega.
 
+### 5.5 Jõustruktuuride (Politsei- ja Piirivalveamet, Kaitsepolitseiamet jt) kontaktlehed – LUBATUD
+
+Arhiiv hõlmab jõustruktuuride **avalikke** kontaktlehti: Politsei- ja
+Piirivalveamet (`politsei.ee`, sh prefektuuride, politseijaoskondade, piirkonna-,
+menetlus- ja patrulligruppide jm struktuuriüksuste lehed), Kaitsepolitseiamet
+(`kapo.ee`), Kaitsevägi (`mil.ee`), Kaitseressursside Amet (`kra.ee`) jt.
+
+Need lehed on:
+
+- **asutuse enda poolt avalikustatud** – avalik teave AvTS § 3 tähenduses, mille
+  teabevaldaja on kohustatud avalikustama (AvTS § 28–31);
+- **piiranguta kättesaadavad** – ilma sisselogimiseta; `politsei.ee/robots.txt`
+  lubab kõigile agendidele juurdepääsu (`Allow: /`).
+
+AvTS § 35 lg 1 p 3¹ kohustab teabevaldajat tunnistama asutusesiseseks kasutamiseks
+mõeldud teabeks **sisejulgeoleku, riigikaitse või riigisaladuse/salastatud
+välisteabe kaitsega tegeleva struktuuriüksuse ülesannete ja koosseisu, ametniku ja
+tema ülesannete** teabe **üksnes siis, kui selle avalikuks tulek ohustaks riigi
+julgeolekut või nimetatud saladuste kaitset**. See säte paneb **asutusele**
+kohustuse sellist teavet piirata; see ei keela kolmandal isikul töödelda teavet,
+mille asutus on ise avalikustanud. Avalikustades konkreetsed kontaktlehed on
+asutus ise hinnanud, et need ei kuulu § 35 lg 1 p 3¹ piirangu alla (vastasel
+korral ta neid ei avaldaks).
+
+Projekt:
+
+- arhiveerib **üksnes** neil veebilehtedel juba avalikku teavet;
+- **ei taotle, ei hangi ega arhiveeri** sisselogimist nõudvat, asutusesiseseks
+  tunnistatud ega muul viisil piiratud struktuuri- ega personaliteavet;
+- austab `robots.txt`, HTTP 403 ja HTTP 451 piiranguid.
+
+Isikkooseisu osas: need lehed võivad sisaldada avalikke ametnike nimesid (nt
+struktuuriüksuse juht, teenistujad), mille asutus on ise avaldanud. Projekt
+tuletab neist **üksnes SHA-256 räsid ja isikute arvu**; nimesid ei salvestata ega
+avalkustata. Alla 3 isiku lehti ei võrrelda (täiendav kaitse väikekollektiividele).
+See vastab AvTS § 3¹ lg 7–8 ja § 35 lg 1 p 12 nõuetele.
+
+**Järeldus:** jõustruktuuride juba avalikustatud kontaktlehtede arhiveerimine ja
+nende isikkooseisu muutuste jälgimine (räside ja arvude põhjal) on Avaliku teabe
+seadusega kooskõlas – ühtegi piiratud teavet ei hangita ega avalikustata.
+
 ---
 
 ## 6. Järeldus
@@ -416,6 +464,17 @@ mis oli avalikustatud. AvTS § 3¹ lg 5 keelab piiratud teabe kasutamise, kuid e
 keela varasema, õiguspäraselt avalikustatud seisu säilitamist ega sellele viitamist
 avalikkuse kontrolli eesmärgil (AvTS § 1, § 4 lg 5).
 
+### K9. Kas politsei (jõustruktuuri) kontaktlehtede arhiveerimine on lubatud?
+
+**Jah.** Tegemist on asutuse enda poolt avalikustatud avaliku teabega (AvTS § 3,
+§ 28–31). Projekt arhiveerib üksnes avalikke lehti ega taotle ega arhiveeri
+ligipääsupiiratud, asutusesiseseks tunnistatud ega sisselogimist nõudvat teavet
+(AvTS § 34–35). Isikkooseisu (ametnike nimede) jälgimisel salvestab projekt ainult
+räsid ja arvud, mitte nimesid (AvTS § 3¹ lg 7–8, § 35 lg 1 p 12). AvTS § 35 lg 1
+p 3¹ piirang kohustab **asutust** piirama juurdepääsu sellisele struktuuri- ja
+personaliteabele, mille avalikuks tulek ohustaks riigi julgeolekut – asutuse enda
+avalikustatud kontaktlehed sellesse kategooriasse ei kuulu.
+
 ---
 
 ## 8. Soovitused ja parendused
@@ -439,7 +498,12 @@ läbipaistvust:
    vaadatakse enne ühendamist üle (juba kirjas `SECURITY.md` ja `CONTRIBUTING.md`).
 6. **Nimekirja perioodiline hügieen.** Jätkata surnud/piiratud linkide automaatset
    peatamist ja taastamiskatset, et arhiiv ei sisaldaks piiratud teavet.
-7. **Dokumendi ajakohasus.** Uuendada käesolevat analüüsi, kui AvTS redaktsioon
+7. **Jõustruktuuride linkide hoolsus.** Jätkata reeglit, et jõustruktuuride
+   (Politsei- ja Piirivalveamet, Kaitsepolitseiamet, Kaitsevägi jt) puhul
+   arhiveeritakse üksnes asutuse enda avalikustatud kontaktlehti – mitte
+   sisselogimist nõudvaid, asutusesiseseks tunnistatud ega piiratud lehti – ning
+   see linkide loetelu vaadatakse perioodiliselt üle.
+8. **Dokumendi ajakohasus.** Uuendada käesolevat analüüsi, kui AvTS redaktsioon
    või skriptide käitumine muutub.
 
 ---

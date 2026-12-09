@@ -32,7 +32,8 @@ Avaliku teabe seadusega kooskõlas.
 
 ### 1. Avaliku sektori lehtede arhiveerimine
 
-Asutuse kontaktleht (ministeerium, kohus, omavalitsus jne) on **avalik teave**
+Asutuse kontaktleht (ministeerium, kohus, omavalitsus jne, samuti jõustruktuuride
+nagu Politsei- ja Piirivalveameti avalikud kontaktlehed) on **avalik teave**
 (AvTS § 3), mille asutus on ise avalikustanud (§ 28–31). Projekti tegevus –
 sellise lehe salvestamine sõltumatusse arhiivi ja sellele viitamine – on seadusega
 ette nähtud **teabe taaskasutamine** (§ 3¹). Eesmärk on täpselt see, mida AvTS § 1
@@ -95,6 +96,14 @@ isikuid tuvastada.
 **Kas projekt on illegaalne andmekogu?**
 Ei. See ei ole AvTS-i mõttes andmekogu, sest seda ei ole asutatud seadusega ega
 peeta avalike ülesannete täitmiseks.
+
+**Kas politsei (jõustruktuuri) kontaktlehtede arhiveerimine on lubatud?**
+Jah. Tegemist on asutuse enda avalikustatud avaliku teabega. Projekt arhiveerib
+üksnes avalikke lehti ega taotle ligipääsupiiratud ega sisselogimist nõudvat
+teavet. Ametnike nimesid ei salvestata – ainult räsid ja arvud (AvTS § 3¹ lg 7–8,
+§ 35 lg 1 p 12). Avalikuks tulekul julgeolekut ohustavat teavet (§ 35 lg 1 p 3¹)
+projekt ei hangi ega avalda: see puudutab asutuse kohustust piirata, mitte asutuse
+enda avalikustatud kontaktlehti.
 
 **Mida teha, kui soovin oma isikuandmeid või autoriõigusega kaitstud sisu
 eemaldada?**
