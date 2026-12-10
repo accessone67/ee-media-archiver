@@ -263,6 +263,11 @@ jooks ei tööta.
 | [`tests/`](tests) | Ühiktestid (`roster_extract.py`, `dedupe.sh`) – CI töövoog `test.yml`. |
 | [`TEAVITUSED.md`](TEAVITUSED.md) | Vabatahtlike teavituste logi – kellele ja millal on projekti olemasolust teavitatud (ainult originaalrepositooriumi autori tegevuse kohta). |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
+| [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md) | Õiguslik vastavushinnang (Avaliku teabe seadus). |
+| [`SECURITY.md`](SECURITY.md) | Turvaprobleemidest teavitamine ja turvapõhimõtted. |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Panustamise juhend (URL-ide lisamine, PR, lint ja testid). |
+| [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | Käitumisjuhend kogukonnale. |
+| [`LICENSE`](LICENSE) | MIT litsents (eestikeelse tõlkega). |
 
 ## Õiguslik alus (Avaliku teabe seadus)
 
@@ -322,7 +327,10 @@ keskkonnamuutujad (kõik valikulised):
 Kogu seadistuste loetelu koos selgitustega on `archive.sh` päises.
 
 **HMAC-räsimine (valikuline):** isikkooseisu räsid arvutatakse võtmega, kui
-keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud (nt GitHub Actions'i secret).
-Võtmeta jääb käitumine varasemaga samaks. Loe lähemalt: `OIGUSLIK-ANALUUS.md` p 8.4.
+GitHub Actions'i secret `ROSTER_HMAC_KEY` on seatud (väärtus nt
+`openssl rand -hex 32`). Võtmeta jääb käitumine varasemaga samaks.
+**NB!** Võtme sisselülitamisel kustuta `state/roster-baseline.tsv`, et basseinid
+taastuksid HMAC-räsides (muidu tekib ühekordne „kõik lehed muutusid" signaal).
+Loe lähemalt: `OIGUSLIK-ANALUUS.md` p 8.4.
 
 </details>

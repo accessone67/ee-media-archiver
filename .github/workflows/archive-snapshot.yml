@@ -224,6 +224,10 @@ jobs:
         # maas, ei jää job lõputult rippuma. continue-on-error tagab, et isegi
         # tuvastuse ebaõnnestumisel (nt timeout) commititakse osalised tulemused
         # ja arhiveerimistöövoo lõpptulemus jääb roheliseks.
+        env:
+          # HMAC-võti isikkooseisu räsidele (valikuline). Secret puudumisel jääb
+          # käitumine varasemaga samaks (tavaline SHA-256). Vt OIGUSLIK p 8.4.
+          ROSTER_HMAC_KEY: ${{ secrets.ROSTER_HMAC_KEY }}
         run: timeout 1800 python3 detect_isikkooseis.py
 
       - name: Committi ja pushi isikkooseisu muudatused

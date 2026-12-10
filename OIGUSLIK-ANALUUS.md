@@ -520,9 +520,10 @@ läbipaistvust:
    käsitlus `archive.sh`-s ja dokumenteerida see vastavuskontrollina (vt 5.4).
 4. **Räside tugevdamine (defense-in-depth, rakendatud valikuliselt).**
    `roster_extract.py` arvutab isikkooseisu räsid võtmega (HMAC-SHA256), kui
-   keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud (nt GitHub Actions'i secret);
-   võtmeta jääb käitumine varasemaga samaks. Võti vähendab hüpoteetilist
-   taas-tuvastamise riski, säilitades võrdlusvõime.
+   keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud (töövoos tuleb see
+   GitHub Actions'i secret'ist `ROSTER_HMAC_KEY`); võtmeta jääb käitumine
+   varasemaga samaks. Võti vähendab hüpoteetilist taas-tuvastamise riski,
+   säilitades võrdlusvõime.
 5. **Kogukonna sisendi ülevaatus.** Säilitada nõue, et `community.txt` lisandused
    vaadatakse enne ühendamist üle (juba kirjas `SECURITY.md` ja `CONTRIBUTING.md`).
 6. **Nimekirja perioodiline hügieen.** Jätkata surnud/piiratud linkide automaatset
