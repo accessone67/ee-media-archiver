@@ -136,6 +136,10 @@ else
   DELAY="${DELAY:-30}"
 fi
 MAX_RETRIES="${MAX_RETRIES:-5}"
+# Samaaegsete capture-tööde arv (paralleelne arhiveerimine). SPN2 lubab
+# autenditud kasutajal ~12 samaaegset aktiivset tööd (user-session-limit);
+# jätame väikese varu. 1 = vana järjestikune käitumine.
+PARALLEL="${PARALLEL:-10}"
 BACKOFF_BASE="${BACKOFF_BASE:-30}"
 BACKOFF_MAX="${BACKOFF_MAX:-300}"
 CURL_TIMEOUT="${CURL_TIMEOUT:-120}"
@@ -281,11 +285,15 @@ STOP_REQUESTED=0
 CIRCUIT_FAILURES=0
 SLEEP_PID=""
 
-# G_* – globaalid, mille täidab archive_url / wait_for_status.
+# G_* – globaalid, mille täidab archive_url / submit_capture / wait_for_status.
 G_TS=""
 G_FINAL=""
 G_ERR=""
 G_COUNT=0   # 0 = taristu viga (ära loe), 1 = tõeline lingi viga (loe)
+G_JOB_ID="" # SPN2 job_id (submit_capture täidab; tühi = anonüümne otsetulemus)
+
+declare -a RETRY_ONCE=()    # URL-id, mida jooksu lõpus üks kord uuesti proovida
+                            # (ajutised tõrked, mis ei ole püsivad ega blokeeringud)
 
 declare -A FAILCOUNT=()     # url -> järjestikuste ebaõnnestumiste arv
 declare -A DEAD=()          # url -> unix-aeg, millal link kommenteeriti välja
@@ -575,121 +583,27 @@ find_snapshot_path() {
 }
 
 # -----------------------------------------------------------------------------
-# Ootab, kuni SPN2 job jõuab lõppolekusse.
-# Tagastab: 0 = edu, 1 = ajutine taristuviga, 2 = püsiv lingiviga,
-#           3 = endiselt pending (max ooteaeg täis), 4 = poliitikapiirang.
+# Capture-tööde funktsioonid (paralleelse arhiveerimise jaoks):
+#   submit_capture()    – POST /save, tagastab job_id (0) või veakoodi.
+#   poll_capture_once() – üks mittelblokeeriv olekukontroll.
+#   wait_for_status()   – blokeeriv ootamine ühe job valmimiseni.
+#   archive_url()       – sünkroonne submit+wait (taastamiskatseks).
+# Tagastuskoodid: 0 = edu, 1 = ajutine taristuviga, 2 = püsiv lingiviga,
+#                 3 = endiselt pending, 4 = poliitikapiirang (blokeering).
 # -----------------------------------------------------------------------------
-wait_for_status() {
-  local job_id="$1" url="$2"
-  local poll_start status ts orig status_ext message http_status
-  local curl_rc http_code rc curl_args
-
-  poll_start=$SECONDS
-
-  while true; do
-    if (( STOP_REQUESTED == 1 )); then
-      G_ERR="Katkestatud signaaliga"
-      G_COUNT=0
-      return 1
-    fi
-    if (( SECONDS >= MAX_RUNTIME )); then
-      G_ERR="Ajapiirang (${MAX_RUNTIME}s) saavutatud"
-      G_COUNT=0
-      return 3
-    fi
-    if (( SECONDS - poll_start >= STATUS_MAX_WAIT )); then
-      G_ERR="Olek endiselt 'pending' (${STATUS_MAX_WAIT}s)"
-      G_COUNT=0
-      return 3
-    fi
-
-    curl_args=( -sS --connect-timeout "${CONNECT_TIMEOUT}" --max-time "${CURL_TIMEOUT}" \
-      -o "${BODY_FILE}" -D "${HDR_FILE}" \
-      -H "Accept: application/json" -H "User-Agent: ${USER_AGENT}" \
-      "https://web.archive.org/save/status/${job_id}" )
-    if (( AUTH == 1 )); then
-      curl_args+=( -K "${CURL_AUTH_CFG}" )
-    fi
-    curl "${curl_args[@]}"
-    curl_rc=$?
-
-    http_code=$(http_code_from_hdr)
-
-    if (( curl_rc != 0 )); then
-      G_COUNT=0
-      smart_sleep "${STATUS_POLL_INTERVAL}"
-      continue
-    fi
-
-    if [[ "${http_code}" == "429" || "${http_code}" =~ ^5[0-9][0-9]$ ]]; then
-      G_COUNT=0
-      handle_rate_limit
-      smart_sleep "${STATUS_POLL_INTERVAL}"
-      continue
-    fi
-
-    if ! jq empty "${BODY_FILE}" >/dev/null 2>&1; then
-      G_COUNT=0
-      smart_sleep "${STATUS_POLL_INTERVAL}"
-      continue
-    fi
-
-    status=$(jq -r '.status // empty' "${BODY_FILE}")
-
-    if [[ "${status}" == "success" ]]; then
-      http_status=$(jq -r '.http_status // empty' "${BODY_FILE}")
-      case "${http_status}" in
-        400|404|410|451)
-          G_ERR="Snapshoti HTTP staatus ${http_status} (link katki)"
-          G_COUNT=1
-          return 2 ;;
-      esac
-      ts=$(jq -r '.timestamp // empty' "${BODY_FILE}")
-      orig=$(jq -r '.original_url // empty' "${BODY_FILE}")
-      G_TS="${ts:-}"
-      G_FINAL="${orig:-${url}}"
-      echo "    OK. Snapshot valmis: ${G_TS:-?} (lõplik URL: ${G_FINAL})"
-      return 0
-    fi
-
-    if [[ "${status}" == "error" ]]; then
-      status_ext=$(jq -r '.status_ext // empty' "${BODY_FILE}")
-      message=$(jq -r '.message // empty' "${BODY_FILE}")
-      G_ERR="Snapshoti viga: ${status_ext:-${message:-teadmata}}"
-      classify_error "${status_ext}"
-      rc=$?
-      G_COUNT=0
-      if (( rc == 2 )); then
-        G_COUNT=1
-        return 2
-      fi
-      if (( rc == 4 )); then
-        return 4
-      fi
-      return 1
-    fi
-
-    # status == "pending" -> jätka ootamist
-    smart_sleep "${STATUS_POLL_INTERVAL}"
-  done
-}
-
-# -----------------------------------------------------------------------------
-# Arhiveerib ühe URL-i. Tagastab: 0 = edu, 1 = viga (vaata G_COUNT),
-# 2 = püsiv lingiviga (G_COUNT=1), 3 = järjekorda jäänud (QUEUED).
-# -----------------------------------------------------------------------------
-archive_url() {
+submit_capture() {
   local url="$1"
   local attempt curl_rc http_code job_id status status_ext message rc clean_url
   local curl_args
 
+  G_JOB_ID=""
+  G_TS=""; G_FINAL="${url}"; G_ERR=""; G_COUNT=0
+
   if (( DRY_RUN == 1 )); then
-    G_TS=""; G_FINAL="${url}"; G_ERR=""; G_COUNT=0
     echo "==> DRY_RUN: ${url} (päring vahele jäetud)"
     return 0
   fi
 
-  G_TS=""; G_FINAL="${url}"; G_ERR=""; G_COUNT=0
   echo "==> Arhiveerin: ${url}"
 
   for ((attempt=1; attempt<=MAX_RETRIES; attempt++)); do
@@ -725,7 +639,6 @@ archive_url() {
 
     http_code=$(http_code_from_hdr)
 
-    # curl väljumiskood ENNE HTTP staatuse kontrolli.
     if (( curl_rc != 0 )); then
       G_ERR="curl viga (kood ${curl_rc})"
       G_COUNT=0
@@ -737,34 +650,15 @@ archive_url() {
     echo "    katse ${attempt}/${MAX_RETRIES} – HTTP ${http_code}"
 
     if (( AUTH == 1 )); then
-      # ---- autenditud POST /save ----
       case "${http_code}" in
         200)
           if jq empty "${BODY_FILE}" >/dev/null 2>&1; then
             status=$(jq -r '.status // empty' "${BODY_FILE}")
             job_id=$(jq -r '.job_id // empty' "${BODY_FILE}")
             if [[ "${status}" != "error" && -n "${job_id}" ]]; then
+              G_JOB_ID="${job_id}"
               echo "    Job esitatud: ${job_id}"
-              wait_for_status "${job_id}" "${url}"
-              rc=$?
-              if (( rc == 0 )); then return 0; fi
-              if (( rc == 3 )); then
-                G_COUNT=0
-                G_ERR=""
-                return 3
-              fi
-              if (( rc == 2 )); then
-                G_COUNT=1
-                return 2
-              fi
-              if (( rc == 4 )); then
-                G_COUNT=0
-                return 1
-              fi
-              # rc == 1 -> ajutine; langeb läbi ja proovitakse uuesti
-              echo "    Taristuviga (${G_ERR:-teadmata põhjus}) – proovin uuesti."
-              retry_sleep "${attempt}"
-              continue
+              return 0
             else
               status_ext=$(jq -r '.status_ext // empty' "${BODY_FILE}")
               message=$(jq -r '.message // empty' "${BODY_FILE}")
@@ -777,7 +671,7 @@ archive_url() {
                 return 2
               fi
               if (( rc == 4 )); then
-                return 1
+                return 4
               fi
               retry_sleep "${attempt}"
               continue
@@ -824,7 +718,6 @@ archive_url() {
       retry_sleep "${attempt}"
       continue
     else
-      # ---- anonüümne GET-režiim ----
       case "${http_code}" in
         200|201|202|3*)
           if find_snapshot_path; then
@@ -862,6 +755,221 @@ archive_url() {
   [[ -z "${G_ERR}" ]] && G_ERR="Ei õnnestunud pärast ${MAX_RETRIES} katset"
   echo "    Ebaõnnestus pärast ${MAX_RETRIES} katset."
   return 1
+}
+
+# -----------------------------------------------------------------------------
+# Üks mittelblokeeriv olekukontroll. Tagastab: 0 = edu, 1 = ajutine viga,
+# 2 = püsiv lingiviga, 3 = veel ootel (või taristuviga – jätka ootamist),
+# 4 = poliitikapiirang.
+# -----------------------------------------------------------------------------
+poll_capture_once() {
+  local job_id="$1" url="$2"
+  local status ts orig status_ext message http_status curl_rc http_code rc
+  local curl_args
+
+  curl_args=( -sS --connect-timeout "${CONNECT_TIMEOUT}" --max-time "${CURL_TIMEOUT}" \
+    -o "${BODY_FILE}" -D "${HDR_FILE}" \
+    -H "Accept: application/json" -H "User-Agent: ${USER_AGENT}" \
+    "https://web.archive.org/save/status/${job_id}" )
+  if (( AUTH == 1 )); then
+    curl_args+=( -K "${CURL_AUTH_CFG}" )
+  fi
+  curl "${curl_args[@]}"
+  curl_rc=$?
+  http_code=$(http_code_from_hdr)
+
+  # Taristuvead pollimisel – loe "veel ootel", mitte lõppolek.
+  if (( curl_rc != 0 )); then
+    return 3
+  fi
+  if [[ "${http_code}" == "429" || "${http_code}" =~ ^5[0-9][0-9]$ ]]; then
+    handle_rate_limit
+    return 3
+  fi
+  if ! jq empty "${BODY_FILE}" >/dev/null 2>&1; then
+    return 3
+  fi
+
+  status=$(jq -r '.status // empty' "${BODY_FILE}")
+
+  if [[ "${status}" == "success" ]]; then
+    http_status=$(jq -r '.http_status // empty' "${BODY_FILE}")
+    case "${http_status}" in
+      400|404|410|451)
+        G_ERR="Snapshoti HTTP staatus ${http_status} (link katki)"
+        G_COUNT=1
+        return 2 ;;
+    esac
+    ts=$(jq -r '.timestamp // empty' "${BODY_FILE}")
+    orig=$(jq -r '.original_url // empty' "${BODY_FILE}")
+    G_TS="${ts:-}"
+    G_FINAL="${orig:-${url}}"
+    echo "    OK. Snapshot valmis: ${G_TS:-?} (lõplik URL: ${G_FINAL})"
+    return 0
+  fi
+
+  if [[ "${status}" == "error" ]]; then
+    status_ext=$(jq -r '.status_ext // empty' "${BODY_FILE}")
+    message=$(jq -r '.message // empty' "${BODY_FILE}")
+    G_ERR="Snapshoti viga: ${status_ext:-${message:-teadmata}}"
+    classify_error "${status_ext}"
+    rc=$?
+    G_COUNT=0
+    if (( rc == 2 )); then
+      G_COUNT=1
+      return 2
+    fi
+    if (( rc == 4 )); then
+      return 4
+    fi
+    return 1
+  fi
+
+  # status == "pending" -> veel ootel
+  return 3
+}
+
+# -----------------------------------------------------------------------------
+# Blokeeriv ootamine ühe job valmimiseni (kasutatakse taastamiskatses).
+# -----------------------------------------------------------------------------
+wait_for_status() {
+  local job_id="$1" url="$2"
+  local poll_start rc
+
+  poll_start=$SECONDS
+  while true; do
+    if (( STOP_REQUESTED == 1 )); then
+      G_ERR="Katkestatud signaaliga"
+      G_COUNT=0
+      return 1
+    fi
+    if (( SECONDS >= MAX_RUNTIME )); then
+      G_ERR="Ajapiirang (${MAX_RUNTIME}s) saavutatud"
+      G_COUNT=0
+      return 3
+    fi
+    if (( SECONDS - poll_start >= STATUS_MAX_WAIT )); then
+      G_ERR="Olek endiselt 'pending' (${STATUS_MAX_WAIT}s)"
+      G_COUNT=0
+      return 3
+    fi
+
+    poll_capture_once "${job_id}" "${url}"
+    rc=$?
+    case "${rc}" in
+      0|1|2|4) return "${rc}" ;;
+      3) smart_sleep "${STATUS_POLL_INTERVAL}" ;;
+    esac
+  done
+}
+
+# -----------------------------------------------------------------------------
+# Sünkroonne submit+wait ühe URL-i kohta (taastamiskatseks).
+# -----------------------------------------------------------------------------
+archive_url() {
+  local url="$1" rc
+
+  submit_capture "${url}"
+  rc=$?
+  if (( rc != 0 )); then
+    return "${rc}"
+  fi
+  if [[ -z "${G_JOB_ID}" ]]; then
+    # Anonüümne otsetulemus (või DRY_RUN) – edu juba käes.
+    return 0
+  fi
+  wait_for_status "${G_JOB_ID}" "${url}"
+}
+
+# -----------------------------------------------------------------------------
+# Kirjutab ühe URL-i arhiveerimistulemuse jooksu olekusse.
+# Tagastuskoodid: 0 = edu, 1 = ajutine taristuviga, 2 = püsiv lingiviga,
+#                 3 = endiselt pending (järjekorda), 4 = poliitikapiirang.
+# Ajutised tõrked (1) ja järjekorda jäänud (3) kogutakse RETRY_ONCE hulka –
+# neid proovitakse jooksu lõpus üks kord uuesti. Püsivaid linkivigu (2) ega
+# blokeeringuid (4) EI proovita uuesti.
+# -----------------------------------------------------------------------------
+record_result() {
+  local url="$1" file="$2" rc="$3"
+  local prev_final new_final reason n
+
+  case "${rc}" in
+    0)
+      SUCCESS=$((SUCCESS + 1))
+      CIRCUIT_FAILURES=0
+      # Tuvasta ümbersuunamise muutus võrreldes eelmise jooksuga.
+      prev_final=""
+      if [[ -n "${LAST_OK[$url]:-}" ]]; then
+        prev_final=$(printf '%s' "${LAST_OK[$url]}" | awk -F$'\t' '{print $3}')
+      fi
+      new_final="${G_FINAL:-${url}}"
+      if [[ -n "${prev_final}" && "${prev_final}" != "${new_final}" ]]; then
+        add_event "REDIRECT_CHANGED" "${file}" "${url}" "${prev_final} -> ${new_final}"
+      fi
+      unset "FAILCOUNT[$url]"
+      RUN_OK["${url}"]="${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
+      LAST_OK["${url}"]="$(date -u +%s)"$'\t'"${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
+      url_stats_add "${url}" 1
+      unset "FAIL_SET[$url]" "QUEUE_SET[$url]"
+      ;;
+    3)
+      QUEUED=$((QUEUED + 1))
+      CIRCUIT_FAILURES=0
+      QUEUE_SET["${url}"]=1
+      R_QUEUED+=("${file}"$'\t'"${url}")
+      RETRY_ONCE+=("${url}")
+      ;;
+    4)
+      # Poliitikapiirang (robots.txt / blocked-url) – EI loeta katkiseks lingiks
+      # ega proovita uuesti, aga loetakse ebaõnnestumiseks.
+      FAILED=$((FAILED + 1))
+      CIRCUIT_FAILURES=0
+      reason=$(human_reason)
+      FAIL_SET["${url}"]="${reason}"
+      url_stats_add "${url}" 0
+      R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
+      ;;
+    2)
+      FAILED=$((FAILED + 1))
+      CIRCUIT_FAILURES=0
+      reason=$(human_reason)
+      FAIL_SET["${url}"]="${reason}"
+      url_stats_add "${url}" 0
+      R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
+      n="${FAILCOUNT[$url]:-0}"
+      n=$((10#$n + 1))
+      FAILCOUNT["${url}"]=$n
+      if (( n >= MAX_FAILURES )); then
+        COMMENT_OUT+=("${url}")
+        FAILCOUNT["${url}"]=0
+        DEAD["${url}"]=$(date -u +%s)
+        echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
+      fi
+      ;;
+    *)
+      # rc == 1 – ajutine taristuviga (G_COUNT=0) või kaitseks püsiv (G_COUNT=1).
+      FAILED=$((FAILED + 1))
+      reason=$(human_reason)
+      FAIL_SET["${url}"]="${reason}"
+      url_stats_add "${url}" 0
+      R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
+      if (( G_COUNT == 1 )); then
+        CIRCUIT_FAILURES=0
+        n="${FAILCOUNT[$url]:-0}"
+        n=$((10#$n + 1))
+        FAILCOUNT["${url}"]=$n
+        if (( n >= MAX_FAILURES )); then
+          COMMENT_OUT+=("${url}")
+          FAILCOUNT["${url}"]=0
+          DEAD["${url}"]=$(date -u +%s)
+          echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
+        fi
+      else
+        CIRCUIT_FAILURES=$((CIRCUIT_FAILURES + 1))
+        RETRY_ONCE+=("${url}")
+      fi
+      ;;
+  esac
 }
 
 # -----------------------------------------------------------------------------
@@ -2402,8 +2510,16 @@ fi
 
 if (( REPORT_ONLY == 0 )); then
 RUN_STATUS="Täielik"
+next_idx=0
+last_submit=0
 i=0
-for ((i=0; i<TOTAL_URLS; i++)); do
+
+# Paralleelne arhiveerimine: libisev aken lendu jäänud SPN2 töödega.
+# Esita uus URL iga DELAY järel (rate-limit austatud), hoia korraga kuni
+# PARALLEL tööd lennus ning polli neid mittelblokeerivalt, kuni valmivad.
+declare -a POOL_ID=() POOL_URL=() POOL_FILE=() POOL_DEADLINE=()
+
+while :; do
   if (( STOP_REQUESTED == 1 )); then
     RUN_STATUS="Katkestatud – signaal"
     break
@@ -2418,77 +2534,101 @@ for ((i=0; i<TOTAL_URLS; i++)); do
     break
   fi
 
-  entry="${ENTRIES[$i]}"
-  file="${entry%%$'\t'*}"
-  url="${entry#*$'\t'}"
+  # --- Esitamisfaas: täida aken (DELAY esituste vahel) ---
+  while (( ${#POOL_ID[@]} < PARALLEL )) && (( next_idx < TOTAL_URLS )); do
+    if (( last_submit > 0 && SECONDS - last_submit < DELAY )); then
+      break
+    fi
+    entry="${ENTRIES[$next_idx]}"
+    file="${entry%%$'\t'*}"
+    url="${entry#*$'\t'}"
+    next_idx=$((next_idx + 1))
+    last_submit=$SECONDS
 
-  archive_url "${url}"
-  rc=$?
+    submit_capture "${url}"
+    rc=$?
 
-  if (( rc == 0 )); then
-    SUCCESS=$((SUCCESS + 1))
-    CIRCUIT_FAILURES=0
-    # Tuvasta ümbersuunamise muutus võrreldes eelmise jooksuga.
-    prev_final=""
-    if [[ -n "${LAST_OK[$url]:-}" ]]; then
-      prev_final=$(printf '%s' "${LAST_OK[$url]}" | awk -F$'\t' '{print $3}')
-    fi
-    new_final="${G_FINAL:-${url}}"
-    if [[ -n "${prev_final}" && "${prev_final}" != "${new_final}" ]]; then
-      add_event "REDIRECT_CHANGED" "${file}" "${url}" "${prev_final} -> ${new_final}"
-    fi
-    unset "FAILCOUNT[$url]"
-    RUN_OK["${url}"]="${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
-    LAST_OK["${url}"]="$(date -u +%s)"$'\t'"${G_TS:-}"$'\t'"${G_FINAL:-${url}}"
-    url_stats_add "${url}" 1
-  elif (( rc == 3 )); then
-    QUEUED=$((QUEUED + 1))
-    CIRCUIT_FAILURES=0
-    QUEUE_SET["${url}"]=1
-    R_QUEUED+=("${file}"$'\t'"${url}")
-  elif (( rc == 2 )); then
-    FAILED=$((FAILED + 1))
-    CIRCUIT_FAILURES=0
-    reason=$(human_reason)
-    FAIL_SET["${url}"]="${reason}"
-    url_stats_add "${url}" 0
-    R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
-    n="${FAILCOUNT[$url]:-0}"
-    n=$((10#$n + 1))
-    FAILCOUNT["${url}"]=$n
-    if (( n >= MAX_FAILURES )); then
-      COMMENT_OUT+=("${url}")
-      FAILCOUNT["${url}"]=0
-      DEAD["${url}"]=$(date -u +%s)
-      echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
-    fi
-  else
-    FAILED=$((FAILED + 1))
-    reason=$(human_reason)
-    FAIL_SET["${url}"]="${reason}"
-    url_stats_add "${url}" 0
-    R_FAIL+=("${file}"$'\t'"${url}"$'\t'"${reason}")
-    if (( G_COUNT == 1 )); then
-      CIRCUIT_FAILURES=0
-      n="${FAILCOUNT[$url]:-0}"
-      n=$((10#$n + 1))
-      FAILCOUNT["${url}"]=$n
-      if (( n >= MAX_FAILURES )); then
-        COMMENT_OUT+=("${url}")
-        FAILCOUNT["${url}"]=0
-        DEAD["${url}"]=$(date -u +%s)
-        echo "    Märkus: ${url} ebaõnnestus ${n} korda järjest – kommenteeritakse automaatselt välja."
-      fi
+    if (( rc == 0 )) && [[ -n "${G_JOB_ID}" ]]; then
+      POOL_ID+=("${G_JOB_ID}")
+      POOL_URL+=("${url}")
+      POOL_FILE+=("${file}")
+      POOL_DEADLINE+=("$(( SECONDS + STATUS_MAX_WAIT ))")
     else
-      CIRCUIT_FAILURES=$((CIRCUIT_FAILURES + 1))
+      record_result "${url}" "${file}" "${rc}"
     fi
+
+    if (( DRY_RUN == 0 )); then
+      smart_sleep "${DELAY}"
+    fi
+  done
+
+  # --- Pollimisfaas: üks mittelblokeeriv ring üle lendu jäänud tööde ---
+  if (( ${#POOL_ID[@]} > 0 )); then
+    _new_id=(); _new_url=(); _new_file=(); _new_deadline=()
+    for idx in "${!POOL_ID[@]}"; do
+      jid="${POOL_ID[$idx]}"
+      url="${POOL_URL[$idx]}"
+      file="${POOL_FILE[$idx]}"
+      deadline="${POOL_DEADLINE[$idx]}"
+
+      poll_capture_once "${jid}" "${url}"
+      rc=$?
+
+      if (( rc == 3 )); then
+        if (( SECONDS >= deadline )); then
+          G_ERR="Olek endiselt 'pending' (${STATUS_MAX_WAIT}s)"
+          G_COUNT=0
+          record_result "${url}" "${file}" 3
+        else
+          _new_id+=("${jid}")
+          _new_url+=("${url}")
+          _new_file+=("${file}")
+          _new_deadline+=("${deadline}")
+        fi
+      else
+        record_result "${url}" "${file}" "${rc}"
+      fi
+    done
+    POOL_ID=("${_new_id[@]}")
+    POOL_URL=("${_new_url[@]}")
+    POOL_FILE=("${_new_file[@]}")
+    POOL_DEADLINE=("${_new_deadline[@]}")
   fi
 
-  if (( DRY_RUN == 0 )); then
-    smart_sleep "${DELAY}"
+  # --- Lõpp? ---
+  if (( next_idx >= TOTAL_URLS && ${#POOL_ID[@]} == 0 )); then
+    break
   fi
+
+  # Väike paus, et mitte busy-loopida.
+  smart_sleep 2
 done
+
+i=$next_idx
 UNPROCESSED=$(( TOTAL_URLS - i ))
+
+# Taastamiskatse: proovi üks kord uuesti URL-e, mis ebaõnnestusid AJUTISEL
+# põhjusel (taristuviga, rate-limit, pending-timeout) – aga MITTE püsivate
+# linkivigade ega blokeeringute (robots/blocked-url) tõttu.
+if (( ${#RETRY_ONCE[@]} > 0 )); then
+  echo ""
+  echo "---------- Taastamiskatse (ajutised tõrked) ----------"
+  for url in "${RETRY_ONCE[@]}"; do
+    if (( STOP_REQUESTED == 1 )) || (( SECONDS >= MAX_RUNTIME )); then
+      break
+    fi
+    [[ -n "${ACTIVE_URLS[$url]:-}" ]] || continue
+    file="${ACTIVE_URLS[$url]}"
+    unset "FAIL_SET[$url]" "QUEUE_SET[$url]"
+    echo "==> Taastamine: ${url}"
+    archive_url "${url}"
+    rc=$?
+    record_result "${url}" "${file}" "${rc}"
+    if (( DRY_RUN == 0 )); then
+      smart_sleep "${DELAY}"
+    fi
+  done
+fi
 
 # Rakenda automaatsed väljakommenteerimised (kõik failid, ilma break-ita).
 if (( ${#COMMENT_OUT[@]} > 0 )); then
