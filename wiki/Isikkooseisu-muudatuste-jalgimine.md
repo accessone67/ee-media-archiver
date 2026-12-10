@@ -45,6 +45,21 @@ struktuurimuutused).
 3. Kleebi aadress ja kinnita. Edaspidi näed uued isikkooseisu muudatused
    automaatselt, nagu uudiste pealkirju.
 
+### Kõige lihtsam viis Chrome'is – laiendus „The RSS Aggregator“
+
+Chrome'i (või Edge'i) kasutajale on kõige mugavam tellida otse brauseris, ilma
+eraldi lugeja kontot loomata:
+
+1. Lisa Chrome'i tasuta laiendus
+   [**The RSS Aggregator**](https://chromewebstore.google.com/detail/the-rss-aggregator/ffhafkagcdhnhamiaecajogjcfgienom?hl=en)
+   (klõpsa lehel **Add to Chrome**).
+2. Mine otse RSS-lingile:
+   `https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml`
+3. Laiendus tunneb voo automaatselt ära ja näitab nuppu **Subscribe**.
+4. Klõpsa **Subscribe** – voog lisatakse sinu loendisse ja edaspidi näed
+   uued isikkooseisu muudatused laienduse ikoonil, kus kuvatakse ka lugemata
+   kirjete arv.
+
 Iga voo kirje sisaldab:
 
 - asutuse nime ja muutuse tüüpi (koosseis või ametikohad),
