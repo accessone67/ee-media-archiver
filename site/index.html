@@ -12,6 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%231a5fb4'/%3E%3Ctext x='50' y='70' font-size='55' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3EA%3C/text%3E%3C/svg%3E">
 <style>
   :root {
+    color-scheme: light;
     --bg: #f6f8fa; --card: #ffffff; --ink: #1a1a1a; --muted: #5b6570;
     --line: #e3e7ec; --accent: #1a5fb4; --accent-dark: #16324f;
     --th-bg: #f0f3f6; --th-hover: #e7ecf1; --row-hover: #fafbfc;
@@ -20,6 +21,7 @@
     --bad: #cf222e; --bad-bg: #ffebe9; --skeleton: #e5eaf0;
   }
   [data-theme="dark"] {
+    color-scheme: dark;
     --bg: #0d1117; --card: #161b22; --ink: #e6edf3; --muted: #8b949e;
     --line: #30363d; --accent: #58a6ff; --accent-dark: #1f6feb;
     --th-bg: #21262d; --th-hover: #30363d; --row-hover: #1c2128;
@@ -153,6 +155,7 @@
   .grp-actions button { padding: 5px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-size: .82rem; }
   tr.detail td { background: var(--th-bg); font-size: .82rem; color: var(--muted); padding: 8px 12px; }
   tr.detail a { color: var(--accent); }
+  .det-meta { margin-right: 10px; }
   #runsSec { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; }
   #runsSec h2 { margin: 0 0 10px; font-size: 1rem; color: var(--accent-dark); }
   .run-row { display: flex; align-items: center; gap: 10px; margin: 5px 0; font-size: .85rem; }
@@ -163,6 +166,17 @@
   .run-meta { flex: 0 0 auto; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .dead-row { font-size: .85rem; padding: 3px 0; word-break: break-all; }
   .dead-row .cd { color: var(--muted); }
+  .stat-table { overflow-x: auto; }
+  .stat-table table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+  .stat-table th { text-align: left; padding: 9px 12px; background: var(--th-bg); border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .stat-table td { padding: 7px 12px; border-bottom: 1px solid var(--line); }
+  .stat-table tr:last-child td { border-bottom: none; }
+  .sm { color: var(--muted); font-size: .82rem; }
+  .olek-bar { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin-bottom: 10px; }
+  .olek-bar .ok { background: var(--ok); }
+  .olek-bar .warn { background: var(--warn); }
+  .olek-bar .bad { background: var(--bad); }
+  .olek-legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: .85rem; }
   footer { margin: 26px 0 0; border-top: 1px solid var(--line); padding: 18px 0 16px; text-align: left; }
   .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 18px; }
   .footer-col h3 { margin: 0 0 8px; font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
@@ -254,10 +268,28 @@
   </section>
 
   <section id="statistikaSec" hidden>
+    <div class="stats" id="stats2"></div>
+
     <section class="coverage" id="coverageSec" hidden>
       <h2>Katvus valdkondade kaupa</h2>
       <div id="coverageBody"></div>
     </section>
+
+    <section class="coverage" id="cohortStatsSec" hidden>
+      <h2>Koondgruppide ülevaade</h2>
+      <div id="cohortStatsBody"></div>
+    </section>
+
+    <section class="coverage" id="subStatsSec" hidden>
+      <h2>Suurimad alagrupid</h2>
+      <div id="subStatsBody"></div>
+    </section>
+
+    <section class="coverage" id="olekSec" hidden>
+      <h2>Olekute jaotus</h2>
+      <div id="olekBody"></div>
+    </section>
+
     <section id="runsSec" hidden>
       <div id="historyWrap">
         <h2>Jooksude ajalugu</h2>
@@ -319,8 +351,7 @@
     { key: "olek", label: "Olek", always: false, sortable: true },
     { key: "umbersuunamine", label: "Ümbersuunamine", always: false, sortable: false },
     { key: "ajatempel", label: "Ajatempel", always: false, sortable: true },
-    { key: "onnestumine", label: "Õnnestumine", always: false, sortable: true },
-    { key: "lingid", label: "Lingid", always: true, sortable: false }
+    { key: "onnestumine", label: "Õnnestumine", always: false, sortable: true }
   ];
   var hiddenCols = { umbersuunamine: true };
   try {
@@ -583,6 +614,83 @@
       stat("Järgmine kontroll", statusData ? statusData.next_check_eest : "—") +
       stat("Uuendatud", statusData ? statusData.generated_at_eest : "—");
   }
+  function renderStatistics() {
+    var topCats = {}, cohorts = {}, subs = {};
+    records.forEach(function (r) {
+      var g = r.group || {};
+      var top = g.top || r.kategooria;
+      topCats[r.kategooria] = 1;
+      if (g.cohort) {
+        cohorts[top + "||" + g.cohort] = { top: top, cohort: g.cohort, n: 0, fresh: 0, stale: 0, fail: 0, pct: 0 };
+      }
+      if (g.sub) {
+        subs[top + "||" + (g.cohort || "") + "||" + g.sub] = { top: top, cohort: g.cohort || "", sub: g.sub, n: 0 };
+      }
+    });
+    records.forEach(function (r) {
+      var g = r.group || {};
+      var top = g.top || r.kategooria;
+      var c = cohorts[top + "||" + (g.cohort || "")];
+      if (c) {
+        c.n++;
+        if (r.olek === "Värskelt salvestatud") c.fresh++;
+        else if (r.olek === "Eelmine koopia") c.stale++;
+        else if (r.olek === "Ajutine tõrge") c.fail++;
+        c.pct += (+r.onnestumine_protsent || 0);
+      }
+      var s = subs[top + "||" + (g.cohort || "") + "||" + (g.sub || "")];
+      if (s) s.n++;
+    });
+    var sts = { fresh: 0, stale: 0, fail: 0 };
+    var media = 0;
+    records.forEach(function (r) {
+      if (r.olek === "Värskelt salvestatud") sts.fresh++;
+      else if (r.olek === "Eelmine koopia") sts.stale++;
+      else if (r.olek === "Ajutine tõrge") sts.fail++;
+      if (r.kategooria === "Meediaväljaanded") media++;
+    });
+
+    document.getElementById("stats2").innerHTML =
+      stat("Põhikategooriaid", Object.keys(topCats).length) +
+      stat("Koondgruppe", Object.keys(cohorts).length) +
+      stat("Alagruppe", Object.keys(subs).length) +
+      stat("Avalik sektor", records.length - media) +
+      stat("Meedia", media);
+
+    var crows = Object.keys(cohorts).map(function (k) { return cohorts[k]; }).sort(function (a, b) { return b.n - a.n; });
+    var html = '<div class="stat-table"><table><thead><tr>' +
+      '<th>Koondgrupp</th><th>Lehti</th><th>🟢 Värske</th><th>🟡 Eelmine</th><th>🔴 Tõrge</th><th>Õnnestumine</th>' +
+      '</tr></thead><tbody>';
+    crows.forEach(function (c) {
+      var avg = c.n ? Math.round(c.pct / c.n) : 0;
+      html += '<tr><td>' + esc(c.cohort) + ' <span class="sm">(' + esc(c.top) + ')</span></td>' +
+        '<td>' + c.n + '</td><td>' + c.fresh + '</td><td>' + c.stale + '</td><td>' + c.fail + '</td><td>' + avg + '%</td></tr>';
+    });
+    html += '</tbody></table></div>';
+    document.getElementById("cohortStatsBody").innerHTML = html;
+    document.getElementById("cohortStatsSec").hidden = !crows.length;
+
+    var srows = Object.keys(subs).map(function (k) { return subs[k]; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 15);
+    var smax = srows.length ? srows[0].n : 1;
+    document.getElementById("subStatsBody").innerHTML = srows.map(function (s) {
+      var w = Math.round(s.n / smax * 100);
+      return '<div class="cov-row"><span class="cov-label" title="' + esc(s.sub) + '">' + esc(s.sub) +
+        ' <span class="sm">(' + esc(s.cohort) + ')</span></span><span class="cov-bar"><span style="width:' + w + '%"></span></span>' +
+        '<span class="cov-num">' + s.n + '</span></div>';
+    }).join("");
+    document.getElementById("subStatsSec").hidden = !srows.length;
+
+    var tot = records.length || 1;
+    var fp = Math.round(sts.fresh / tot * 100), sp = Math.round(sts.stale / tot * 100), bp = Math.round(sts.fail / tot * 100);
+    document.getElementById("olekBody").innerHTML =
+      '<div class="olek-bar"><span class="ok" style="width:' + fp + '%"></span><span class="warn" style="width:' + sp + '%"></span><span class="bad" style="width:' + bp + '%"></span></div>' +
+      '<div class="olek-legend">' +
+      '<span>🟢 ' + sts.fresh + ' värske (' + fp + '%)</span>' +
+      '<span>🟡 ' + sts.stale + ' eelmine (' + sp + '%)</span>' +
+      '<span>🔴 ' + sts.fail + ' tõrge (' + bp + '%)</span>' +
+      '</div>';
+  }
+
   function renderCoverage() {
     var sec = document.getElementById("coverageSec");
     var body = document.getElementById("coverageBody");
@@ -624,7 +732,15 @@
     var q = state.q.toLowerCase();
     var out = records.filter(function (r) {
       if (state.category && r.kategooria !== state.category) return false;
-      if (state.subcat && subOf(r) !== state.subcat) return false;
+      if (state.subcat) {
+        var g = r.group || {};
+        if (state.subcat.indexOf("G:") === 0) {
+          if ((g.cohort || "") !== state.subcat.slice(2)) return false;
+        } else {
+          var want = state.subcat.indexOf("S:") === 0 ? state.subcat.slice(2) : state.subcat;
+          if (subOf(r) !== want) return false;
+        }
+      }
       if (state.olek && r.olek !== state.olek) return false;
       if (state.redirect && r.umbersuunamine !== "jah") return false;
       if (q) {
@@ -695,8 +811,9 @@
     while (subSel.options.length > 1) subSel.remove(1);
     Object.keys(subs).sort().forEach(function (cohort) {
       var og = document.createElement("optgroup"); og.label = cohort;
+      var oc = document.createElement("option"); oc.value = "G:" + cohort; oc.textContent = "Kogu grupp"; og.appendChild(oc);
       Object.keys(subs[cohort]).sort().forEach(function (s) {
-        var o = document.createElement("option"); o.value = s; o.textContent = s; og.appendChild(o);
+        var o = document.createElement("option"); o.value = "S:" + s; o.textContent = s; og.appendChild(o);
       });
       subSel.appendChild(og);
     });
@@ -735,7 +852,7 @@
       if (!c.always && hiddenCols[c.key]) return;
       var h = "";
       if (c.key === "nimetus") {
-        h = '<td class="name"><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.nimetus) + '</a><div class="url">' + esc(r.url) + "</div></td>";
+        h = '<td class="name"><a href="' + esc(r.ava_koopia_url || r.url) + '" target="_blank" rel="noopener" title="Ava arhiveeritud koopia">' + esc(r.nimetus) + '</a><div class="url"><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.url) + '</a></div></td>';
       } else if (c.key === "alagrupp") {
         h = "<td>" + esc(subOf(r)) + "</td>";
       } else if (c.key === "olek") {
@@ -748,12 +865,6 @@
       } else if (c.key === "onnestumine") {
         var pct = +r.onnestumine_protsent || 0;
         h = '<td><span class="pct">' + pct + '%</span><div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div></td>';
-      } else if (c.key === "lingid") {
-        h = '<td class="links">' +
-          linkHtml(r.ava_koopia_url, "Koopia") +
-          linkHtml(r.vordle_muudatusi_url, "Võrdle") +
-          linkHtml(r.ajalugu_url, "Ajalugu") +
-          "</td>";
       }
       cells.push(h);
     });
@@ -851,7 +962,7 @@
     });
   }
   function renderAll() {
-    renderSummary(); renderCoverage(); renderHistory(); renderDead(); renderSelects(); renderChips(); renderTable();
+    renderSummary(); renderCoverage(); renderStatistics(); renderHistory(); renderDead(); renderSelects(); renderChips(); renderTable();
   }
   function parseRSS(xmlText) {
     var items = [];
@@ -1145,9 +1256,13 @@
       var det = document.createElement("tr");
       det.className = "detail"; det.setAttribute("data-idx", String(idx));
       det.innerHTML = '<td colspan="' + visibleCols().length + '">' +
-        '<b>Lõplik aadress:</b> ' + esc(r.final_url || r.url) +
-        ' · <b>Õnnestumine:</b> ' + esc(r.onnestumine || "—") +
-        (r.attempts ? ' · <b>Stabiilsus:</b> ' + r.successes + '/' + r.attempts + ' katset' : '') +
+        '<span class="links">' +
+          linkHtml(r.ava_koopia_url, "Koopia") +
+          linkHtml(r.vordle_muudatusi_url, "Võrdle muudatusi") +
+          linkHtml(r.ajalugu_url, "Ajalugu") +
+          linkHtml(r.url, "Originaal") +
+        '</span>' +
+        (r.attempts ? '<span class="det-meta">Stabiilsus: ' + r.successes + '/' + r.attempts + ' katset</span>' : '') +
         ' &nbsp;<a href="#" data-copy="' + esc(r.url) + '">Kopeeri aadress</a>' +
         ' &nbsp;<a href="#" data-copy="' + esc(cite(r)) + '">⧉ Tsiteeri</a>' +
         '</td>';
