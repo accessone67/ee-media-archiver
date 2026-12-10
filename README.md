@@ -20,9 +20,9 @@ täielikult **GitHub Actions'is** – eraldi serverit, kohalikku seadistust ega
 käsitsi haldamist pole vaja.
 
 > 🌐 **Veebivaade:** ava [accessone67.github.io/eesti-veebiarhiveerija](https://accessone67.github.io/eesti-veebiarhiveerija/) —
-> otsitav, filtreeritav ja jagatav ülevaade arhiivi seisust: grupeeritud vaade
-> (master.txt hierarhia), muutuste vaade, jooksude ajalugu, stabiilsus, CSV-eksport
-> ja tume režiim.
+> otsitav, filtreeritav ja jagatav ülevaade kolmes vahekaardis (**Arhiiv · Muutused ·
+> Statistika**): grupeeritud vaade (valdkond → koondgrupp → alagrupp), muutused
+> kuupäevade kaupa, jooksude ajalugu, stabiilsus, CSV-eksport ja tume režiim.
 
 ## Miks see projekt?
 

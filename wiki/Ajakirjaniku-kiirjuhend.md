@@ -8,9 +8,9 @@ LibreOffice).
 
 > 🌐 **Kiireim viis alustada:** ava veebivaade
 > [accessone67.github.io/eesti-veebiarhiveerija](https://accessone67.github.io/eesti-veebiarhiveerija/) –
-> otsi ja filtreeri lehti, sirvi neid master.txt gruppide kaupa, vaata vahekaardilt
-> **Muutused** viimaseid isikkooseisu muutusi ning laadi vaade alla CSV-na
-> (**⬇ CSV**). Kõik lingid koopiatele on igal real.
+> kolmes vahekaardis (**Arhiiv · Muutused · Statistika**): otsi ja filtreeri lehti,
+> sirvi neid alagruppide kaupa, vaata vahekaardilt **Muutused** viimaseid
+> isikkooseisu muutusi ning laadi vaade alla CSV-na (**⬇ CSV**).
 
 ## Töövoog 1 — Vaiksete muudatuste ja kustutamiste leidmine 2 minutiga
 

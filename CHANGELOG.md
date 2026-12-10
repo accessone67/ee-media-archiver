@@ -115,10 +115,15 @@ standardit.
 
 ### Muudetud
 
-- **Veebivaate ülesehitus ümber struktureeritud kasutajamugavuseks**: kolm
-  vahekaarti (**Arhiiv · Muutused · Statistika**), kompaktne näitajate riba
-  (suurte kaartide asemel), kleepuv filtri-/otsingurida ning statistika
-  (katvus, jooksude ajalugu, peatatud lingid) eraldi vahekaardil.
+- **Veebivaade struktureeritud ümber ja täiustatud kasutajamugavuseks**: kolm
+  vahekaarti (**Arhiiv · Muutused · Statistika**), kompaktne näitajate riba,
+  kleepuv filtri-/otsingurida ja eemaldatud tabeli sisemine kerimisriba; lisatud
+  alagruppide filter (optgroup'idega) ning kolmetasandiline grupeeritud vaade
+  (valdkond → koondgrupp → alagrupp), kus politsei lehed rühmitatakse prefektuuri
+  (piirkonna) järgi; asutuse nimi on klikitav link, veerg „Kategooria" asendatud
+  veeruga „Alagrupp" ning eemaldatud üleliigne „Nimekiri" veerg; muutused
+  grupeeritakse kuupäevade järgi; korrastatud jaluse linkide veerud; lisatud
+  „tagasi üles" nupp ja mobiilne horisontaalkerimine.
 - **Arhiveerimise ajakava viidi 2× ööpäevaselt ühele ööpäevasele jooksule**:
   cron `17 2,14 * * *` → `41 1 * * *` ehk iga päev Eesti aja järgi kell
   **03:41** (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**).
