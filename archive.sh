@@ -13,7 +13,7 @@
 # 7. Kirjutab iga jooksu järel kogukonna-/ajakirjandussõbraliku STATUS.md aruande
 #    ning masinloetavad ekspordifailid exports/ alla (CSV, Atom/RSS, JSON).
 # 8. Peab arvet viimase eduka snapshoti kohta (state/archive-last.tsv) ja töötleb
-#    URL-e vanim-enne põhimõttel juhusliku nihkega.
+#    URL-e vanim-enne põhimõttel juhusliku nihkega (PRIORITY_LAST_CATEGORIES lõppu).
 # 9. Peab sündmuste logi (state/archive-events.tsv) ja jooksu ajaloo ringpuhvreid
 #    (state/archive-history.tsv, state/archive-monthly.tsv, state/archive-totals.json).
 #
@@ -131,7 +131,7 @@ read -ra FILES_ARR <<< "${FILES}"
 
 # Adaptiivne DELAY: autenditud režiimis kiirem, anonüümses aeglasem.
 if (( AUTH == 1 )); then
-  DELAY="${DELAY:-8}"
+  DELAY="${DELAY:-5}"
 else
   DELAY="${DELAY:-30}"
 fi
@@ -141,15 +141,76 @@ BACKOFF_MAX="${BACKOFF_MAX:-300}"
 CURL_TIMEOUT="${CURL_TIMEOUT:-120}"
 CONNECT_TIMEOUT="${CONNECT_TIMEOUT:-30}"
 STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-10}"
-STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-300}"
+STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-180}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 MAX_RUNTIME="${MAX_RUNTIME:-20000}"
 CIRCUIT_BREAKER_LIMIT="${CIRCUIT_BREAKER_LIMIT:-10}"
+# Kategooriad, mis arhiveeritakse töötlusjärjekorras VIIMASTENA (tühikutega
+# eraldatud sektsioonipealkirjad). Meediaväljaanded jäetakse tahtlikult lõppu,
+# et avaliku sektori (juriidiliselt olulisemad) lehed saaksid esmajärjekorras
+# arhiveeritud. Järjekord kategooria sees jääb endiselt vanim-enne + juhuslik nihe.
+PRIORITY_LAST_CATEGORIES="${PRIORITY_LAST_CATEGORIES:-Meediaväljaanded}"
+
+# ---------------------------------------------------------------------------
+# STATUS.md esitusjärjekord (riigivinklist lähtuv tähtsus).
+# ---------------------------------------------------------------------------
+# Põhikategooriad tähtsuse järjekorras. Nimekirjas mainimata kategooriad
+# (nt "Kogukonna lisatud lehed") lisatakse automaatselt lõppu.
+CATEGORY_ORDER="Avaliku sektori asutused
+Meediaväljaanded"
+
+# Alakategooriate jaotus ja järjekord koondgruppide kaupa.
+# Iga rida kujul "alakategooria<TAB>koondgrupp". Ridade järjekord määrab
+# alakategooriate järjekorra; koondgruppide järjekord tuleneb nende esmasest
+# esinemisest. Nimekirjas mainimata alakategooriad paigutatakse vastava
+# põhikategooria lõppu koondgruppi "Muud allikad".
+# PPA (Politsei- ja Piirivalveameti) sisestruktuuri allüksusi siin EI loeta –
+# need pesastatakse GROUP_PARENT kaudu "Ametid, inspektsioonid ja jõustruktuurid"
+# alla, nii et kategooria jääb üheks tervikuks ega poolitata.
+SUBCAT_MAP_AVALIK="Põhiseaduslikud institutsioonid	Riigivõimu tipp ja keskvalitsus
+Keskvalitsuse portaalid, registrid ja sõltumatud komisjonid	Riigivõimu tipp ja keskvalitsus
+Ministeeriumid	Riigivõimu tipp ja keskvalitsus
+Kohtud, prokuratuur ja vangistusasutused	Õiguskaitse, julgeolek ja järelevalve
+Ametid, inspektsioonid ja jõustruktuurid	Õiguskaitse, julgeolek ja järelevalve
+Riigi IT-majad	Digiriik, kriitiline taristu ja elutähtsad teenused
+Keskregistrid ja kontaktkataloogid	Digiriik, kriitiline taristu ja elutähtsad teenused
+Riigiosalusega äriühingud	Digiriik, kriitiline taristu ja elutähtsad teenused
+Haiglavõrgu arengukava (HVA) haiglad	Digiriik, kriitiline taristu ja elutähtsad teenused
+Peamised riigiasutused ja hallatavad asutused	Täidesaatvad tugiasutused ja avalik-õiguslik sektor
+Avalik-õiguslikud juriidilised isikud	Täidesaatvad tugiasutused ja avalik-õiguslik sektor
+Olulisemad riigi sihtasutused ja riigiosalusega keskused	Täidesaatvad tugiasutused ja avalik-õiguslik sektor
+Kohalikud omavalitsused — linnad	Kohalik omavalitsus ja regionaalne tasand
+Kohalikud omavalitsused — vallad	Kohalik omavalitsus ja regionaalne tasand
+KOV-ide liidud ja maakondlikud arenduskeskused (MAK)	Kohalik omavalitsus ja regionaalne tasand
+Riiklikud rakenduskõrgkoolid	Riiklik rakendusharidus, kultuur ja mõttekojad
+Riigi kultuuriasutused, sihtasutused ja mõttekojad	Riiklik rakendusharidus, kultuur ja mõttekojad"
+
+SUBCAT_MAP_MEEDIA="Üleriigilised uudisteportaalid ja päeva-/nädalalehed	Üleriigiline põhimeedia ja ringhääling
+Tele- ja raadiokanalid	Üleriigiline põhimeedia ja ringhääling
+Vene- ja ingliskeelsed Eesti väljaanded	Regionaalne ja muukeelne inforuum
+Maakonnalehed ja piirkondlikud portaalid	Regionaalne ja muukeelne inforuum
+Kultuuri-, haridus- ja erialaväljaanded	Eriala-, kultuuri- ja alternatiivmeedia
+Alternatiiv- ja arvamusportaalid	Eriala-, kultuuri- ja alternatiivmeedia
+Registrid ja kataloogid	Elustiilimeedia ja meediaregistrid
+Ajakirjade veebiportaalid	Elustiilimeedia ja meediaregistrid"
+
+# Alarühm, mille alla PPA sisestruktuur pesastatakse. Esineb master.txt-s kaks
+# korda: esimene pealkiri käib PPA (ja selle allüksuste), teine muude ametite
+# ja inspektsioonide kohta.
+PPA_PARENT_GROUP="Ametid, inspektsioonid ja jõustruktuurid"
+
 MAX_DEAD_RETRIES_PER_RUN="${MAX_DEAD_RETRIES_PER_RUN:-15}"
 CAPTURE_ALL="${CAPTURE_ALL:-0}"
 IF_NOT_ARCHIVED_WITHIN="${IF_NOT_ARCHIVED_WITHIN:-}"
 DRY_RUN="${DRY_RUN:-0}"
 DRY_RUN_WRITE="${DRY_RUN_WRITE:-0}"
+# Aruanderežiim: taasesitab ainult STATUS.md olemasolevast olekust, ilma
+# arhiveerimiseta ega olekufailide muutmiseta. RUN_OK_SEED_FILE külvab
+# "värskendatud" oleku (URL<TAB>wayback_ts<TAB>final_url), et aruande
+# 🟢/🟡 ikoonid ja "värskendatud / kokku" loendurid kajastaksid viimast
+# tegelikku jooksu.
+REPORT_ONLY="${REPORT_ONLY:-0}"
+RUN_OK_SEED_FILE="${RUN_OK_SEED_FILE:-}"
 STATE_FILE="${STATE_FILE:-state/archive-state.tsv}"
 DEAD_FILE="${DEAD_FILE:-state/archive-dead.tsv}"
 LAST_FILE="${LAST_FILE:-state/archive-last.tsv}"
@@ -261,6 +322,7 @@ declare -A ACTIVE_URLS=()   # url -> fail (aktiivsete linkide mälus-dedup)
 declare -A RUN_OK=()        # url -> "wayback_ts<TAB>final_url" (selle jooksu edu)
 declare -A URL_CATEGORY=()  # url -> sektsiooni pealkiri (inimloetav kategooria)
 declare -A URL_GROUP=()     # url -> alarühma pealkiri (sektsiooni sees)
+declare -A GROUP_PARENT=()  # alarühm -> ülemarühm (nt PPA allüksus -> "Ametid, ...")
 declare -A URL_LABEL=()     # url -> inimloetav nimetus (failis valikuline)
 declare -a ORDERED_URLS=()  # URL-id faili ilmumise järjekorras (deterministlik esitus)
 declare -A FAIL_SET=()      # url -> inimloetav põhjus (selle jooksu tõrked)
@@ -727,6 +789,7 @@ archive_url() {
                 return 1
               fi
               # rc == 1 -> ajutine; langeb läbi ja proovitakse uuesti
+              echo "    Taristuviga (${G_ERR:-teadmata põhjus}) – proovin uuesti."
               retry_sleep "${attempt}"
               continue
             else
@@ -944,6 +1007,7 @@ uncomment_url() {
 collect_urls() {
   local file="$1" line url label n=0
   local section="" group="" base fallback t
+  local ppa_span=0 ppa_occurrence=0
 
   base="${file##*/}"
   fallback="${base}"
@@ -970,11 +1034,29 @@ collect_urls() {
         section=$(printf '%s' "${section}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
         [[ -n "${section}" ]] || section=""
         group=""
+        # Uus sektsioon lõpetab võimaliku PPA vahemiku.
+        ppa_span=0
+        ppa_occurrence=0
       else
         # alarühma pealkiri kujul '# Pealkiri' – kehtib vaid sektsiooni sees
         if [[ -n "${section}" ]]; then
           group="${t#\#}"
           group=$(printf '%s' "${group}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+          # PPA duplikaatpealkirja tuvastus: master.txt-s esineb
+          # "Ametid, inspektsioonid ja jõustruktuurid" kaks korda. Esimese ja
+          # teise vahele jäävad alarühmad on PPA sisestruktuur – seo need
+          # GROUP_PARENT kaudu ülempealkirja külge, et kategooria jääks üheks
+          # tervikuks (ei poolitataks eraldi alakategooriateks).
+          if [[ -n "${PPA_PARENT_GROUP}" && "${group}" == "${PPA_PARENT_GROUP}" ]]; then
+            ppa_occurrence=$((ppa_occurrence + 1))
+            if (( ppa_occurrence == 1 )); then
+              ppa_span=1
+            else
+              ppa_span=0
+            fi
+          elif (( ppa_span == 1 )); then
+            GROUP_PARENT["${group}"]="${PPA_PARENT_GROUP}"
+          fi
         fi
       fi
       continue
@@ -1027,12 +1109,14 @@ collect_urls() {
 }
 
 # -----------------------------------------------------------------------------
-# Töötlusjärjekord: vanim-enne + juhuslik nihe; numbriline sortimine.
+# Töötlusjärjekord: vanim-enne + juhuslik nihe; PRIORITY_LAST_CATEGORIES lõppu.
 # -----------------------------------------------------------------------------
 build_queue() {
-  local url file rec last_unix jitter sort_key qf
+  local url file rec last_unix jitter sort_key tier qf c
+  local -a PRIORITY_LAST_ARR=()
   qf="$(mktemp "${TMPDIR:-/tmp}/archive-queue.XXXXXX")"
   QUEUE_FILE="${qf}"
+  read -ra PRIORITY_LAST_ARR <<< "${PRIORITY_LAST_CATEGORIES:-}"
   for url in "${!ACTIVE_URLS[@]}"; do
     file="${ACTIVE_URLS[$url]}"
     rec="${LAST_OK[$url]:-}"
@@ -1043,9 +1127,17 @@ build_queue() {
     fi
     jitter=$(( RANDOM % 14400 ))
     sort_key=$(( last_unix + jitter ))
-    printf '%s\t%s\t%s\n' "${sort_key}" "${file}" "${url}" >> "${qf}"
+    # Prioriteeditase: 0 = tavaline (esimene), 1 = PRIORITY_LAST (viimane).
+    tier=0
+    for c in "${PRIORITY_LAST_ARR[@]}"; do
+      if [[ "${URL_CATEGORY[$url]:-}" == "${c}" ]]; then
+        tier=1
+        break
+      fi
+    done
+    printf '%s\t%s\t%s\t%s\n' "${tier}" "${sort_key}" "${file}" "${url}" >> "${qf}"
   done
-  mapfile -t ENTRIES < <(LC_ALL=C sort -t$'\t' -k1,1n -s "${qf}" | cut -f2-)
+  mapfile -t ENTRIES < <(LC_ALL=C sort -t$'\t' -k1,1n -k2,2n -s "${qf}" | cut -f3-)
 }
 
 # -----------------------------------------------------------------------------
@@ -1469,8 +1561,15 @@ write_json() {
 # -----------------------------------------------------------------------------
 render_link_row() {
   local u="$1" icon name short final wayback unix fresh redirect time_disp links rec rest
-  local srec attempts successes pct pct_disp
+  local srec attempts successes pct pct_disp name_cell
   icon="–"; name="${URL_LABEL[$u]:-$(default_label "$u")}"; short=$(default_label "$u")
+  # Klikitav nimetus: inimloetav nimi paksus kirjas; kui seda pole, siis puhas
+  # domeen/tee ilma rõhutuseta. Link viib alati algsele aadressile.
+  if [[ "${name}" == "${short}" ]]; then
+    name_cell="[$(md_text "${short}")]($(md_url "$u"))"
+  else
+    name_cell="[**$(md_text "${name}")**]($(md_url "$u"))"
+  fi
   final="$u"; wayback=""; unix=""; fresh=0
   if [[ -n "${RUN_OK[$u]:-}" ]]; then
     fresh=1; icon="🟢"
@@ -1509,7 +1608,18 @@ render_link_row() {
   fi
   [[ -n "$links" ]] && links+=" · "
   links+="[Võrdle muudatusi](https://web.archive.org/web/changes/$(md_url "${u}")) · [Ajalugu](https://web.archive.org/web/*/$(md_url "${u}"))"
-  echo "| ${icon} | **$(md_text "$name")** ($(ext_link "$short"))${redirect} | ${time_disp:-–} | ${pct_disp} | ${links} |"
+  echo "| ${icon} | ${name_cell}${redirect} | ${time_disp:-–} | ${pct_disp} | ${links} |"
+}
+
+# -----------------------------------------------------------------------------
+# Alakategooriate -> koondgrupp kaardistus põhikategooria kohta (STATUS.md jaoks).
+# -----------------------------------------------------------------------------
+subcat_map() {
+  case "$1" in
+    "Avaliku sektori asutused") printf '%s' "${SUBCAT_MAP_AVALIK}" ;;
+    "Meediaväljaanded") printf '%s' "${SUBCAT_MAP_MEEDIA}" ;;
+    *) printf '%s' "" ;;
+  esac
 }
 
 # -----------------------------------------------------------------------------
@@ -1523,8 +1633,12 @@ write_status() {
   local u name short final wayback unix fresh icon time_disp redirect links rec rest
   local cat c total fresh_cnt
   local empty_group_seen
-  local -a CAT_LIST url_list group_list render_urls xlabels bars
-  declare -A SEEN_LABEL CAT_SEEN GROUP_SEEN SEEN_ORDER
+  local g grp grp_total grp_fresh ug child
+  local _sc _grp _line _rank _ppa_group _need_misc
+  local -a CAT_LIST url_list render_urls xlabels bars
+  local -a _cat_order _map _present_cat_list _present_group_list GROUP_ORDER grp_subcats
+  declare -A SEEN_LABEL CAT_SEEN SEEN_ORDER PRESENT_CAT PRESENT_GROUP
+  declare -A SUBCAT_GROUP SC_GRP _grp_seen
   local i e iso ev f d t_ts t_eet
   local dead_ts retry_unix retry_eet
   local key runs snaps sum_pct sum_dur avg_pct
@@ -1548,6 +1662,7 @@ write_status() {
     case "${RUN_STATUS}" in
       Täielik) color_status="green" ;;
       Osaline*) color_status="yellow" ;;
+      Aruanne*) color_status="blue" ;;
       *) color_status="red" ;;
     esac
     color_pct="green"; (( PCT < 100 )) && color_pct="yellow"
@@ -1593,7 +1708,10 @@ write_status() {
     echo "7. [⚙️ Tehniline info ja arendajatele](#tehniline-info-ja-arendajatele)"
     echo ""
 
-    if (( AUTH_EXPIRED == 1 )) || [[ "${RUN_STATUS}" == *"kaitselüliti"* ]]; then
+    if (( REPORT_ONLY == 1 )); then
+      alert_kind="NOTE"
+      alert_text="Aruanne on taasesitatud olemasolevatest andmetest – veebilehti ei arhiveeritud uuesti."
+    elif (( AUTH_EXPIRED == 1 )) || [[ "${RUN_STATUS}" == *"kaitselüliti"* ]]; then
       alert_kind="CAUTION"
       alert_text="Arhiveerimine vajab tähelepanu: autentimine aegus (HTTP 401) või kaitselüliti seiskas jooksu. Andmed uuenevad kohe, kui tingimused paranevad."
     elif (( FAILED > 0 )) || (( ${#DEAD[@]} > 0 )) || [[ "${RUN_STATUS}" != "Täielik" ]]; then
@@ -1775,18 +1893,34 @@ write_status() {
     render_urls+=("$u")
   done
 
-  # Kategooriad ilmumisjärjekorras (sama järjekord nagu linkide failis).
+  # Põhikategooriad: CATEGORY_ORDER tähtsuse järjekorras ees, ülejäänud
+  # (nt "Kogukonna lisatud lehed") ilmumisjärjekorras lõppu.
   CAT_LIST=()
+  CAT_SEEN=()
+  PRESENT_CAT=()
+  _present_cat_list=()
   for u in "${render_urls[@]}"; do
     cat="${URL_CATEGORY[$u]:-Muu}"
-    [[ -n "${CAT_SEEN[$cat]:-}" ]] && continue
+    [[ -n "${PRESENT_CAT[$cat]:-}" ]] && continue
+    PRESENT_CAT["$cat"]=1
+    _present_cat_list+=("$cat")
+  done
+  readarray -t _cat_order <<< "${CATEGORY_ORDER}"
+  for cat in "${_cat_order[@]}"; do
+    [[ -n "${cat}" ]] || continue
+    [[ -n "${PRESENT_CAT[$cat]:-}" ]] || continue
+    CAT_LIST+=("$cat")
     CAT_SEEN["$cat"]=1
+  done
+  for cat in "${_present_cat_list[@]}"; do
+    [[ -n "${CAT_SEEN[$cat]:-}" ]] && continue
     CAT_LIST+=("$cat")
   done
 
   for cat in "${CAT_LIST[@]}"; do
-    url_list=(); group_list=(); total=0; fresh_cnt=0
-    GROUP_SEEN=()
+    url_list=(); total=0; fresh_cnt=0
+    PRESENT_GROUP=()
+    _present_group_list=()
     empty_group_seen=0
     for u in "${render_urls[@]}"; do
       [[ "${URL_CATEGORY[$u]:-Muu}" == "$cat" ]] || continue
@@ -1796,35 +1930,140 @@ write_status() {
       g="${URL_GROUP[$u]:-}"
       if [[ -z "$g" ]]; then
         # URL-il puudub alarühm – see kuulub otse kategooriasse.
-        # Tühi grupp lisatakse vaid korra (assotsiatiivse massiivi
-        # tühi võti põhjustaks "bad array subscript").
         if (( empty_group_seen == 0 )); then
           empty_group_seen=1
-          group_list+=("")
+          _present_group_list+=("")
         fi
-      elif [[ -z "${GROUP_SEEN[$g]:-}" ]]; then
-        GROUP_SEEN["$g"]=1
-        group_list+=("$g")
+      elif [[ -z "${PRESENT_GROUP[$g]:-}" ]]; then
+        PRESENT_GROUP["$g"]=1
+        _present_group_list+=("$g")
       fi
     done
+
+    # --- Koondgrupi kaart: SUBCAT_GROUP[alakategooria]=koondgrupp ---
+    SUBCAT_GROUP=(); GROUP_ORDER=(); _grp_seen=()
+    readarray -t _map <<< "$(subcat_map "${cat}")"
+    for _line in "${_map[@]}"; do
+      [[ -n "${_line}" ]] || continue
+      _sc="${_line%%$'\t'*}"
+      _grp="${_line#*$'\t'}"
+      [[ -n "${_sc}" ]] || continue
+      [[ -z "${_grp}" ]] && _grp="Muud allikad"
+      SUBCAT_GROUP["${_sc}"]="${_grp}"
+      if [[ -z "${_grp_seen[$_grp]:-}" ]]; then
+        _grp_seen["$_grp"]=1
+        GROUP_ORDER+=("$_grp")
+      fi
+    done
+    _ppa_group="${SUBCAT_GROUP[${PPA_PARENT_GROUP}]:-Muud allikad}"
+
+    # Iga olemasoleva (mittetühja) alakategooria koondgrupp.
+    SC_GRP=()
+    for g in "${_present_group_list[@]}"; do
+      [[ -n "$g" ]] || continue
+      if [[ -n "${SUBCAT_GROUP[$g]:-}" ]]; then
+        SC_GRP["$g"]="${SUBCAT_GROUP[$g]}"
+      elif [[ -n "${GROUP_PARENT[$g]:-}" ]]; then
+        SC_GRP["$g"]="${_ppa_group}"
+      else
+        SC_GRP["$g"]="Muud allikad"
+      fi
+    done
+
+    # Kui leidub "Muud allikad" materjali (tundmatud alakategooriad või tühi
+    # grupp), lisa koondgrupp lõppu.
+    _need_misc=0
+    for g in "${_present_group_list[@]}"; do
+      if [[ -z "$g" ]]; then
+        _need_misc=1
+      elif [[ "${SC_GRP[$g]:-}" == "Muud allikad" ]]; then
+        _need_misc=1
+      fi
+    done
+    (( _need_misc == 1 )) && GROUP_ORDER+=("Muud allikad")
 
     {
       echo "<details><summary><b>$(md_text "${cat}")</b> — 🟢 ${fresh_cnt} / ${total} värskendatud</summary>"
       echo ""
     } >> "${tmp}"
 
-    for g in "${group_list[@]}"; do
-      if [[ -n "$g" ]]; then
-        echo "#### $(md_text "$g")" >> "${tmp}"
-        echo "" >> "${tmp}"
-      fi
-      echo "| Olek | Nimetus (domeen/tee) | Ajatempel (Eesti) | Õnnestumine | Lingid |" >> "${tmp}"
-      echo "|---|---|---|---|---|" >> "${tmp}"
-      for u in "${url_list[@]}"; do
-        [[ "${URL_GROUP[$u]:-}" == "$g" ]] || continue
-        render_link_row "$u" >> "${tmp}"
+    for grp in "${GROUP_ORDER[@]}"; do
+      # Kogu grupi alakategooriad (kaardi järjekorras; tundmatud lõppu).
+      grp_subcats=()
+      for _line in "${_map[@]}"; do
+        [[ -n "${_line}" ]] || continue
+        _sc="${_line%%$'\t'*}"
+        _grp="${_line#*$'\t'}"; [[ -z "${_grp}" ]] && _grp="Muud allikad"
+        [[ "${_grp}" == "${grp}" ]] || continue
+        [[ -n "${PRESENT_GROUP[$_sc]:-}" ]] || continue
+        grp_subcats+=("$_sc")
       done
-      echo "" >> "${tmp}"
+      if [[ "${grp}" == "Muud allikad" ]]; then
+        for g in "${_present_group_list[@]}"; do
+          if [[ -z "$g" ]]; then
+            grp_subcats+=("")
+          elif [[ "${SC_GRP[$g]:-}" == "Muud allikad" ]]; then
+            grp_subcats+=("$g")
+          fi
+        done
+      fi
+
+      # Ära kuva tühje koondgruppe.
+      (( ${#grp_subcats[@]} > 0 )) || continue
+
+      # Loendurid grupi kohta.
+      grp_total=0; grp_fresh=0
+      for u in "${url_list[@]}"; do
+        ug="${URL_GROUP[$u]:-}"
+        if [[ -z "$ug" ]]; then
+          [[ "${grp}" == "Muud allikad" ]] || continue
+        else
+          [[ "${SC_GRP[$ug]:-}" == "${grp}" ]] || continue
+        fi
+        grp_total=$((grp_total+1))
+        [[ -n "${RUN_OK[$u]:-}" ]] && grp_fresh=$((grp_fresh+1))
+      done
+
+      {
+        echo "<details><summary><b>$(md_text "${grp}")</b> — 🟢 ${grp_fresh} / ${grp_total} värskendatud</summary>"
+        echo ""
+      } >> "${tmp}"
+
+      for g in "${grp_subcats[@]}"; do
+        if [[ -n "$g" ]]; then
+          echo "#### $(md_text "$g")" >> "${tmp}"
+          echo "" >> "${tmp}"
+        fi
+        echo "| Olek | Nimetus | Ajatempel (Eesti) | Õnnestumine | Lingid |" >> "${tmp}"
+        echo "|---|---|---|---|---|" >> "${tmp}"
+        for u in "${url_list[@]}"; do
+          [[ "${URL_GROUP[$u]:-}" == "$g" ]] || continue
+          render_link_row "$u" >> "${tmp}"
+        done
+        echo "" >> "${tmp}"
+
+        # PPA allüksused pesastatult selle alakategooria alla (##### tasemel).
+        if [[ -n "$g" ]]; then
+          for child in "${_present_group_list[@]}"; do
+            [[ -n "${child}" ]] || continue
+            [[ "${GROUP_PARENT[$child]:-}" == "$g" ]] || continue
+            echo "##### $(md_text "$child")" >> "${tmp}"
+            echo "" >> "${tmp}"
+            echo "| Olek | Nimetus | Ajatempel (Eesti) | Õnnestumine | Lingid |" >> "${tmp}"
+            echo "|---|---|---|---|---|" >> "${tmp}"
+            for u in "${url_list[@]}"; do
+              [[ "${URL_GROUP[$u]:-}" == "$child" ]] || continue
+              render_link_row "$u" >> "${tmp}"
+            done
+            echo "" >> "${tmp}"
+          done
+        fi
+      done
+
+      {
+        echo "</details>"
+        echo ""
+      } >> "${tmp}"
     done
 
     {
@@ -1926,7 +2165,7 @@ write_status() {
     echo "| Masinloetav seis | [exports/status.json](${RAW_EXPORTS}/status.json) |"
     echo "| Linkide failid | ${FILES} |"
     echo "| Ajakava | $(schedule_hours_text), Eestis $(schedule_hours_text_eet) |"
-    echo "| Töötlemisjärjekord | vanim-enne + juhuslik nihe (LRU) |"
+    echo "| Töötlemisjärjekord | vanim-enne + juhuslik nihe; viimased: ${PRIORITY_LAST_CATEGORIES} |"
     echo "| Viivitus (DELAY) | ${DELAY}s |"
     echo "| Ajaeelarve (MAX_RUNTIME) | ${MAX_RUNTIME}s |"
     echo "| Kaitselüliti | ${CIRCUIT_BREAKER_LIMIT} järjestikust taristuviga |"
@@ -2197,9 +2436,27 @@ fi
 build_queue
 TOTAL_URLS=${#ENTRIES[@]}
 TOTAL_ACTIVE=${#ACTIVE_URLS[@]}
-echo "Kokku ${TOTAL_URLS} URL-i (vanim-enne järjekorras)."
+echo "Kokku ${TOTAL_URLS} URL-i (vanim-enne järjekorras; viimased: ${PRIORITY_LAST_CATEGORIES})."
 echo "-------------------------------------------"
 
+# Aruanderežiim (REPORT_ONLY=1): taasesita aruanne olemasolevast olekust ilma
+# võrgupäringuteta. RUN_OK külvatakse seemnefailist, et "värskendatud" loendurid
+# ja 🟢/🟡 ikoonid kajastaksid viimast tegelikku jooksu. Põhitsükkel ja selle
+# kõrvaltoimed (automaatne väljakommenteerimine, surnud linkide taastamine,
+# oleku koristus) jäetakse vahele.
+if (( REPORT_ONLY == 1 )); then
+  if [[ -n "${RUN_OK_SEED_FILE:-}" && -f "${RUN_OK_SEED_FILE}" ]]; then
+    while IFS=$'\t' read -r _rsu _rsts _rsfin; do
+      _rsu="${_rsu%$'\r'}"; _rsts="${_rsts%$'\r'}"; _rsfin="${_rsfin%$'\r'}"
+      [[ -z "${_rsu}" || "${_rsu}" == \#* ]] && continue
+      RUN_OK["${_rsu}"]="${_rsts}"$'\t'"${_rsfin}"
+    done < "${RUN_OK_SEED_FILE}"
+    SUCCESS=${#RUN_OK[@]}
+  fi
+  RUN_STATUS="Aruanne (REPORT_ONLY)"
+fi
+
+if (( REPORT_ONLY == 0 )); then
 RUN_STATUS="Täielik"
 i=0
 for ((i=0; i<TOTAL_URLS; i++)); do
@@ -2338,17 +2595,24 @@ for key in "${!URL_STATS[@]}"; do
     unset "URL_STATS[$key]"
   fi
 done
+fi   # REPORT_ONLY == 0
 
 # -----------------------------------------------------------------------------
 # Jooksu lõpp-mõõdikud, ajalugu, kuud, eluea loendurid ja autentimise taastumine
 # -----------------------------------------------------------------------------
 END_TS=$(date -u +%s)
 DUR_SEC=$(( END_TS - START_TS ))
-PROCESSED=$(( SUCCESS + FAILED + QUEUED ))
+if (( REPORT_ONLY == 1 )); then
+  # Aruanderežiimis on "kokku" kogu jälgitav hulk (mitte selle jooksu katsed).
+  PROCESSED=${TOTAL_URLS:-$(( SUCCESS + FAILED + QUEUED ))}
+else
+  PROCESSED=$(( SUCCESS + FAILED + QUEUED ))
+fi
 PCT=0
 (( PROCESSED > 0 )) && PCT=$(( SUCCESS * 100 / PROCESSED ))
 ISO_NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
+if (( REPORT_ONLY == 0 )); then
 # AUTH_RECOVERED: autentimine töötab ja eelmine AUTH-sündmus oli AUTH_EXPIRED.
 if (( AUTH == 1 && SUCCESS > 0 )); then
   if auth_state_has_expired; then
@@ -2389,9 +2653,12 @@ if (( SUCCESS > 0 && FAILED == 0 && QUEUED == 0 )); then
 else
   TOTALS_STREAK=0
 fi
+fi   # REPORT_ONLY == 0
 
 # Salvesta olekufailid ja aruanne.
-if (( DRY_RUN == 1 && DRY_RUN_WRITE == 0 )); then
+if (( REPORT_ONLY == 1 )); then
+  write_status
+elif (( DRY_RUN == 1 && DRY_RUN_WRITE == 0 )); then
   echo "DRY_RUN: oleku-/aruandefailide kirjutamine vahele jäetud (DRY_RUN_WRITE=0)."
 else
   write_state
