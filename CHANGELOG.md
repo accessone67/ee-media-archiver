@@ -35,8 +35,9 @@ standardit.
   rida automaatselt `state/roster-baseline.tsv`-st.
 - **`roster_extract.py`** – isikkooseisu sõrmejälje ekstraktor (kolm tasandit:
   struktuur, tabel, heuristika), mida kasutab `detect_isikkooseis.py`.
-- Töövoog `archive-snapshot.yml` käivitab tuvastuse arhiveerimise järel ja
-  commitib `ISIKKOOSEIS-MUUDATUSED.md` koos ülejäänud olekufailidega.
+- Töövoog `archive-snapshot.yml` käivitab tuvastuse arhiveerimise järel
+  eraldiseisva jobina (`detect-isikkooseis`) ja commitib
+  `ISIKKOOSEIS-MUUDATUSED.md` koos isikkooseisu oleku- ja ekspordifailidega.
 - `lint.yml` kontrollib nüüd ka Pythoni failide süntaksit.
 - **AvTS õiguslik analüüs** – uus `OIGUSLIK-ANALUUS.md` (vastavushinnang
   Avaliku teabe seadusele) ning käsiraamatu leht `wiki/Oiguslik-alus-AvTS.md`
@@ -95,9 +96,40 @@ standardit.
   tuvastatakse Waybacki „temporarily unavailable" vealehed.
 - **Hoiatuskirjete prügikoristus** – ka `hoiatused` kirjetest eemaldatakse URL-id,
   mida enam ei jälgita.
-- **Ajapiirang tuvastusetapile** – töövoos jookseb `detect_isikkooseis.py` nüüd
-  `timeout 1800` sees, et aeglane võrk ei tarbiks kogu 350-minutilist
-  töövoo-eelarvet.
+- **Isikkooseisu tuvastus on nüüd omaette job** – `detect_isikkooseis.py`
+  jookseb töövoos eraldiseisva `detect-isikkooseis` jobina (mitte enam
+  `archive` jobi sammuna), nii et aeglane võrk ega tuvastuse ebaõnnestumine ei
+  tarbi enam arhiveerimisjobi 350-minutilist eelarvet ega takista
+  arhiveerimistulemuste commit'imist. Job laeb enne tuvastust haru värskeima
+  tipu (sh arhiveerimisjobi värske `exports/snapshots.csv`) ning `timeout 1800`
+  koos `continue-on-error`-ga tagab, et tuvastus jääb parimal juhul tehtavaks
+  ja osalised tulemused commititakse ikkagi.
+- **Tuvastus ei lõhu enam arhiveerimistöövoo tulemust** – `detect-isikkooseis`
+  jobil on nii sammu- kui jobi-taseme `continue-on-error: true`: isegi kui
+  tuvastus või selle commit/push ebaõnnestub, jääb töövoo lõpptulemus
+  roheliseks (arhiveerimine on ju õnnestunud) ning `schedule-watchdog` ei
+  hakanud valesti „arhiveerimine ebaõnnestus" hoiatust näitama.
+- **Tuvastus loeb alati värskeimat andmestikku** – lisaks `checkout` `ref`-ile
+  teeb `detect-isikkooseis` job veel eraldi `git fetch` + `git reset --hard`
+  haru tippu, nii et arhiveerimisjobi just pushitud `exports/snapshots.csv`
+  ei jääks (harvaesineva viite hilinemise tõttu) vanaks.
+- **Aatomi(järgne) failikirjutus tuvastuses** – `ISIKKOOSEIS-MUUDATUSED.md` ja
+  `exports/roster-muudatused.xml` kirjutatakse nüüd esmalt `.tmp`-faili ja
+  vahetatakse `os.replace`-ga kohale (nagu baseline ja JSON juba varem), nii
+  et `timeout 1800` SIGTERM ei jäta maha poolikuid faile, mida commit-etapp
+  pimedalt pushiks.
+- **Tuvastuse ootamatu vea kaitse** – `detect_isikkooseis.py` peamine lõim
+  püüab nüüd ootamatu erindi, trükib jälje + GitHub Actionsi `::error::`
+  annotatsiooni ning väljub nullist erineva koodiga (osalised, juba
+  aatomiliselt kirjutatud tulemused commititakse töövoos ikkagi).
+- **Järelevalve ei kirjuta STATUS.md-i arhiveerimisjooksu ajal** –
+  `schedule-watchdog.yml` jätab hoiatusriba commit'i vahele, kui arhiveerimis-
+  jooks parasjagu käib, vältides kahe töövoo rebase-konflikti samal
+  `STATUS.md` failil; riba kirjutatakse järgmisel tunnijooksul lõpliku seisu järgi.
+- **Artefaktid varundatakse ka katkestatud jooksu korral** – mõlema jobi
+  `upload-artifact` käivitub nüüd `failure()` **või** `cancelled()` korral,
+  nii et 350-minutilise timeout'i (või käsitsi katkestamise) tõttu pooleli
+  jäänud jooksu tulemused ei kao enam jäädavalt.
 
 ## [1.1.0] - 2026-12-09
 

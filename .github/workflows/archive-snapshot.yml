@@ -42,6 +42,10 @@ env:
   SCHEDULE_HOURS_UTC: '1'
 
 jobs:
+  # 1) Arhiveerimine – põhitöö (dedupe + Waybacki hetktõmmised + commit/push).
+  #    Isikkooseisu tuvastus on siit TEADLIKULT välja tõstetud omaette jobi,
+  #    et tuvastuse aeglane võrk / ebaõnnestumised ei tarbiks selle jobi
+  #    350-minutilist eelarvet ega katkestaks arhiveerimistulemuste commit'imist.
   archive:
     runs-on: ubuntu-latest
     timeout-minutes: 350   # GitHubi maksimum – suur nimekiri jookseb mitu tundi
@@ -71,15 +75,7 @@ jobs:
           MAX_RUNTIME: ${{ inputs.max_runtime }}
         run: bash archive.sh
 
-      - name: Tuvasta isikkooseisu muutused (Wayback diff)
-        if: steps.checkout.outcome == 'success' && inputs.dry_run != true
-        # `timeout` hoiab tuvastusetapi oma eelarves: kui arhiveerimine on
-        # kasutanud peaaegu kogu 350 min töövoo-eelarve, ei tohi tuvastus
-        # tervet jooksu katkestada. Ebaõnnestumise korral commitib commit-etapp
-        # ikkagi arhiveerimise tulemused (roster jääb lihtsalt uuendamata).
-        run: timeout 1800 python3 detect_isikkooseis.py
-
-      - name: Committi ja pushi automaatsed muudatused
+      - name: Committi ja pushi arhiveerimise tulemused
         if: (success() || failure()) && steps.checkout.outcome == 'success' && inputs.dry_run != true
         run: |
           set -euo pipefail
@@ -88,8 +84,10 @@ jobs:
 
           # Sihitud failid: inimloetavad põhifailid + masinloetav state/ +
           # kogukonna ekspordid exports/ (lisatakse ainult olemasolevad).
+          # Isikkooseisu faile (ISIKKOOSEIS-MUUDATUSED.md jt) siin EI commitita –
+          # neid haldab omaette detect-isikkooseis job.
           existing=()
-          for f in master.txt community.txt STATUS.md ISIKKOOSEIS-MUUDATUSED.md; do
+          for f in master.txt community.txt STATUS.md; do
             [[ -f "${f}" ]] && existing+=("${f}")
           done
           [[ -d state ]] && existing+=(state)
@@ -139,8 +137,10 @@ jobs:
             exit 1
           fi
 
-      - name: Varunda artefaktid (ebaõnnestunud push)
-        if: failure() && steps.checkout.outcome == 'success'
+      - name: Varunda artefaktid (ebaõnnestunud/katkestatud jooks)
+        # `cancelled()` katab ka juhu, kus 350-minutiline timeout katkestab jobi
+        # enne commit'i/push'i – muidu jääksid selle jooksu tulemused lihtsalt kaotsi.
+        if: (failure() || cancelled()) && steps.checkout.outcome == 'success'
         uses: actions/upload-artifact@v4
         with:
           name: archive-state-${{ github.run_id }}
@@ -176,3 +176,121 @@ jobs:
                   gh issue close "${n}" --comment "Autentimine toimib taas – võtmed on korras."
                 done
           fi
+
+  # 2) Isikkooseisu tuvastus – eraldiseisev, arhiveerimise JÄREL jooksev job.
+  #    `needs: archive` garanteerib, et arhiveerimisjooksu tulemused (sh
+  #    exports/snapshots.csv) on enne tuvastust commititud ja pushitud; checkout
+  #    laeb siin seetõttu haru VÄRSKEIMA tipu (mitte jooksu käivitanud SHA).
+  #    Tuvastus on parimal juhul tehtav: ebaõnnestumine ei lõhu arhiveerimist
+  #    (continue-on-error) ning osalised tulemused commititakse ikkagi.
+  detect-isikkooseis:
+    needs: archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # Tuvastus on arhiveerimise kõrval teisejärguline lisaväärtus: isegi kui
+    # siin midagi ebaõnnestub (nt commit/push), ei tohi kogu töövoog punaseks
+    # minna – arhiveerimine on juba õnnestunud ja selle tervis peab jääma
+    # järelevalve (schedule-watchdog) jaoks nähtavaks.
+    continue-on-error: true
+    permissions:
+      contents: write
+    if: inputs.dry_run != true
+    steps:
+      - name: Lae repositoorium alla (värskeim seis)
+        id: checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}   # haru tipp, sh archive jobi värske commit
+          fetch-depth: 20
+
+      - name: Veendu, et oleme haru värskeimal tipul
+        # Kahekordne kaitse: checkout `ref`-iga laeb haru tipu, aga kui pushi ja
+        # checkout'i vahele jääb (harv) leviv viide, tagab see samm, et
+        # detect näeks kindlasti arhiveerimisjobi värsket exports/snapshots.csv.
+        run: |
+          set -euo pipefail
+          git fetch origin "${{ github.ref_name }}" --depth=20
+          git reset --hard "origin/${{ github.ref_name }}"
+
+      - name: Tuvasta isikkooseisu muutused (Wayback diff)
+        id: detect
+        continue-on-error: true
+        # `timeout` hoiab tuvastuse oma eelarves: kui Wayback on aeglane või
+        # maas, ei jää job lõputult rippuma. continue-on-error tagab, et isegi
+        # tuvastuse ebaõnnestumisel (nt timeout) commititakse osalised tulemused
+        # ja arhiveerimistöövoo lõpptulemus jääb roheliseks.
+        run: timeout 1800 python3 detect_isikkooseis.py
+
+      - name: Committi ja pushi isikkooseisu muudatused
+        if: (success() || failure()) && steps.checkout.outcome == 'success'
+        env:
+          DETECT_OUTCOME: ${{ steps.detect.outcome }}
+        run: |
+          set -euo pipefail
+          if [[ "${DETECT_OUTCOME:-}" != "success" ]]; then
+            echo "::warning::Isikkooseisu tuvastus lõppes olekuga '${DETECT_OUTCOME:-}' – commitin osalised tulemused."
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Ainult isikkooseisu väljundfailid – arhiveerimise faile haldab archive job.
+          existing=()
+          for f in ISIKKOOSEIS-MUUDATUSED.md \
+                   state/roster-baseline.tsv \
+                   exports/roster-muudatused.json \
+                   exports/roster-muudatused.xml; do
+            [[ -f "${f}" ]] && existing+=("${f}")
+          done
+
+          if (( ${#existing[@]} == 0 )); then
+            echo "Isikkooseisu faile pole – pushi ei tehta."
+            exit 0
+          fi
+
+          git add -- "${existing[@]}"
+
+          if git diff --cached --quiet; then
+            echo "Isikkooseisu muudatusi pole – pushi ei tehta."
+            exit 0
+          fi
+
+          git commit -m "chore: uuenda isikkooseisu muudatused [$(date -u +%Y-%m-%dT%H:%M:%SZ)]"
+
+          # 3-kordne fetch + rebase + push tsükkel (konflikti korral lõpeta puhtalt).
+          pushed=0
+          for i in 1 2 3; do
+            if ! git fetch origin "${{ github.ref_name }}" --depth=20; then
+              echo "::error::git fetch ebaõnnestus (katse ${i})."
+              exit 1
+            fi
+
+            if ! git rebase "origin/${{ github.ref_name }}"; then
+              echo "::error::git rebase konflikt – tühistan ja lõpetan."
+              git rebase --abort
+              exit 1
+            fi
+
+            if git push origin "HEAD:${{ github.ref_name }}"; then
+              pushed=1
+              break
+            fi
+          done
+
+          if (( pushed != 1 )); then
+            echo "::error::git push ebaõnnestus pärast 3 katset."
+            exit 1
+          fi
+
+      - name: Varunda isikkooseisu artefaktid (ebaõnnestunud/katkestatud jooks)
+        if: (failure() || cancelled()) && steps.checkout.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: roster-state-${{ github.run_id }}
+          path: |
+            ISIKKOOSEIS-MUUDATUSED.md
+            state/roster-baseline.tsv
+            exports/roster-muudatused.json
+            exports/roster-muudatused.xml
+          if-no-files-found: ignore
+          retention-days: 7

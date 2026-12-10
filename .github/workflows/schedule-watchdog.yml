@@ -419,7 +419,11 @@ jobs:
           fi
 
       - name: Commiti hoiatusriba
-        if: steps.banner.outputs.changed == '1'
+        # Kui arhiveerimisjooks parasjagu käib, ÄRA kirjuta STATUS.md-i – muidu
+        # võib see sattuda rebase-konflikti arhiveerimisjobi enda STATUS.md
+        # commit'iga (mõlemad muudavad sama faili). Hoiatusriba kirjutatakse
+        # järgmisel tunnijooksul, kui jooks on lõppenud ja seis on lõplik.
+        if: steps.banner.outputs.changed == '1' && steps.age.outputs.active == '0'
         env:
           STALE: ${{ steps.age.outputs.data_stale }}
         run: |
