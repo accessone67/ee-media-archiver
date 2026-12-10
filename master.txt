@@ -14,7 +14,7 @@ https://www.riigikogu.ee/riigikogu/riigikogu-kantselei/kontaktid/ # Riigikogu Ka
 https://president.ee/kontakt # Vabariigi Presidendi Kantselei
 https://riigikantselei.ee/kontakt # Riigikantselei
 https://www.riigikohus.ee/et/kontakt/kontaktid # Riigikohus
-https://www.oiguskantsler.ee/kontaktid/asukoht # Õiguskantsler
+https://www.oiguskantsler.ee/meist/ametkond # Õiguskantsler
 https://www.riigikontroll.ee/kontakt # Riigikontroll
 
 # Keskvalitsuse portaalid, registrid ja sõltumatud komisjonid
@@ -33,7 +33,7 @@ https://kaitseministeerium.ee/kontakt # Kaitseministeerium
 https://kliimaministeerium.ee/kontakt # Kliimaministeerium
 https://www.kul.ee/kontakt # Kultuuriministeerium
 https://mkm.ee/kontakt # Majandus- ja Kommunikatsiooniministeerium
-https://fin.ee/kontakt # Rahandusministeerium
+https://www.fin.ee/kontakt # Rahandusministeerium
 https://agri.ee/kontakt # Regionaal- ja Põllumajandusministeerium
 https://www.siseministeerium.ee/kontakt # Siseministeerium
 https://www.sm.ee/kontakt # Sotsiaalministeerium
@@ -570,10 +570,10 @@ https://www.rh.ee/registratuuri-kontakt/ # AS Rakvere Haigla
 https://www.salmh.ee/kontakt/ # SA Läänemaa Haigla
 https://www.jmh.ee/kontakt/ # AS Järvamaa Haigla
 https://raplahaigla.ee/kontakt/ # SA Raplamaa Haigla
-https://www.leh.ee/kontakt # Lõuna-Eesti Haigla AS
+https://www.leh.ee/kontakt/tootajad # Lõuna-Eesti Haigla AS
 https://www.polvahgl.ee/kontakt/ # Põlva Haigla AS
 https://valgahaigla.ee/kontakt/ # Valga Haigla AS
-https://hiiumaahaigla.ee/ # SA Hiiumaa Haigla
+https://hiiumaahaigla.ee/haigla.html # SA Hiiumaa Haigla
 https://jogevahaigla.ee/kontaktid/ # SA Jõgeva Haigla
 
 # === Täidesaatvad tugiasutused ja avalik-õiguslik sektor ===
@@ -747,7 +747,7 @@ https://laanemaa.ee/ # SA Läänemaa
 
 # Riiklikud rakenduskõrgkoolid
 https://www.tktk.ee/korgkool/kontaktid/ # Tallinna Tehnikakõrgkool
-https://lennuakadeemia.ee/kontakt # Eesti Lennuakadeemia
+https://lennuakadeemia.ee/kontakt/tootajad/juhtkond # Eesti Lennuakadeemia
 https://kvak.ee/kontakt/ # Kaitseväe Akadeemia
 https://pallasart.ee/main-page/kontakt/ # Kõrgem Kunstikool Pallas
 https://www.ttk.ee/et/kontaktileht # Tallinna Tervishoiu Kõrgkool
