@@ -2,7 +2,7 @@
 
 See leht näitab Eesti avaliku veebi automaatse arhiveerimise hetkeseisu. Iga lehekülje koopia salvestatakse Internet Archive'i Wayback Machine'i ja jääb kõigile tasuta, muutumatul kujul kättesaadavaks.
 
-![arhiivi seis](https://img.shields.io/badge/arhiivi%20seis-Aruanne%20%28REPORT_ONLY%29-blue) ![uuendatud EET/EEST](https://img.shields.io/badge/uuendatud%20EET%2FEEST-10.12.2026%2018%3A58%20EET-blue) ![arhiveeritud ok/kokku](https://img.shields.io/badge/arhiveeritud%20ok%20%2F%20kokku%20%28%25%29-436%2F656%20%2866%25%29-yellow) ![järgmine kontroll EET/EEST](https://img.shields.io/badge/j%C3%A4rgmine%20kontroll%20EET%2FEEST-11.12.2026%2003%3A41%20EET-lightgrey)
+![arhiivi seis](https://img.shields.io/badge/arhiivi%20seis-Aruanne%20%28REPORT_ONLY%29-blue) ![uuendatud EET/EEST](https://img.shields.io/badge/uuendatud%20EET%2FEEST-10.12.2026%2019%3A13%20EET-blue) ![arhiveeritud ok/kokku](https://img.shields.io/badge/arhiveeritud%20ok%20%2F%20kokku%20%28%25%29-436%2F656%20%2866%25%29-yellow) ![järgmine kontroll EET/EEST](https://img.shields.io/badge/j%C3%A4rgmine%20kontroll%20EET%2FEEST-11.12.2026%2003%3A41%20EET-lightgrey)
 
 <!-- ALGUS: ajakava hoiatus (haldab schedule-watchdog) -->
 <!-- LÕPP: ajakava hoiatus -->
@@ -1215,7 +1215,7 @@ Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **V�
 | Olek | Väärtus |
 |---|---|
 | Jooksu olek | Aruanne (REPORT_ONLY) |
-| Kestus | 3s (3 / 20000s ehk ~0% 5 h eelarvest) |
+| Kestus | 4s (4 / 20000s ehk ~0% 5 h eelarvest) |
 | Keskmine kiirus | ~0s lehe kohta |
 | Hinnanguline mahutavus | ~500 URL-i jooksu kohta (DELAY 30s + ~10s/leht) |
 | Autentimine | EI (anonüümne) |
@@ -1240,4 +1240,4 @@ Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **V�
 <sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud · Õnnestumine = õnnestunud arhiveerimiskatsed / katsed (%). Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>
 
 ---
-_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 01:41 UTC ehk 03:41 EET). Viimane jooks: 10.12.2026 18:58 EET (2026-12-10T16:58:57Z UTC)._
+_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 01:41 UTC ehk 03:41 EET). Viimane jooks: 10.12.2026 19:13 EET (2026-12-10T17:13:52Z UTC)._

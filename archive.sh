@@ -159,40 +159,12 @@ PRIORITY_LAST_CATEGORIES="${PRIORITY_LAST_CATEGORIES:-Meediaväljaanded}"
 CATEGORY_ORDER="Avaliku sektori asutused
 Meediaväljaanded"
 
-# Alakategooriate jaotus ja järjekord koondgruppide kaupa.
-# Iga rida kujul "alakategooria<TAB>koondgrupp". Ridade järjekord määrab
-# alakategooriate järjekorra; koondgruppide järjekord tuleneb nende esmasest
-# esinemisest. Nimekirjas mainimata alakategooriad paigutatakse vastava
-# põhikategooria lõppu koondgruppi "Muud allikad".
-# PPA (Politsei- ja Piirivalveameti) sisestruktuuri allüksusi siin EI loeta –
-# need pesastatakse GROUP_PARENT kaudu "Ametid, inspektsioonid ja jõustruktuurid"
-# alla, nii et kategooria jääb üheks tervikuks ega poolitata.
-SUBCAT_MAP_AVALIK="Põhiseaduslikud institutsioonid	Riigivõimu tipp ja keskvalitsus
-Keskvalitsuse portaalid, registrid ja sõltumatud komisjonid	Riigivõimu tipp ja keskvalitsus
-Ministeeriumid	Riigivõimu tipp ja keskvalitsus
-Kohtud, prokuratuur ja vangistusasutused	Õiguskaitse, julgeolek ja järelevalve
-Ametid, inspektsioonid ja jõustruktuurid	Õiguskaitse, julgeolek ja järelevalve
-Riigi IT-majad	Digiriik, kriitiline taristu ja elutähtsad teenused
-Keskregistrid ja kontaktkataloogid	Digiriik, kriitiline taristu ja elutähtsad teenused
-Riigiosalusega äriühingud	Digiriik, kriitiline taristu ja elutähtsad teenused
-Haiglavõrgu arengukava (HVA) haiglad	Digiriik, kriitiline taristu ja elutähtsad teenused
-Peamised riigiasutused ja hallatavad asutused	Täidesaatvad tugiasutused ja avalik-õiguslik sektor
-Avalik-õiguslikud juriidilised isikud	Täidesaatvad tugiasutused ja avalik-õiguslik sektor
-Olulisemad riigi sihtasutused ja riigiosalusega keskused	Täidesaatvad tugiasutused ja avalik-õiguslik sektor
-Kohalikud omavalitsused — linnad	Kohalik omavalitsus ja regionaalne tasand
-Kohalikud omavalitsused — vallad	Kohalik omavalitsus ja regionaalne tasand
-KOV-ide liidud ja maakondlikud arenduskeskused (MAK)	Kohalik omavalitsus ja regionaalne tasand
-Riiklikud rakenduskõrgkoolid	Riiklik rakendusharidus, kultuur ja mõttekojad
-Riigi kultuuriasutused, sihtasutused ja mõttekojad	Riiklik rakendusharidus, kultuur ja mõttekojad"
-
-SUBCAT_MAP_MEEDIA="Üleriigilised uudisteportaalid ja päeva-/nädalalehed	Üleriigiline põhimeedia ja ringhääling
-Tele- ja raadiokanalid	Üleriigiline põhimeedia ja ringhääling
-Vene- ja ingliskeelsed Eesti väljaanded	Regionaalne ja muukeelne inforuum
-Maakonnalehed ja piirkondlikud portaalid	Regionaalne ja muukeelne inforuum
-Kultuuri-, haridus- ja erialaväljaanded	Eriala-, kultuuri- ja alternatiivmeedia
-Alternatiiv- ja arvamusportaalid	Eriala-, kultuuri- ja alternatiivmeedia
-Registrid ja kataloogid	Elustiilimeedia ja meediaregistrid
-Ajakirjade veebiportaalid	Elustiilimeedia ja meediaregistrid"
+# Koondgrupid ja alakategooriate järjekord loetakse otse master.txt/community.txt
+# pealkirjadest: '# === X ===' = koondgrupp, '# X' = alakategooria (koondgrupi
+# sees). STATUS.md kasutab sama struktuuri – eraldi kaardistust ei vaja.
+# PPA (Politsei- ja Piirivalveameti) sisestruktuuri allüksused pesastatakse
+# GROUP_PARENT kaudu "Ametid, inspektsioonid ja jõustruktuurid" alla, nii et
+# kategooria jääb üheks tervikuks ega poolitata.
 
 # Alarühm, mille alla PPA sisestruktuur pesastatakse. Esineb master.txt-s kaks
 # korda: esimene pealkiri käib PPA (ja selle allüksuste), teine muude ametite
@@ -322,6 +294,7 @@ declare -A ACTIVE_URLS=()   # url -> fail (aktiivsete linkide mälus-dedup)
 declare -A RUN_OK=()        # url -> "wayback_ts<TAB>final_url" (selle jooksu edu)
 declare -A URL_CATEGORY=()  # url -> sektsiooni pealkiri (inimloetav kategooria)
 declare -A URL_GROUP=()     # url -> alarühma pealkiri (sektsiooni sees)
+declare -A URL_COHORT=()    # url -> koondgrupi pealkiri ('# === X ===' sees)
 declare -A GROUP_PARENT=()  # alarühm -> ülemarühm (nt PPA allüksus -> "Ametid, ...")
 declare -A URL_LABEL=()     # url -> inimloetav nimetus (failis valikuline)
 declare -a ORDERED_URLS=()  # URL-id faili ilmumise järjekorras (deterministlik esitus)
@@ -1006,7 +979,7 @@ uncomment_url() {
 # -----------------------------------------------------------------------------
 collect_urls() {
   local file="$1" line url label n=0
-  local section="" group="" base fallback t
+  local section="" group="" cohort="" base fallback t
   local ppa_span=0 ppa_occurrence=0
 
   base="${file##*/}"
@@ -1027,16 +1000,24 @@ collect_urls() {
         continue
       fi
       # sektsiooni pealkiri kujul '# ===== Pealkiri ====='
-      if [[ "${t}" =~ ^#[[:space:]]*= ]]; then
+      if [[ "${t}" =~ ^#[[:space:]]*={5} ]]; then
         section="${t}"
         section="${section#\#}"
         section="${section//=/ }"
         section=$(printf '%s' "${section}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
         [[ -n "${section}" ]] || section=""
         group=""
+        cohort=""
         # Uus sektsioon lõpetab võimaliku PPA vahemiku.
         ppa_span=0
         ppa_occurrence=0
+      # koondgrupi pealkiri kujul '# === Pealkiri ==='
+      elif [[ "${t}" =~ ^#[[:space:]]*={3} ]]; then
+        cohort="${t}"
+        cohort="${cohort#\#}"
+        cohort="${cohort//=/ }"
+        cohort=$(printf '%s' "${cohort}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+        group=""
       else
         # alarühma pealkiri kujul '# Pealkiri' – kehtib vaid sektsiooni sees
         if [[ -n "${section}" ]]; then
@@ -1093,6 +1074,9 @@ collect_urls() {
 
     # Alarühm: jooksev '#' pealkiri sektsiooni sees (võib jääda tühjaks).
     URL_GROUP["${url}"]="${group}"
+
+    # Koondgrupp: jooksev '# === Pealkiri ===' pealkiri (võib jääda tühjaks).
+    URL_COHORT["${url}"]="${cohort}"
 
     # Nimetus: valikuline '# Nimetus' või puhas domeen/tee.
     if [[ -n "${label}" ]]; then
@@ -1612,17 +1596,6 @@ render_link_row() {
 }
 
 # -----------------------------------------------------------------------------
-# Alakategooriate -> koondgrupp kaardistus põhikategooria kohta (STATUS.md jaoks).
-# -----------------------------------------------------------------------------
-subcat_map() {
-  case "$1" in
-    "Avaliku sektori asutused") printf '%s' "${SUBCAT_MAP_AVALIK}" ;;
-    "Meediaväljaanded") printf '%s' "${SUBCAT_MAP_MEEDIA}" ;;
-    *) printf '%s' "" ;;
-  esac
-}
-
-# -----------------------------------------------------------------------------
 # STATUS.md aruanne – kogukonna- ja ajakirjandussõbralik, 11-osaline struktuur
 # -----------------------------------------------------------------------------
 write_status() {
@@ -1631,14 +1604,13 @@ write_status() {
   local now_unix rel30 rel30_s rel30_t
   local alert_kind alert_text
   local u name short final wayback unix fresh icon time_disp redirect links rec rest
-  local cat c total fresh_cnt
+  local cat total fresh_cnt
   local empty_group_seen
-  local g grp grp_total grp_fresh ug child
-  local _sc _grp _line _rank _ppa_group _need_misc
+  local g grp grp_total grp_fresh ug child coh
   local -a CAT_LIST url_list render_urls xlabels bars
-  local -a _cat_order _map _present_cat_list _present_group_list GROUP_ORDER grp_subcats
+  local -a _cat_order _present_cat_list _present_group_list GROUP_ORDER grp_subcats
   declare -A SEEN_LABEL CAT_SEEN SEEN_ORDER PRESENT_CAT PRESENT_GROUP
-  declare -A SUBCAT_GROUP SC_GRP _grp_seen
+  declare -A SUBCAT_COHORT _cohort_seen
   local i e iso ev f d t_ts t_eet
   local dead_ts retry_unix retry_eet
   local key runs snaps sum_pct sum_dur avg_pct
@@ -1920,6 +1892,7 @@ write_status() {
   for cat in "${CAT_LIST[@]}"; do
     url_list=(); total=0; fresh_cnt=0
     PRESENT_GROUP=()
+    SUBCAT_COHORT=()
     _present_group_list=()
     empty_group_seen=0
     for u in "${render_urls[@]}"; do
@@ -1937,50 +1910,28 @@ write_status() {
       elif [[ -z "${PRESENT_GROUP[$g]:-}" ]]; then
         PRESENT_GROUP["$g"]=1
         _present_group_list+=("$g")
+        SUBCAT_COHORT["$g"]="${URL_COHORT[$u]:-}"
       fi
     done
 
-    # --- Koondgrupi kaart: SUBCAT_GROUP[alakategooria]=koondgrupp ---
-    SUBCAT_GROUP=(); GROUP_ORDER=(); _grp_seen=()
-    readarray -t _map <<< "$(subcat_map "${cat}")"
-    for _line in "${_map[@]}"; do
-      [[ -n "${_line}" ]] || continue
-      _sc="${_line%%$'\t'*}"
-      _grp="${_line#*$'\t'}"
-      [[ -n "${_sc}" ]] || continue
-      [[ -z "${_grp}" ]] && _grp="Muud allikad"
-      SUBCAT_GROUP["${_sc}"]="${_grp}"
-      if [[ -z "${_grp_seen[$_grp]:-}" ]]; then
-        _grp_seen["$_grp"]=1
-        GROUP_ORDER+=("$_grp")
-      fi
-    done
-    _ppa_group="${SUBCAT_GROUP[${PPA_PARENT_GROUP}]:-Muud allikad}"
-
-    # Iga olemasoleva (mittetühja) alakategooria koondgrupp.
-    SC_GRP=()
+    # --- Koondgrupi kaart: SUBCAT_COHORT[alakategooria]=koondgrupp ---
+    # Koondgrupp tuleb master.txt '# === X ===' pealkirjast (URL_COHORT).
+    # Alakategooria, millel koondgruppi pole, paigutatakse "Muud allikad".
+    GROUP_ORDER=(); _cohort_seen=()
     for g in "${_present_group_list[@]}"; do
       [[ -n "$g" ]] || continue
-      if [[ -n "${SUBCAT_GROUP[$g]:-}" ]]; then
-        SC_GRP["$g"]="${SUBCAT_GROUP[$g]}"
-      elif [[ -n "${GROUP_PARENT[$g]:-}" ]]; then
-        SC_GRP["$g"]="${_ppa_group}"
-      else
-        SC_GRP["$g"]="Muud allikad"
+      coh="${SUBCAT_COHORT[$g]:-}"
+      [[ -z "$coh" ]] && coh="Muud allikad"
+      SUBCAT_COHORT["$g"]="${coh}"
+      if [[ -z "${_cohort_seen[$coh]:-}" ]]; then
+        _cohort_seen["$coh"]=1
+        GROUP_ORDER+=("$coh")
       fi
     done
-
-    # Kui leidub "Muud allikad" materjali (tundmatud alakategooriad või tühi
-    # grupp), lisa koondgrupp lõppu.
-    _need_misc=0
-    for g in "${_present_group_list[@]}"; do
-      if [[ -z "$g" ]]; then
-        _need_misc=1
-      elif [[ "${SC_GRP[$g]:-}" == "Muud allikad" ]]; then
-        _need_misc=1
-      fi
-    done
-    (( _need_misc == 1 )) && GROUP_ORDER+=("Muud allikad")
+    # Tühi grupp (ilma alarühmata URL-id) läheb samuti "Muud allikad".
+    if (( empty_group_seen == 1 )) && [[ -z "${_cohort_seen[Muud allikad]:-}" ]]; then
+      GROUP_ORDER+=("Muud allikad")
+    fi
 
     {
       echo "<details><summary><b>$(md_text "${cat}")</b> — 🟢 ${fresh_cnt} / ${total} värskendatud</summary>"
@@ -1988,25 +1939,18 @@ write_status() {
     } >> "${tmp}"
 
     for grp in "${GROUP_ORDER[@]}"; do
-      # Kogu grupi alakategooriad (kaardi järjekorras; tundmatud lõppu).
+      # Kogu grupi alakategooriad (faili ilmumisjärjekorras).
       grp_subcats=()
-      for _line in "${_map[@]}"; do
-        [[ -n "${_line}" ]] || continue
-        _sc="${_line%%$'\t'*}"
-        _grp="${_line#*$'\t'}"; [[ -z "${_grp}" ]] && _grp="Muud allikad"
-        [[ "${_grp}" == "${grp}" ]] || continue
-        [[ -n "${PRESENT_GROUP[$_sc]:-}" ]] || continue
-        grp_subcats+=("$_sc")
+      for g in "${_present_group_list[@]}"; do
+        if [[ -z "$g" ]]; then
+          [[ "${grp}" == "Muud allikad" ]] && grp_subcats+=("")
+          continue
+        fi
+        # PPA allüksused pesastatakse ülemarühma alla – ei ole iseseisvad.
+        [[ -n "${GROUP_PARENT[$g]:-}" ]] && continue
+        [[ "${SUBCAT_COHORT[$g]:-Muud allikad}" == "${grp}" ]] || continue
+        grp_subcats+=("$g")
       done
-      if [[ "${grp}" == "Muud allikad" ]]; then
-        for g in "${_present_group_list[@]}"; do
-          if [[ -z "$g" ]]; then
-            grp_subcats+=("")
-          elif [[ "${SC_GRP[$g]:-}" == "Muud allikad" ]]; then
-            grp_subcats+=("$g")
-          fi
-        done
-      fi
 
       # Ära kuva tühje koondgruppe.
       (( ${#grp_subcats[@]} > 0 )) || continue
@@ -2018,7 +1962,7 @@ write_status() {
         if [[ -z "$ug" ]]; then
           [[ "${grp}" == "Muud allikad" ]] || continue
         else
-          [[ "${SC_GRP[$ug]:-}" == "${grp}" ]] || continue
+          [[ "${SUBCAT_COHORT[$ug]:-Muud allikad}" == "${grp}" ]] || continue
         fi
         grp_total=$((grp_total+1))
         [[ -n "${RUN_OK[$u]:-}" ]] && grp_fresh=$((grp_fresh+1))
