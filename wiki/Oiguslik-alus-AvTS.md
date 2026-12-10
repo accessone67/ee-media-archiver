@@ -109,10 +109,9 @@ enda avalikustatud kontaktlehti.
 
 **Mida teha, kui soovin oma isikuandmeid või autoriõigusega kaitstud sisu
 eemaldada?**
-Võta ühendust projekti haldajaga (vt [Kogukonna panus](Kogukonna-panus) ja
-[README](https://github.com/accessone67/eesti-veebiarhiveerija#readme)); lehtede
-täiskoopiate osas kehtib Internet Archive'i eemaldamisprotsess, millele projekt
-suunab.
+Esita [eemaldamistaotluse vorm](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=eemaldamistaotlus.yml)
+või võta ühendust projekti haldajaga; lehtede täiskoopiate osas kehtib Internet
+Archive'i eemaldamisprotsess, millele projekt suunab.
 
 ## Täpsem juriidiline analüüs
 

@@ -12,6 +12,7 @@ veebilehitsejast ja tabelitarkvarast.
 
 | Mida vajad? | Ava | Milleks? |
 |---|---|---|
+| 🌐 **Otsitav veebivaade** | [accessone67.github.io/eesti-veebiarhiveerija](https://accessone67.github.io/eesti-veebiarhiveerija/) | Kogu arhiiv otsitavas, filtreeritavas ja sorteeritavas veebilehes. |
 | 🟢 **Reaalajas seis ja muudatused** | [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) | Kõigi jälgitavate lehtede hetkeseis, muudatused ja lingid koopiatele. |
 | 📊 **Exceli tabel** | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) | Kõik lehed ühes tabelis – filtreeri, sordi ja analüüsi. |
 | 🔔 **Muudatuste voog** | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) | Automaatsed teavitused kadunud, kolinud või taastunud lehtedest. |

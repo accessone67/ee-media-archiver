@@ -19,6 +19,9 @@ ning jätab igast lehest muutumatu, ajatembeldatud koopia. Kogu süsteem jookseb
 täielikult **GitHub Actions'is** – eraldi serverit, kohalikku seadistust ega
 käsitsi haldamist pole vaja.
 
+> 🌐 **Veebivaade:** ava [accessone67.github.io/eesti-veebiarhiveerija](https://accessone67.github.io/eesti-veebiarhiveerija/) —
+> otsitav, filtreeritav ja sorteeritav ülevaade arhiivi seisust.
+
 ## Miks see projekt?
 
 - Veeb on püsimatu: lehti muudetakse, suletakse ja kustutatakse pidevalt

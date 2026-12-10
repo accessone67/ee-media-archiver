@@ -6,6 +6,10 @@ asutuse või meediaväljaande leht varem näitas. Kõik töövood eeldavad vaid
 veebilehitsejat ja tavalist tabelitarkvara (Excel, Google Sheets või
 LibreOffice).
 
+> 🌐 **Kiireim viis alustada:** ava otsitav veebivaade
+> [accessone67.github.io/eesti-veebiarhiveerija](https://accessone67.github.io/eesti-veebiarhiveerija/) –
+> kogu arhiiv ühes otsitavas, filtreeritavas ja sorteeritavas lehes.
+
 ## Töövoog 1 — Vaiksete muudatuste ja kustutamiste leidmine 2 minutiga
 
 1. **Ava reaalajas aruanne:** mine aadressile
