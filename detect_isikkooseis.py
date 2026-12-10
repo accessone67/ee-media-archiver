@@ -35,6 +35,12 @@ Kasutus
     python3 detect_isikkooseis.py --workers 1             # järjestikune (konservatiivne)
     python3 detect_isikkooseis.py --dry-run               # kuivkäivitus
     python3 detect_isikkooseis.py --limit 5               # ainult 5 lehte (test)
+    python3 detect_isikkooseis.py --max-runtime 1500      # graatsiline peatus + osalised tulemused
+    python3 detect_isikkooseis.py --timeout 20            # lühem võrguaeg (vaikimisi 20 s)
+
+Timeoutikindlus: skript salvestab tulemusi jooksvalt (--checkpoint-interval,
+vaikimisi 25) ning lõpetab SIGTERM/SIGINT või --max-runtime saabudes graatsiliselt,
+säilitades senise baasi/ajaloo.
 
 Kohalik testimine kahe päeva kaustadega (võrguvaba):
     python3 detect_isikkooseis.py \

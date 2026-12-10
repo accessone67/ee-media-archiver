@@ -43,14 +43,18 @@
 #                             (vaikimisi: master.txt community.txt)
 #   LINKS_FILE              – üks linkide fail (legacy; LINKS_FILES on ülimuslik)
 #   DELAY                   – paus sekundites edukate päringute vahel
-#                             (vaikimisi: 8 autenditult, 30 anonüümselt)
+#                             (vaikimisi: 5 autenditult, 30 anonüümselt)
 #   MAX_RETRIES             – korduskatsete arv ühe lingi kohta (vaikimisi: 5)
+#   PARALLEL                – samaaegsete SPN2 capture-tööde arv (vaikimisi: 10;
+#                             1 = järjestikune käitumine)
+#   PRIORITY_LAST_CATEGORIES– kategooriad tühikuga eraldatult, mida töödeldakse
+#                             järjekorras viimastena (vaikimisi: Meediaväljaanded)
 #   BACKOFF_BASE            – korduskatse taganemise algus sekundites (vaikimisi: 30)
 #   BACKOFF_MAX             – korduskatse viivituse ülempiir sekundites (vaikimisi: 300)
 #   CURL_TIMEOUT            – ühe päringu ajalimiit sekundites (vaikimisi: 120)
 #   CONNECT_TIMEOUT         – ühenduse loomise ajalimiit (vaikimisi: 30)
 #   STATUS_POLL_INTERVAL    – status-kontrolli intervall sekundites (vaikimisi: 10)
-#   STATUS_MAX_WAIT         – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 300)
+#   STATUS_MAX_WAIT         – maks. ooteaeg, kuni snapshot on valmis (vaikimisi: 180)
 #   MAX_FAILURES            – mitu kordset ebaõnnestumist enne väljakommenteerimist
 #                             (vaikimisi: 6)
 #   MAX_RUNTIME             – pehme ajapiirang sekundites (vaikimisi: 20000 ≈ 5 h 33 min)
@@ -60,6 +64,11 @@
 #   IF_NOT_ARCHIVED_WITHIN  – valikuline SPN2 parameeter (saadetakse vaid kui täidetud)
 #   DRY_RUN                 – 1 = ei tee curl päringuid ega muuda linkide faile
 #   DRY_RUN_WRITE           – 1 = kirjuta oleku-/aruandefailid ka DRY_RUN korral
+#   REPORT_ONLY             – 1 = taasesita ainult STATUS.md olemasolevatest
+#                             andmetest (ilma arhiveerimiseta)
+#   RUN_OK_SEED_FILE        – REPORT_ONLY korral seemnefail
+#                             (URL<TAB>wayback_ts<TAB>final_url) „värskendatud"
+#                             oleku taastamiseks
 #   STATE_FILE              – olekufail (vaikimisi: state/archive-state.tsv)
 #   DEAD_FILE               – välja kommenteeritud linkide olekufail
 #                             (vaikimisi: state/archive-dead.tsv)

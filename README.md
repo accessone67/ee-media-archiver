@@ -151,10 +151,11 @@ eraldi otsima**:
 
 Ajastatud jooks algab kord ööpäevas (öösel) Eesti aja järgi kell **03:41**
 (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**)
-ja kestab tavaliselt **3,5–5 tundi**. Seega vahetult pärast ajastatud aega on
-töövoog Actions'i lehel enamasti veel olekus *in progress* ning
-[`STATUS.md`](STATUS.md) uueneb alles jooksu **lõpus** – kui leht on mõne tunni
-vanune, ei tähenda see veel, et jooks ei tööta.
+ja kestab tavaliselt **alla tunni** (paralleelne arhiveerimine; kuni 10 lehte
+korraga lennus). Seega vahetult pärast ajastatud aega on töövoog Actions'i
+lehel enamasti veel olekus *in progress* ning [`STATUS.md`](STATUS.md) uueneb
+alles jooksu **lõpus** – kui leht on mõne tunni vanune, ei tähenda see veel, et
+jooks ei tööta.
 
 ## Kuidas süsteem töötab ja töökindlus
 
@@ -178,12 +179,20 @@ vanune, ei tähenda see veel, et jooks ei tööta.
   automaatset käivitust, kui viimane jooks ebaõnnestus vähem kui 6 tunni eest.
 - **Töötlemisjärjekord** – URL-id töödeldakse **LRU** põhimõttel (vanim-enne)
   koos **juhusliku nihkega**, nii et ühegi domeeni snapshotid ei satu alati
-  samale kellaajale.
+  samale kellaajale; `Meediaväljaanded` töödeldakse teadlikult viimastena
+  (`PRIORITY_LAST_CATEGORIES`).
+- **Paralleelne arhiveerimine** – korraga hoitakse lennus kuni **`PARALLEL`**
+  (vaikimisi 10) SPN2 capture-tööd, nii et lehe salvestamise ooteaeg kattub
+  teiste lehtedega ja jooks kiireneb umbes 5×.
+- **Taastamiskatse** – jooksu lõpus proovitakse ajutiselt ebaõnnestunud lehti
+  (taristuviga, rate-limit, pending-timeout) üks kord uuesti; püsivaid linkivigu
+  ja tulemüüri/`robots.txt` blokeeringuid uuesti ei proovita.
 - **Duplikaadid** – `dedupe.sh` eemaldab korduvad URL-id igal jooksul
   (single-pass, atomaarne; esimene kirje jääb alles).
-- **Kategooriad ja nimetused** – nimekirjades toetatakse sektsioone ja
-  valikulist `URL # Nimetus` vormingut, nii et aruanded kuvavad inimloetavaid
-  nimesid ja valdkondi.
+- **Kategooriad ja nimetused** – nimekirjad toetavad kolme taset
+  (`# ===== Põhikategooria =====`, `# === Koondgrupp ===`, `# Alakategooria`)
+  ja valikulist `URL # Nimetus` vormingut, nii et aruanded kuvavad inimloetavaid
+  nimesid, valdkondi ja pesastatud koondgruppe.
 - **Muudatuste jälgimine** – sündmuste logisse salvestatakse
   `REDIRECT_CHANGED` (ümbersuunamine muutus), `COMMENTED_OUT` (link peatati),
   `RECOVERED` (link taastus), `AUTH_EXPIRED` / `AUTH_RECOVERED` ja
@@ -209,7 +218,7 @@ vanune, ei tähenda see veel, et jooks ei tööta.
 |---|---|
 | [**`STATUS.md`**](STATUS.md) | **Peamine tulemusleht:** reaalajas arhiivi seis, iga lehe viimane koopia, õnnestumise % ja muudatused – genereeritakse automaatselt iga jooksu järel. |
 | [**`ISIKKOOSEIS-MUUDATUSED.md`**](ISIKKOOSEIS-MUUDATUSED.md) | Kumulatiivne isikkooseisu muudatuste logi (ainult viited Waybacki koopiatele ja originaallehtedele). |
-| [`master.txt`](master.txt) | Peamine nimekiri – meediaväljaanded ja avaliku sektori asutused. |
+| [`master.txt`](master.txt) | Peamine nimekiri – avaliku sektori asutused ja meediaväljaanded (koondgruppide ja alakategooriate kaupa). |
 | [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
 | [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `roster-muudatused.xml` (isikkooseisu RSS), `roster-muudatused.json`, `status.json` (sh `next_check_eest`). |
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
@@ -261,7 +270,9 @@ keskkonnamuutujad (kõik valikulised):
 | Muutuja | Vaikimisi | Kirjeldus |
 |---|---|---|
 | `LINKS_FILES` | `master.txt community.txt` | Linkide failid tühikuga eraldatult. |
-| `DELAY` | `8` (autenditud) / `30` (anonüümne) | Paus sekundites edukate päringute vahel. |
+| `PARALLEL` | `10` | Samaaegsete SPN2 capture-tööde arv (1 = järjestikune). |
+| `PRIORITY_LAST_CATEGORIES` | `Meediaväljaanded` | Kategooriad (tühikuga eraldatult), mida töödeldakse viimastena. |
+| `DELAY` | `5` (autenditud) / `30` (anonüümne) | Paus sekundites esituste vahel. |
 | `MAX_RUNTIME` | `20000` | Pehme ajapiirang sekundites (≈ 5 h 33 min). |
 | `MAX_FAILURES` | `6` | Kordsete ebaõnnestumiste arv enne väljakommenteerimist. |
 | `DEAD_RETRY_AFTER` | `604800` | Minimaalne vanus sekundites enne surnud lingi taaskatset (7 p). |
@@ -269,6 +280,8 @@ keskkonnamuutujad (kõik valikulised):
 | `CIRCUIT_BREAKER_LIMIT` | `10` | Järjestikuste taristuvigade arv enne seiskamist. |
 | `DRY_RUN` | `0` | `1` = ei tee curl päringuid ega muuda linkide faile. |
 | `DRY_RUN_WRITE` | `0` | `1` = kirjuta oleku-/aruandefailid ka DRY_RUN korral. |
+| `REPORT_ONLY` | `0` | `1` = taasesita ainult `STATUS.md` olemasolevatest andmetest (arhiveerimata). |
+| `RUN_OK_SEED_FILE` | *(tühi)* | `REPORT_ONLY` korral: `URL<TAB>wayback_ts<TAB>final_url` seemnefail „värskendatud" oleku taastamiseks. |
 
 Kogu seadistuste loetelu koos selgitustega on `archive.sh` päises.
 

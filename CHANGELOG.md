@@ -51,6 +51,37 @@ standardit.
   senine üksik PPA kontaktide kirje terve `/et/kontaktid/` struktuuriüksuste
   puuga (324 lehte: 4 prefektuuri ning nende jaoskonnad, bürood, talitused ja
   grupid). Teenistujate (`/ametnik/*`) lehed jäeti nimekirjast välja.
+- **Paralleelne arhiveerimine** – `archive.sh` hoiab nüüd korraga lennus kuni
+  `PARALLEL` (vaikimisi 10) SPN2 capture-tööd: esitab uue URL-i iga `DELAY`
+  järel ning pollib kõiki lennus olevaid töid mittelblokeerivalt, kuni need
+  valmivad. Lehe salvestamise ooteaeg kattub teiste lehtedega, mis kiirendab
+  jooksu umbes 5× (657 URL-i ≈ 1 tund varasema 3,5–5 tunni asemel). Uued
+  funktsioonid `submit_capture`, `poll_capture_once`, `record_result`;
+  `archive_url` säilib sünkroonse variandina.
+- **Ajutiste tõrgete taastamiskatse** – jooksu lõpus proovitakse üks kord uuesti
+  URL-e, mis ebaõnnestusid ajutisel põhjusel (taristuviga, rate-limit,
+  pending-timeout); püsivaid linkivigu (`error:not-found` jne) ning
+  tulemüüri/`robots.txt` blokeeringuid uuesti ei proovita. Õnnestumisel
+  kustutatakse eelmine tõrkekanne ja leht kuvatakse aruandes värskena.
+- **`STATUS.md` kahetasemeline hierarhia** – `Avaliku sektori asutused` ja
+  `Meediaväljaanded` on nüüd jaotatud temaatilistesse koondgruppidesse
+  (pesastatud `<details>` plokid); iga koondgrupi päis näitab koondolekut ja
+  loendurit (`— 🟢 X / Y värskendatud`). Nimekirjades mainimata alakategooriad
+  paigutatakse põhiploki lõppu koondgruppi „Muud allikad".
+- **`master.txt` koondgrupi pealkirjad** – nimekiri toetab nüüd kolme taset:
+  `# ===== Põhikategooria =====`, `# === Koondgrupp ===` ja `# Alakategooria`.
+  `master.txt` sorteeriti ümber nii, et `Avaliku sektori asutused` on esimene ja
+  `Meediaväljaanded` teine; PPA duplikaatpealkiri liideti üheks ja PPA allüksused
+  jäävad selle kategooria alla. Koondgrupid loetakse otse `master.txt`-st
+  (`URL_COHORT`) – eraldi kaardistust skriptis enam ei ole.
+- **`Meediaväljaanded` viimaseks** – uus seadistus `PRIORITY_LAST_CATEGORIES`
+  (vaikimisi `Meediaväljaanded`) töötleb määratud kategooriad järjekorras
+  viimastena, nii et avaliku sektori (juriidiliselt olulisemad) lehed saavad
+  esmajärjekorras arhiveeritud.
+- **Aruanderežiim `REPORT_ONLY`** – `REPORT_ONLY=1` taasesitab ainult
+  `STATUS.md` olemasolevatest `state/` andmetest ilma arhiveerimiseta ega
+  olekufailide muutmiseta; `RUN_OK_SEED_FILE` võimaldab taastada „värskendatud"
+  oleku viimasest jooksust.
 
 ### Muudetud
 
@@ -75,6 +106,15 @@ standardit.
   logile ja RSS-voo.
 - Wiki käsiraamatusse lisati leht „Isikkooseisu muudatuste jälgimine“ ja
   uuendati külgriba.
+- **`archive.sh` läbilaske seadistusi kiirendati** – autenditud `DELAY` 8 → 5 s
+  ning `STATUS_MAX_WAIT` 300 → 180 s, et vähendada kinni jäänud tööde ooteaega.
+- **Isikkooseisu tuvastus on timeoutikindel** – `detect_isikkooseis.py` sai
+  sisemise ajapiirangu `--max-runtime` (vaikimisi 1500 s), perioodilise
+  checkpoint-salvestuse (`--checkpoint-interval`), SIGTERM/SIGINT-käsitleja
+  graatsiliseks lõpetamiseks osaliste tulemuste säilitamisega ning lühemad
+  võrguajad (`--timeout` 40 → 20 s, korduskatsed 3 → 2). Töövoog teavitab nüüd
+  tuvastuse ebaõnnestumisest sildiga `detect-failed` Issue ning sulgeb selle
+  taastumisel.
 
 ### Parandatud
 

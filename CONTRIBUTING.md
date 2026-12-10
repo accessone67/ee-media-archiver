@@ -42,9 +42,10 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
 - Kasuta täisaadressi koos `https://` eesliitega (URL-i osa ei tohi sisaldada
   tühikuid).
 - `#` algusega read ja tühjad read jäetakse vahele.
-- `master.txt` struktuuri moodustavad sektsioonid (`# ===== Pealkiri =====`) ja
-  nende sees olevad alarühmapealkirjad (`# Alarühm`); `STATUS.md` kuvab lingid
-  nende alarühmade kaupa samas järjekorras nagu failis.
+- `master.txt` struktuur on kolmetasandiline: põhikategooriad
+  (`# ===== Pealkiri =====`), koondgrupid (`# === Pealkiri ===`) ja nende sees
+  alarühmapealkirjad (`# Alarühm`); `STATUS.md` kuvab lingid koondgruppide ja
+  alarühmade kaupa samas järjekorras nagu failis.
 - Duplikaadid eemaldatakse automaatselt – `master.txt` on `community.txt`
   suhtes prioriteetne (esimene kirje jääb alles).
 - `community.txt` võib sisaldada kuni **500** aktiivset URL-i.

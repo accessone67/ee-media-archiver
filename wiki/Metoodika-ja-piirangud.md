@@ -18,9 +18,14 @@ projekti alus – seepärast on kõik siin kirjeldatud reeglid avalikud.
   `stale-run`. Järelevalve tagab, et arhiveerimine toimub kindlalt vähemalt kord
   24 tunni jooksul, mitte ei jää vahelejäänud jooksu järel ootama järgmist päeva.
 - **Vanim-enne järjekord** – lehti töödeldakse nii, et kõige kauem ilma uue
-  koopiata olnud lehed saavad järje esimesena.
+  koopiata olnud lehed saavad järje esimesena; meediaväljaanded töödeldakse
+  teadlikult viimastena, et avaliku sektori lehed saaksid esmajärjekorras
+  arhiveeritud.
 - **Juhuslik nihe** – igale lehele lisatakse juhuslik ajavahemik, nii et
   arhiveerimise täpne hetk ei ole ette aimatav ega manipuleeritav.
+- **Paralleelne arhiveerimine** – korraga hoitakse lennus kuni 10 lehte, nii et
+  ühe lehe salvestamise ooteaeg kattub teiste lehtedega; see kiirendab jooksu
+  umbes 5×.
 - **Automaatne duplikaatide välistamine** – korduvad aadressid eemaldatakse iga
   jooksu käigus, nii et ühte lehte ei salvestata tarbetult mitu korda.
 
@@ -45,7 +50,9 @@ kas mõne asutuse **isikkooseis** (kontaktide/personali nimekiri) on muutunud:
 ## Kuidas süsteem tõrkeid kohtleb
 
 - **Ajutised tõrked ei kustuta lehte** – kui server või võrk korraks ebaõnnestub,
-  proovib süsteem hiljem uuesti ega märgi lehte kadunuks.
+  proovib süsteem hiljem uuesti ega märgi lehte kadunuks. Jooksu lõpus proovitakse
+  ajutiselt ebaõnnestunud lehti veel üks kord uuesti; püsivaid linkivigu ja
+  tulemüüri/`robots.txt` blokeeringuid uuesti ei proovita.
 - **Püsiva vea korral paus** – kui leht ebaõnnestub korduvalt (6 järjestikust
   kontrolli, ligikaudu 6 päeva), pannakse see automaatselt pausile.
 - **Taastamiskatse** – pausil olevaid lehti proovitakse pärast vähemalt **7 päeva**
