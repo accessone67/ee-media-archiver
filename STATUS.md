@@ -2,7 +2,7 @@
 
 See leht näitab Eesti avaliku veebi automaatse arhiveerimise hetkeseisu. Iga lehekülje koopia salvestatakse Internet Archive'i Wayback Machine'i ja jääb kõigile tasuta, muutumatul kujul kättesaadavaks.
 
-![arhiivi seis](https://img.shields.io/badge/arhiivi%20seis-Aruanne%20%28REPORT_ONLY%29-blue) ![uuendatud EET/EEST](https://img.shields.io/badge/uuendatud%20EET%2FEEST-10.12.2026%2019%3A13%20EET-blue) ![arhiveeritud ok/kokku](https://img.shields.io/badge/arhiveeritud%20ok%20%2F%20kokku%20%28%25%29-436%2F656%20%2866%25%29-yellow) ![järgmine kontroll EET/EEST](https://img.shields.io/badge/j%C3%A4rgmine%20kontroll%20EET%2FEEST-11.12.2026%2003%3A41%20EET-lightgrey)
+![arhiivi seis](https://img.shields.io/badge/arhiivi%20seis-Aruanne%20%28REPORT_ONLY%29-blue) ![uuendatud EET/EEST](https://img.shields.io/badge/uuendatud%20EET%2FEEST-10.12.2026%2020%3A15%20EET-blue) ![arhiveeritud ok/kokku](https://img.shields.io/badge/arhiveeritud%20ok%20%2F%20kokku%20%28%25%29-436%2F656%20%2866%25%29-yellow) ![järgmine kontroll EET/EEST](https://img.shields.io/badge/j%C3%A4rgmine%20kontroll%20EET%2FEEST-11.12.2026%2003%3A41%20EET-lightgrey)
 
 <!-- ALGUS: ajakava hoiatus (haldab schedule-watchdog) -->
 <!-- LÕPP: ajakava hoiatus -->
@@ -72,6 +72,9 @@ xychart-beta
 Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **Võrdle muudatusi** (näitab, kuidas leht ajas muutus) ja **Ajalugu** (kõik salvestatud hetked). Veerg **Õnnestumine** näitab lehe ajaloolist õnnestumise määra: mitu protsenti selle lehe arhiveerimiskatsetest on õnnestunud (sulgudes õnnestunud/katsed).
 
 <details><summary><b>Avaliku sektori asutused</b> — 🟢 425 / 594 värskendatud</summary>
+
+<dl>
+<dd>
 
 <details><summary><b>Riigivõimu tipp ja keskvalitsus</b> — 🟢 10 / 24 värskendatud</summary>
 
@@ -1046,9 +1049,15 @@ Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **V�
 
 </details>
 
+</dd>
+</dl>
+
 </details>
 
 <details><summary><b>Meediaväljaanded</b> — 🟢 11 / 62 värskendatud</summary>
+
+<dl>
+<dd>
 
 <details><summary><b>Üleriigiline põhimeedia ja ringhääling</b> — 🟢 3 / 15 värskendatud</summary>
 
@@ -1168,6 +1177,9 @@ Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **V�
 
 </details>
 
+</dd>
+</dl>
+
 </details>
 
 ## Lisavaated uurimistööks
@@ -1240,4 +1252,4 @@ Iga lehe kohta on kolm linki: **Ava koopia** (täpne salvestatud versioon), **V�
 <sub>🟢 värskelt salvestatud · 🟡 eelmine kehtiv koopia · ⏳ järjekorras · 🔴 ajutine tõrge · ↪️ leht on ümber suunatud · Õnnestumine = õnnestunud arhiveerimiskatsed / katsed (%). Kõik koopiad on tasuta ja avalikult kättesaadavad Internet Archive'i Wayback Machine'is.</sub>
 
 ---
-_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 01:41 UTC ehk 03:41 EET). Viimane jooks: 10.12.2026 19:13 EET (2026-12-10T17:13:52Z UTC)._
+_Aruanne genereeritakse automaatselt iga jooksu järel (GitHub Actions, 01:41 UTC ehk 03:41 EET). Viimane jooks: 10.12.2026 20:15 EET (2026-12-10T18:15:51Z UTC)._

@@ -2053,6 +2053,9 @@ write_status() {
     {
       echo "<details><summary><b>$(md_text "${cat}")</b> — 🟢 ${fresh_cnt} / ${total} värskendatud</summary>"
       echo ""
+      echo "<dl>"
+      echo "<dd>"
+      echo ""
     } >> "${tmp}"
 
     for grp in "${GROUP_ORDER[@]}"; do
@@ -2128,6 +2131,9 @@ write_status() {
     done
 
     {
+      echo "</dd>"
+      echo "</dl>"
+      echo ""
       echo "</details>"
       echo ""
     } >> "${tmp}"
