@@ -852,7 +852,7 @@
       if (!c.always && hiddenCols[c.key]) return;
       var h = "";
       if (c.key === "nimetus") {
-        h = '<td class="name"><a href="' + esc(r.ava_koopia_url || r.url) + '" target="_blank" rel="noopener" title="Ava arhiveeritud koopia">' + esc(r.nimetus) + '</a><div class="url"><a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.url) + '</a></div></td>';
+        h = '<td class="name"><a href="' + esc(r.ava_koopia_url || r.url) + '" target="_blank" rel="noopener" title="Ava arhiveeritud koopia">' + esc(r.nimetus) + '</a></td>';
       } else if (c.key === "alagrupp") {
         h = "<td>" + esc(subOf(r)) + "</td>";
       } else if (c.key === "olek") {
@@ -908,6 +908,7 @@
       tops[top][cohort][sub].push(r);
     });
     var searching = !!(state.q || state.category || state.subcat || state.olek || state.redirect);
+    function isOpen(key) { return expanded.hasOwnProperty(key) ? expanded[key] : searching; }
     var html = "";
     Object.keys(tops).sort(function (a, b) { return grpCount(tops[b]) - grpCount(tops[a]); }).forEach(function (top) {
       html += '<tr class="grp-top"><td colspan="' + nCols + '"><b>' + esc(top) + '</b></td></tr>';
@@ -915,7 +916,7 @@
       Object.keys(cohorts).sort(function (a, b) { return grpCount(cohorts[b]) - grpCount(cohorts[a]); }).forEach(function (cohort) {
         var subs = cohorts[cohort];
         var ckey = top + "||" + cohort;
-        var cOpen = searching || !!expanded[ckey];
+        var cOpen = isOpen(ckey);
         html += '<tr class="grp-cohort" data-grp="' + esc(ckey) + '"><td colspan="' + nCols + '">' +
           '<span class="grp-caret">' + (cOpen ? "▾" : "▸") + '</span> ' + esc(cohort) +
           ' <span class="grp-count">(' + grpCount(subs) + ')</span></td></tr>';
@@ -927,7 +928,7 @@
               return;
             }
             var skey = ckey + "||" + sub;
-            var sOpen = searching || !!expanded[skey];
+            var sOpen = isOpen(skey);
             html += '<tr class="grp-sub" data-grp="' + esc(skey) + '"><td colspan="' + nCols + '">' +
               '<span class="grp-caret">' + (sOpen ? "▾" : "▸") + '</span> ' + esc(sub) +
               ' <span class="grp-count">(' + rows.length + ')</span></td></tr>';
@@ -940,7 +941,7 @@
     tbody.querySelectorAll("tr.grp-cohort, tr.grp-sub").forEach(function (tr) {
       tr.addEventListener("click", function () {
         var key = tr.getAttribute("data-grp");
-        if (expanded[key]) delete expanded[key]; else expanded[key] = true;
+        expanded[key] = !isOpen(key);
         renderTable();
       });
     });
@@ -1033,11 +1034,13 @@
     var list = filteredSorted();
     var keys = {};
     list.forEach(function (r) {
-      var g = r.group || { top: r.kategooria, cohort: "" };
-      keys[(g.top || r.kategooria) + "||" + (g.cohort || "(määramata)")] = true;
+      var g = r.group || { top: r.kategooria, cohort: "", sub: "" };
+      var ckey = (g.top || r.kategooria) + "||" + (g.cohort || "(määramata)");
+      keys[ckey] = true;
+      if (g.sub) keys[ckey + "||" + g.sub] = true;
     });
     expanded = {};
-    if (open) Object.keys(keys).forEach(function (k) { expanded[k] = true; });
+    Object.keys(keys).forEach(function (k) { expanded[k] = open; });
     renderTable();
   }
 
@@ -1229,6 +1232,7 @@
       if (e.key === "Enter") { clearTimeout(debounce); state.q = this.value; state.page = 1; syncAndRender(); }
     });
     document.getElementById("category").addEventListener("change", function () { state.category = this.value; state.page = 1; syncAndRender(); });
+    document.getElementById("subcat").addEventListener("change", function () { state.subcat = this.value; state.page = 1; syncAndRender(); });
     document.getElementById("size").addEventListener("change", function () { state.size = parseInt(this.value, 10) || 0; state.page = 1; syncAndRender(); });
     document.getElementById("view").value = view;
     document.getElementById("view").addEventListener("change", function () { view = this.value; try { localStorage.setItem("view", view); } catch (e) {} writeHash(); renderTable(); });
