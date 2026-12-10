@@ -1,0 +1,52 @@
+name: Eemaldamistaotlus
+description: Taotlus lehe või andmete eemaldamiseks arhiivist (isikuandmed, autoriõigus vm).
+title: "Eemalda: "
+labels: ["eemaldamistaotlus"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Täname, et võtsite ühendust. Projekti repositoorium talletab üksnes
+        aadresse, nimesid, ajatempleid ja statistikat – mitte lehtede sisu ega
+        isikuandmeid. Lehtede täiskoopiad asuvad sõltumatus arhiivis
+        [Internet Archive](https://archive.org), kus kehtib nende enda
+        [eemaldamisprotsess](https://help.archive.org/help/how-do-i-request-to-remove-something-from-archive-org/).
+        Palume täita allolev vorm – vaatame taotluse üle ja vastame esimesel võimalusel.
+
+  - type: dropdown
+    id: liik
+    attributes:
+      label: Taotluse liik
+      description: Millele taotlus tugineb?
+      options:
+        - Isikuandmete kaitse (andmesubjekt)
+        - Autoriõigus
+        - Asutuse taotlus
+        - Muu
+    validations:
+      required: true
+
+  - type: input
+    id: url
+    attributes:
+      label: Lehe aadress(id)
+      description: Arhiivis jälgitav veebiaadress; mitu aadressi eralda komaga.
+      placeholder: https://www.naide.ee/kontakt
+    validations:
+      required: true
+
+  - type: textarea
+    id: pohjendus
+    attributes:
+      label: Põhjendus
+      description: Selgita lühidalt, mida ja miks soovid eemaldada või peatada.
+    validations:
+      required: true
+
+  - type: textarea
+    id: kontakt
+    attributes:
+      label: Kontaktandmed (vabatahtlik)
+      description: E-posti aadress, et saaksime vajadusel täpsustada. Võid jätta tühjaks.
+    validations:
+      required: false

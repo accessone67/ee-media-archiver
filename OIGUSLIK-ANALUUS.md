@@ -508,18 +508,21 @@ tuvastamise väga väikestes kollektiivides. (Vt täpsemalt p 5.2 ja 5.5.)
 Kuigi rikkumist ei tuvastatud, tugevdavad järgmised meetmed õiguskindlust ja
 läbipaistvust:
 
-1. **Avalik eemaldamis-/teavitamiskanal.** Lisada `README.md`-sse ja `SECURITY.md`-sse
-   selge kontakt ja kord: (a) andmesubjekti taotlus (isikuandmed),
-   (b) autoriõiguse omaja taotlus (meediakajastus). Suunata täiskoopiate osas
-   Internet Archive'i eemaldamisprotsessile ja pakkuda abi.
+1. **Avalik eemaldamis-/teavitamiskanal (rakendatud).** Kasutusel on avalik
+   eemaldamistaotluse vorm (`.github/ISSUE_TEMPLATE/eemaldamistaotlus.yml`) ning
+   kontakt ja kord `SECURITY.md`-s: (a) andmesubjekti taotlus (isikuandmed),
+   (b) autoriõiguse omaja taotlus (meediakajastus). Täiskoopiate osas suunatakse
+   Internet Archive'i eemaldamisprotsessile.
 2. **Piirdumine avaliku sisuga.** Jätkata reeglit: arhiveeritakse üksnes ilma
    sisselogimiseta, piiranguta kättesaadavad lehed; mitte tasulise sisu ega
    suletud keskkondade taha ei minda (kriteeriumid on juba kirjas käsiraamatus).
 3. **Piirangute austamine (tehniline kontroll).** Säilitada `robots.txt`/403/451/429
    käsitlus `archive.sh`-s ja dokumenteerida see vastavuskontrollina (vt 5.4).
-4. **Räside tugevdamine (defense-in-depth).** Kaaluda isikkooseisu räside
-   arvutamist salastatud võtmega (HMAC), mida repositooriumis ei hoita – vähendab
-   hüpoteetilist taas-tuvastamise riski, säilitades võrdlusvõime.
+4. **Räside tugevdamine (defense-in-depth, rakendatud valikuliselt).**
+   `roster_extract.py` arvutab isikkooseisu räsid võtmega (HMAC-SHA256), kui
+   keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud (nt GitHub Actions'i secret);
+   võtmeta jääb käitumine varasemaga samaks. Võti vähendab hüpoteetilist
+   taas-tuvastamise riski, säilitades võrdlusvõime.
 5. **Kogukonna sisendi ülevaatus.** Säilitada nõue, et `community.txt` lisandused
    vaadatakse enne ühendamist üle (juba kirjas `SECURITY.md` ja `CONTRIBUTING.md`).
 6. **Nimekirja perioodiline hügieen.** Jätkata surnud/piiratud linkide automaatset

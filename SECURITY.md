@@ -61,3 +61,15 @@ failis [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md) ja inimkeelselt Wiki lehel
 [Õiguslik alus (AvTS)](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Oiguslik-alus-AvTS).
 Asutustele saadetud vabatahtlikud teavitused on dokumenteeritud failis
 [`TEAVITUSED.md`](TEAVITUSED.md).
+
+## Andmete eemaldamise taotlus
+
+Kui arhiivis on leht, mis puudutab sinu isikuandmeid või autoriõigusi või mida
+soovid muul õigustatud põhjusel eemaldada, täida avalik
+[eemaldamistaotluse vorm](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=eemaldamistaotlus.yml)
+või kirjuta otse repositooriumi omanikule.
+
+NB! Projekti repositoorium talletab üksnes aadresse, nimesid, ajatempleid ja
+statistikat – mitte lehtede sisu ega isikuandmeid. Lehtede täiskoopiad asuvad
+Internet Archive'i Wayback Machine'is, kus kehtib selle enda
+[eemaldamisprotsess](https://help.archive.org/help/how-do-i-request-to-remove-something-from-archive-org/).

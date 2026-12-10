@@ -75,6 +75,10 @@ jobs:
           MAX_RUNTIME: ${{ inputs.max_runtime }}
         run: bash archive.sh
 
+      - name: Koosta katvuse aruanne
+        if: inputs.dry_run != true
+        run: python3 coverage_report.py
+
       - name: Committi ja pushi arhiveerimise tulemused
         if: (success() || failure()) && steps.checkout.outcome == 'success' && inputs.dry_run != true
         run: |

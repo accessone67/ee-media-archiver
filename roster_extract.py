@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import hmac
 import json
 import os
 import re
@@ -188,10 +189,25 @@ def looks_org(name: str) -> bool:
     return any(k in low for k in ORG_KW)
 
 
+def _roster_hmac_key() -> bytes | None:
+    """HMAC-võti keskkonnamuutujast (valikuline; puudumisel tavaline SHA-256).
+
+    Võtme kasutamine on soovituslik tugevdus (vt OIGUSLIK-ANALUUS.md p 8.4):
+    see muudab isikkooseisu räsid ilma võtmeta raskemini taas-tuvastatavaks.
+    Kui võti puudub, jääb käitumine varasemaga identseks (tagasiühilduv).
+    """
+    key = os.environ.get('ROSTER_HMAC_KEY', '').strip()
+    return key.encode('utf-8') if key else None
+
+
 def sha(obj) -> str:
     if isinstance(obj, (list, tuple)):
         obj = '\n'.join(sorted(obj))
-    return hashlib.sha256(obj.encode('utf-8')).hexdigest()
+    data = obj.encode('utf-8')
+    key = _roster_hmac_key()
+    if key:
+        return hmac.new(key, data, hashlib.sha256).hexdigest()
+    return hashlib.sha256(data).hexdigest()
 
 
 # ------------------------------------------------------------------ tasand A: atribuudid

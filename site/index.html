@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eesti veebiarhiveerija — arhiivi seis</title>
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --muted: #5b6570;
+    --line: #e3e7ec;
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --accent: #1a5fb4;
+    --accent-dark: #16324f;
+    --ok: #1a7f37;
+    --ok-bg: #dafbe1;
+    --warn: #9a6700;
+    --warn-bg: #fff8c5;
+    --bad: #cf222e;
+    --bad-bg: #ffebe9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.45;
+  }
+  header {
+    background: linear-gradient(135deg, #16324f 0%, #1a5fb4 100%);
+    color: #fff;
+    padding: 22px 20px;
+  }
+  header .wrap { max-width: 1180px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 1.5rem; font-weight: 700; }
+  header p { margin: 0; opacity: .9; font-size: .95rem; }
+  header a { color: #fff; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 0 16px; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .card .label { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .card .value { font-size: 1.35rem; font-weight: 700; margin-top: 2px; }
+  .card .sub { font-size: .82rem; color: var(--muted); margin-top: 2px; }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin: 6px 0 14px;
+  }
+  .controls input, .controls select {
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: .92rem;
+    background: #fff;
+    color: var(--ink);
+  }
+  .controls input { flex: 1 1 240px; }
+  .controls .hint { color: var(--muted); font-size: .85rem; }
+
+  .tablewrap {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+  thead th {
+    text-align: left;
+    padding: 10px 12px;
+    background: #f0f3f6;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  thead th:hover { background: #e7ecf1; }
+  tbody td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafbfc; }
+  .name { font-weight: 600; }
+  .url { color: var(--muted); font-size: .82rem; word-break: break-all; }
+  .badge {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: .78rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); }
+  .badge.warn { background: var(--warn-bg); color: var(--warn); }
+  .badge.bad { background: var(--bad-bg); color: var(--bad); }
+  .links a { color: var(--accent); text-decoration: none; margin-right: 8px; font-size: .82rem; white-space: nowrap; }
+  .links a:hover { text-decoration: underline; }
+  .pct { font-variant-numeric: tabular-nums; }
+  .bar { height: 5px; border-radius: 3px; background: #e7ecf1; margin-top: 4px; overflow: hidden; }
+  .bar > span { display: block; height: 100%; background: var(--accent); }
+
+  .empty, .error, .loading {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--muted);
+  }
+  .error { color: var(--bad); }
+  footer {
+    margin: 22px 0;
+    color: var(--muted);
+    font-size: .82rem;
+    text-align: center;
+  }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Eesti veebiarhiveerija</h1>
+    <p>Eesti avaliku veebi automaatne arhiiv — reaalajas seis ja muudatused ·
+       <a id="repoLink" href="#" target="_blank" rel="noopener">repositoorium</a></p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="cards" id="cards"></div>
+
+  <div class="controls">
+    <input id="search" type="search" placeholder="Otsi asutuse nime või aadressi…" autocomplete="off">
+    <select id="category"><option value="">Kõik kategooriad</option></select>
+    <select id="status"><option value="">Kõik olekud</option></select>
+    <span class="hint" id="count"></span>
+  </div>
+
+  <div class="tablewrap">
+    <div id="loading" class="loading">Laadin andmeid…</div>
+    <table id="tbl" hidden>
+      <thead>
+        <tr>
+          <th data-key="nimetus">Nimetus</th>
+          <th data-key="kategooria">Kategooria</th>
+          <th data-key="olek">Olek</th>
+          <th data-key="ajatempel_eesti">Ajatempel</th>
+          <th data-key="onnestumine_protsent">Õnnestumine</th>
+          <th>Lingid</th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <footer>
+    Andmed pärinevad repositooriumi ekspordifailidest (<code>exports/status.json</code>,
+    <code>exports/snapshots.csv</code>) ja uuenevad automaatselt iga arhiveerimisjooksu järel.
+    Koopiad asuvad <a href="https://web.archive.org" target="_blank" rel="noopener">Internet Archive'i Wayback Machine'is</a>.
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // Tuleta omanik/repo Pages-i aadressist, et sait töötaks ka forkides.
+  function repoInfo() {
+    var host = location.hostname || "";
+    var owner = host.endsWith(".github.io") ? host.split(".")[0] : "accessone67";
+    var seg = location.pathname.split("/").filter(Boolean);
+    var repo = seg[0] || "eesti-veebiarhiveerija";
+    return { owner: owner, repo: repo, branch: "main" };
+  }
+
+  var info = repoInfo();
+  var base = "https://raw.githubusercontent.com/" + info.owner + "/" + info.repo + "/" + info.branch + "/";
+  var repoUrl = "https://github.com/" + info.owner + "/" + info.repo;
+  document.getElementById("repoLink").href = repoUrl;
+
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, "");
+    var rows = [], row = [], field = "", inQuotes = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else { inQuotes = false; }
+        } else { field += c; }
+      } else {
+        if (c === '"') { inQuotes = true; }
+        else if (c === ',') { row.push(field); field = ""; }
+        else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ""; }
+        else if (c !== '\r') { field += c; }
+      }
+    }
+    if (field.length > 0 || row.length > 0) { row.push(field); rows.push(row); }
+    return rows;
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function linkHtml(url, label) {
+    if (!url) return "";
+    return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + '</a>';
+  }
+
+  function badgeClass(olek) {
+    if (olek === "Värskelt salvestatud") return "ok";
+    if (olek === "Eelmine koopia") return "warn";
+    if (olek === "Ajutine tõrge") return "bad";
+    return "";
+  }
+
+  var records = [];
+  var sortKey = "nimetus";
+  var sortDir = 1;
+
+  function renderSummary(status) {
+    var cards = document.getElementById("cards");
+    var lr = status.last_run || {};
+    var pct = (lr.success_percent != null) ? lr.success_percent : null;
+    var html = [
+      card("Jälgitavaid URL-e", status.watched_urls, "kokku nimekirjades"),
+      card("Viimane jooks", pct != null ? pct + "%" : "—", lr.success + " ok / " + lr.failed + " ebaõnnestus"),
+      card("Järgmine kontroll", status.next_check_eest, ""),
+      card("Uuendatud", status.generated_at_eest, "jooksu olek: " + (status.run_status || "—"))
+    ];
+    cards.innerHTML = html;
+  }
+
+  function card(label, value, sub) {
+    return '<div class="card"><div class="label">' + esc(label) + '</div>' +
+           '<div class="value">' + esc(value) + '</div>' +
+           (sub ? '<div class="sub">' + esc(sub) + '</div>' : '') + '</div>';
+  }
+
+  function renderTable() {
+    var q = document.getElementById("search").value.trim().toLowerCase();
+    var cat = document.getElementById("category").value;
+    var st = document.getElementById("status").value;
+
+    var filtered = records.filter(function (r) {
+      if (cat && r.kategooria !== cat) return false;
+      if (st && r.olek !== st) return false;
+      if (q) {
+        var hay = (r.nimetus + " " + r.url + " " + r.final_url).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var k = sortKey, d = sortDir;
+    filtered.sort(function (a, b) {
+      var x = a[k], y = b[k];
+      if (k === "onnestumine_protsent") { x = +x || 0; y = +y || 0; }
+      else if (k === "ajatempel_eesti") { x = (a.ajatempel_utc || ""); y = (b.ajatempel_utc || ""); }
+      else { x = String(x || ""); y = String(y || ""); }
+      if (x < y) return -1 * d;
+      if (x > y) return 1 * d;
+      return 0;
+    });
+
+    var tbody = document.getElementById("tbody");
+    if (!filtered.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="empty">Tulemusi ei leitud.</td></tr>';
+    } else {
+      tbody.innerHTML = filtered.map(function (r) {
+        var pct = +r.onnestumine_protsent || 0;
+        return '<tr>' +
+          '<td class="name">' + esc(r.nimetus) + '<div class="url">' + esc(r.url) + '</div></td>' +
+          '<td>' + esc(r.kategooria) + '</td>' +
+          '<td><span class="badge ' + badgeClass(r.olek) + '">' + esc(r.olek) + '</span></td>' +
+          '<td>' + esc(r.ajatempel_eesti) + '</td>' +
+          '<td><div class="pct">' + pct + '%</div><div class="bar"><span style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div></td>' +
+          '<td class="links">' +
+            linkHtml(r.ava_koopia_url, "Koopia") +
+            linkHtml(r.vordle_muudatusi_url, "Võrdle") +
+            linkHtml(r.ajalugu_url, "Ajalugu") +
+          '</td>' +
+        '</tr>';
+      }).join("");
+    }
+    document.getElementById("count").textContent = filtered.length + " / " + records.length + " lehte";
+  }
+
+  function populateSelects() {
+    var cats = {}, sts = {};
+    records.forEach(function (r) { cats[r.kategooria] = 1; sts[r.olek] = 1; });
+    var catSel = document.getElementById("category");
+    Object.keys(cats).sort().forEach(function (c) {
+      var o = document.createElement("option"); o.value = c; o.textContent = c; catSel.appendChild(o);
+    });
+    var stSel = document.getElementById("status");
+    Object.keys(sts).sort().forEach(function (s) {
+      var o = document.createElement("option"); o.value = s; o.textContent = s; stSel.appendChild(o);
+    });
+  }
+
+  function init() {
+    Promise.all([
+      fetch(base + "exports/status.json").then(function (r) { return r.json(); }),
+      fetch(base + "exports/snapshots.csv").then(function (r) { return r.text(); })
+    ]).then(function (res) {
+      var status = res[0];
+      var grid = parseCSV(res[1]);
+      var header = grid[0].map(function (h) { return h.trim(); });
+      var col = {};
+      header.forEach(function (h, i) { col[h] = i; });
+      records = grid.slice(1).filter(function (row) { return row.length > 1; }).map(function (row) {
+        return {
+          nimetus: row[col.nimetus] || "",
+          kategooria: row[col.kategooria] || "",
+          olek: row[col.olek] || "",
+          ajatempel_eesti: row[col.ajatempel_eesti] || "",
+          ajatempel_utc: row[col.ajatempel_utc] || "",
+          url: row[col.url] || "",
+          final_url: row[col.final_url] || "",
+          onnestumine_protsent: row[col.onnestumine_protsent] || "",
+          ava_koopia_url: row[col.ava_koopia_url] || "",
+          vordle_muudatusi_url: row[col.vordle_muudatusi_url] || "",
+          ajalugu_url: row[col.ajalugu_url] || ""
+        };
+      });
+      renderSummary(status);
+      populateSelects();
+      document.getElementById("loading").hidden = true;
+      document.getElementById("tbl").hidden = false;
+      renderTable();
+    }).catch(function (err) {
+      document.getElementById("loading").hidden = true;
+      var e = document.createElement("div");
+      e.className = "error";
+      e.textContent = "Andmete laadimine ebaõnnestus: " + err.message +
+        ". Kontrolli, kas GitHub Pages on repole lubatud ja ekspordifailid on main-harus.";
+      document.querySelector(".tablewrap").appendChild(e);
+    });
+  }
+
+  // Otsing ja filtrid
+  ["search", "category", "status"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", renderTable);
+  });
+
+  // Sortimine
+  document.querySelectorAll("thead th[data-key]").forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) { sortDir = -sortDir; }
+      else { sortKey = key; sortDir = 1; }
+      renderTable();
+    });
+  });
+
+  init();
+})();
+</script>
+</body>
+</html>

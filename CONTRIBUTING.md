@@ -74,6 +74,9 @@ bash dedupe.sh --check
 # 2. Lint (käivitab ka CI-s – .github/workflows/lint.yml)
 bash -n archive.sh dedupe.sh
 shellcheck --severity=warning archive.sh dedupe.sh
+
+# 3. Ühiktestid (roster_extract.py + dedupe.sh)
+python3 -m unittest discover -s tests
 ```
 
 CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral:

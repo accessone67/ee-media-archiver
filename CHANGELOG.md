@@ -47,6 +47,20 @@ standardit.
   autori poolt asutustele saadetud vabatahtlikud teavitused (esimene:
   Kaitsepolitseiamet, 10.12.2026) ning sisaldab forkide/kloonide kohta käivat
   piirangut. Viide lisati `README.md`-sse.
+- **Eemaldamistaotluse vorm** – uus issue-template
+  `.github/ISSUE_TEMPLATE/eemaldamistaotlus.yml` isikuandmete, autoriõiguse või
+  asutuse taotluse jaoks; kontakt ja kord lisati `SECURITY.md`-sse.
+- **Katvuse aruanne** – uus skript `coverage_report.py` koostab `exports/coverage.json`
+  ja terminali kokkuvõtte URL-idest põhikategooriate ja koondgruppide kaupa;
+  käivitub automaatselt arhiveerimisjooksus (tulemus commititakse koos seisuga).
+- **Ühiktestid** – uus `tests/` (19 testi: `roster_extract.py` ja `dedupe.sh`) ning
+  CI töövoog `.github/workflows/test.yml`.
+- **HMAC-räsimine (valikuline)** – `roster_extract.py` arvutab isikkooseisu räsid
+  võtmega, kui keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud; võtmeta jääb
+  käitumine varasemaga samaks (vt `OIGUSLIK-ANALUUS.md` p 8.4).
+- **GitHub Pages'i veebivaade** – uus `site/index.html` (otsitav, filtreeritav ja
+  sorteeritav ülevaade) ning töövoog `.github/workflows/pages.yml`. Leht laeb
+  andmed otse `main` haru ekspordifailidest, seega on alati värske.
 - **Avaliku sektori URL-ide laiendamine** – `master.txt`-sse lisati 71 uut
   avalikku URL-i kuues uues alarühmas: riigiosalusega äriühingud, HVA haiglad,
   riiklikud rakenduskõrgkoolid, keskvalitsuse portaalid/registrid, KOV-ide

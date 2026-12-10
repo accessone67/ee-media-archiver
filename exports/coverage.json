@@ -1,0 +1,107 @@
+{
+  "kokku": 656,
+  "pohikategooriad": {
+    "Avaliku sektori asutused": {
+      "urlid": 594,
+      "koondgrupid": {
+        "Riigivõimu tipp ja keskvalitsus": 24,
+        "Õiguskaitse, julgeolek ja järelevalve": 360,
+        "Digiriik, kriitiline taristu ja elutähtsad teenused": 39,
+        "Täidesaatvad tugiasutused ja avalik-õiguslik sektor": 61,
+        "Kohalik omavalitsus ja regionaalne tasand": 90,
+        "Riiklik rakendusharidus, kultuur ja mõttekojad": 20
+      }
+    },
+    "Meediaväljaanded": {
+      "urlid": 62,
+      "koondgrupid": {
+        "Üleriigiline põhimeedia ja ringhääling": 15,
+        "Regionaalne ja muukeelne inforuum": 25,
+        "Eriala-, kultuuri- ja alternatiivmeedia": 12,
+        "Elustiilimeedia ja meediaregistrid": 10
+      }
+    }
+  },
+  "top_domeenid": [
+    [
+      "politsei.ee",
+      324
+    ],
+    [
+      "kohus.ee",
+      8
+    ],
+    [
+      "aripaev.ee",
+      3
+    ],
+    [
+      "fin.ee",
+      2
+    ],
+    [
+      "riigikogu.ee",
+      1
+    ],
+    [
+      "president.ee",
+      1
+    ],
+    [
+      "riigikantselei.ee",
+      1
+    ],
+    [
+      "riigikohus.ee",
+      1
+    ],
+    [
+      "oiguskantsler.ee",
+      1
+    ],
+    [
+      "riigikontroll.ee",
+      1
+    ],
+    [
+      "valitsus.ee",
+      1
+    ],
+    [
+      "valimised.ee",
+      1
+    ],
+    [
+      "riigiteataja.ee",
+      1
+    ],
+    [
+      "riha.ee",
+      1
+    ],
+    [
+      "erjk.ee",
+      1
+    ],
+    [
+      "riikliklepitaja.ee",
+      1
+    ],
+    [
+      "hm.ee",
+      1
+    ],
+    [
+      "justdigi.ee",
+      1
+    ],
+    [
+      "kaitseministeerium.ee",
+      1
+    ],
+    [
+      "kliimaministeerium.ee",
+      1
+    ]
+  ]
+}

@@ -3,9 +3,12 @@
 [![Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
 [![Ajakava järelevalve](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml)
 [![Lint ja kontroll](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml)
+[![Testid](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/test.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/test.yml)
 
 [![Arhiivi seis](https://img.shields.io/badge/arhiivi_seis-STATUS.md-informational)](STATUS.md)
 [![Isikkooseisu muudatused](https://img.shields.io/badge/isikkooseisu_muudatused-ISIKKOOSEIS--MUUDATUSED.md-informational)](ISIKKOOSEIS-MUUDATUSED.md)
+[![Katvuse aruanne](https://img.shields.io/badge/katvuse_aruanne-coverage.json-informational)](exports/coverage.json)
+[![Veebivaade](https://img.shields.io/badge/veebivaade-GitHub_Pages-blue)](https://accessone67.github.io/eesti-veebiarhiveerija/)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
@@ -68,6 +71,12 @@ käsitsi haldamist pole vaja.
 | 🔔 Muudatuste RSS/Atom voog | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |
 | 👥 Isikkooseisu muudatused | [ISIKKOOSEIS-MUUDATUSED.md](ISIKKOOSEIS-MUUDATUSED.md) · [RSS](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml) |
 | ➕ Uue lehe soovitamise veebivorm | [Lisa uus veebileht](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=lisa-url.yml) |
+| 🌐 **Otsitav veebivaade** | [Ava veebileht](https://accessone67.github.io/eesti-veebiarhiveerija/) |
+
+> 💡 Veebivaade laeb andmed otse `main` haru ekspordifailidest, mistõttu on see
+> alati värske. Esmakordseks kasutamiseks luba repositooriumi seadetes
+> **Settings → Pages → Source: GitHub Actions** (töövoog `pages.yml` avaldab
+> kausta `site/`).
 
 ## Mis on Internet Archive?
 
@@ -242,12 +251,16 @@ jooks ei tööta.
 | [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
 | [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `roster-muudatused.xml` (isikkooseisu RSS), `roster-muudatused.json`, `status.json` (sh `next_check_eest`). |
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
+| [`site/`](site) | GitHub Pages'i veebivaate lähtefail (`index.html`) – avaldatakse töövooga `pages.yml`. |
 | [`state/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/state) | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
-| [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), `lint.yml`, `wiki-sync.yml`, `dependabot-auto-merge.yml`. |
+| [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), `lint.yml`, `test.yml`, `wiki-sync.yml`, `pages.yml`, `dependabot-auto-merge.yml`. |
+| [`.github/ISSUE_TEMPLATE/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/ISSUE_TEMPLATE) | Vormid: uue lehe soovitamine (`lisa-url.yml`) ja eemaldamistaotlus (`eemaldamistaotlus.yml`). |
 | [`archive.sh`](archive.sh) | Peamine arhiveerimisskript. |
 | [`detect_isikkooseis.py`](detect_isikkooseis.py) | Isikkooseisu muutuste tuvastamine Waybacki hetktõmmistelt (käivitatakse arhiveerimisjooksu järel). |
 | [`roster_extract.py`](roster_extract.py) | Isikkooseisu sõrmejälje ekstraktor (`detect_isikkooseis.py` sõltuvus). |
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
+| [`coverage_report.py`](coverage_report.py) | Katvuse aruanne: URL-id valdkondade/koondgruppide kaupa (`exports/coverage.json`) – käivitub automaatselt arhiveerimisjooksus. |
+| [`tests/`](tests) | Ühiktestid (`roster_extract.py`, `dedupe.sh`) – CI töövoog `test.yml`. |
 | [`TEAVITUSED.md`](TEAVITUSED.md) | Vabatahtlike teavituste logi – kellele ja millal on projekti olemasolust teavitatud (ainult originaalrepositooriumi autori tegevuse kohta). |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
 
@@ -263,6 +276,7 @@ anonümiseeritult (AvTS § 3¹ lg 7–8).
 - 📜 **Täielik juriidiline analüüs:** [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md)
 - 📖 **Inimkeelne selgitus:** [Wiki: Õiguslik alus (AvTS)](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Oiguslik-alus-AvTS)
 - 🔔 **Teavitused asutustele:** [`TEAVITUSED.md`](TEAVITUSED.md)
+- 🗑️ **Eemaldamistaotlus:** [Eemalda leht / andmed](https://github.com/accessone67/eesti-veebiarhiveerija/issues/new?template=eemaldamistaotlus.yml)
 
 ## Turvalisus
 
@@ -306,5 +320,9 @@ keskkonnamuutujad (kõik valikulised):
 | `RUN_OK_SEED_FILE` | *(tühi)* | `REPORT_ONLY` korral: `URL<TAB>wayback_ts<TAB>final_url` seemnefail „värskendatud" oleku taastamiseks. |
 
 Kogu seadistuste loetelu koos selgitustega on `archive.sh` päises.
+
+**HMAC-räsimine (valikuline):** isikkooseisu räsid arvutatakse võtmega, kui
+keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud (nt GitHub Actions'i secret).
+Võtmeta jääb käitumine varasemaga samaks. Loe lähemalt: `OIGUSLIK-ANALUUS.md` p 8.4.
 
 </details>

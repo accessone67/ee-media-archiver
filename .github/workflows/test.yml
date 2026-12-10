@@ -1,0 +1,19 @@
+name: Testid
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lae repositoorium alla
+        uses: actions/checkout@v4
+
+      - name: Pythoni ühiktestid (roster_extract + dedupe)
+        run: python3 -m unittest discover -s tests -v
