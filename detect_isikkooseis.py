@@ -55,6 +55,7 @@ import re
 import sys
 import threading
 import time
+import traceback
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -474,6 +475,20 @@ def _ensure_parent(path: str) -> None:
         os.makedirs(d, exist_ok=True)
 
 
+def _atomic_write_text(path: str, text: str) -> None:
+    """Kirjutab faili aatomi(järgselt) – kaitseb SIGTERM-i (timeout) eest.
+
+    Kirjutatakse esmalt `path.tmp`-sse ja siis vahetatakse `os.replace`-ga
+    sihtfaili kohale, nii et katkestus poole kirjutamise pealt ei jäta maha
+    poolikut/rikutud faili (mida commit-etapp muidu pimedalt pushiks).
+    """
+    _ensure_parent(path)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(text)
+    os.replace(tmp, path)
+
+
 # -----------------------------------------------------------------------------
 # Sisendi lugemine
 # -----------------------------------------------------------------------------
@@ -812,7 +827,8 @@ def render_rss(history: dict, feed_url: str, repo_url: str,
         "Eesti avaliku veebi arhiiv – isikkooseisu muudatused")
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
+        '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" '
+        'xmlns:content="http://purl.org/rss/1.0/modules/content/">',
         "  <channel>",
         "    <title>%s</title>" % xml_escape(feed_title),
         "    <link>%s</link>" % xml_escape(repo_url),
@@ -851,14 +867,16 @@ def render_rss(history: dict, feed_url: str, repo_url: str,
         parast_date = _eet_date(parast_iso)
         enne_label = xml_escape("enne" + (" (%s)" % enne_date if enne_date else ""))
         parast_label = xml_escape("pärast" + (" (%s)" % parast_date if parast_date else ""))
-        desc = (
-            "<p>%s</p>"
-            "<p>Arhiveeritud (Wayback): <a href=\"%s\">%s</a> → <a href=\"%s\">%s</a></p>"
-            "<p>Originaal: <a href=\"%s\">%s</a></p>"
-        ) % (lead, enne, enne_label, parast, parast_label, orig, name)
+        # Faktide read esitatakse loeteluna – skaneeritavam kui üks pikk lõik.
+        rows = [
+            "<li><strong>Arhiveeritud (Wayback):</strong> <a href=\"%s\">%s</a> → <a href=\"%s\">%s</a></li>"
+            % (enne, enne_label, parast, parast_label),
+            "<li><strong>Originaal:</strong> <a href=\"%s\">%s</a></li>" % (orig, name),
+        ]
 
         # Praegune arhiiviseis STATUS.md-st (sama info, mis snapshots.csv-s).
         status = status_lookup.get(it.get("final_url") or "")
+        links_row = ""
         if status and (status.get("olek") or status.get("aeg_eesti") or status.get("onnestumine")):
             parts = []
             if status.get("olek"):
@@ -869,7 +887,7 @@ def render_rss(history: dict, feed_url: str, repo_url: str,
                 parts.append("viimane koopia %s" % xml_escape(status["aeg_eesti"]))
             if status.get("onnestumine"):
                 parts.append("õnnestumine %s" % xml_escape(status["onnestumine"]))
-            desc += "<p><strong>Praegune arhiiviseis:</strong> %s</p>" % " · ".join(parts)
+            rows.append("<li><strong>Praegune arhiiviseis:</strong> %s</li>" % " · ".join(parts))
             slinks = []
             if status.get("ava_url"):
                 slinks.append("<a href=\"%s\">Ava koopia</a>" % xml_escape(status["ava_url"]))
@@ -878,7 +896,11 @@ def render_rss(history: dict, feed_url: str, repo_url: str,
             if status.get("ajalugu_url"):
                 slinks.append("<a href=\"%s\">Ajalugu</a>" % xml_escape(status["ajalugu_url"]))
             if slinks:
-                desc += "<p>Lingid: %s</p>" % " · ".join(slinks)
+                links_row = "<p><strong>Lingid:</strong> %s</p>" % " · ".join(slinks)
+
+        body = "<p>%s</p><ul>%s</ul>" % (lead, "".join(rows))
+        if links_row:
+            body += "<hr>%s" % links_row
 
         lines += [
             "    <item>",
@@ -886,7 +908,13 @@ def render_rss(history: dict, feed_url: str, repo_url: str,
             "      <link>%s</link>" % xml_escape(it.get("snapshot_parast_url") or ""),
             "      <guid isPermaLink=\"false\">%s</guid>" % xml_escape(it.get("id") or ""),
             "      <pubDate>%s</pubDate>" % rfc822(dt),
-            "      <description>%s</description>" % desc,
+            # NB! HTML tuleb mähkida CDATA-sse: toored <p>/<a>-sildid oleksid
+            # XML-i seisukohalt description'i ALAM-elemendid, mille tulemusel
+            # liidab RSS-lugeja teksti üheks pidevaks joruks (vt. vigane feed).
+            "      <description><![CDATA[%s]]></description>" % body,
+            # content:encoded pakub sama täis-HTML-i lugejatele, mis eelistavad
+            # seda kirjet description'i asemel (nt Feedly, Inoreader, Reeder).
+            "      <content:encoded><![CDATA[%s]]></content:encoded>" % body,
             "    </item>",
         ]
     lines += [
@@ -1185,13 +1213,13 @@ def main() -> int:
     else:
         save_baseline(args.baseline, baseline)
         save_history(args.json, history)
-        _ensure_parent(args.changelog)
-        with open(args.changelog, "w", encoding="utf-8") as fh:
-            fh.write(render_md(history, feed_url, tracked=len(current), repo_url=repo_url))
-        _ensure_parent(args.rss)
+        _atomic_write_text(
+            args.changelog,
+            render_md(history, feed_url, tracked=len(current), repo_url=repo_url))
         status_lookup = read_status_lookup(args.snapshots_csv)
-        with open(args.rss, "w", encoding="utf-8") as fh:
-            fh.write(render_rss(history, feed_url, repo_url, status_lookup=status_lookup))
+        _atomic_write_text(
+            args.rss,
+            render_rss(history, feed_url, repo_url, status_lookup=status_lookup))
 
     print("Töödeldud lehti: %d | muutusi: %d | kahtlaseid/vahele jäetud: %d" % (processed, changed, skipped))
 
@@ -1221,4 +1249,17 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # Turvavõrk: ootamatu erind ei tohi tervet jooksu vaikselt "roheliseks"
+    # jätta. Trüki jälg + GitHub Actionsi annotatsioon, seejärel välju
+    # nullist erineva koodiga – töövoos on tuvastusel continue-on-error, nii
+    # commititakse juba (aatomiliselt) kirjutatud osalised tulemused ikkagi.
+    try:
+        raise SystemExit(main())
+    except SystemExit:
+        raise
+    except Exception:
+        traceback.print_exc()
+        sys.stderr.write(
+            "::error::detect_isikkooseis.py kukkus ootamatu veaga kokku – "
+            "osalised tulemused commititakse, kui neid juba tekkis.\n")
+        raise SystemExit(1)
