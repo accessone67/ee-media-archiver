@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Lae repositoorium alla
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Pythoni ühiktestid (roster_extract + dedupe)
         run: python3 -m unittest discover -s tests -v

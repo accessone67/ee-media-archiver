@@ -25,16 +25,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Lae repositoorium alla
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Seadista GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Laadi saidi artefakt üles
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
+          include-hidden-files: true
 
       - name: Avalda GitHub Pages'is
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

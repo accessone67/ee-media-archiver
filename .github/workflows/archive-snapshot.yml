@@ -145,7 +145,7 @@ jobs:
         # `cancelled()` katab ka juhu, kus 350-minutiline timeout katkestab jobi
         # enne commit'i/push'i – muidu jääksid selle jooksu tulemused lihtsalt kaotsi.
         if: (failure() || cancelled()) && steps.checkout.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: archive-state-${{ github.run_id }}
           path: |
@@ -293,7 +293,7 @@ jobs:
 
       - name: Varunda isikkooseisu artefaktid (ebaõnnestunud/katkestatud jooks)
         if: (failure() || cancelled()) && steps.checkout.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: roster-state-${{ github.run_id }}
           path: |
