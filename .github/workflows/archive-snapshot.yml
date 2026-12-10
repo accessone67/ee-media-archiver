@@ -194,6 +194,7 @@ jobs:
     continue-on-error: true
     permissions:
       contents: write
+      issues: write
     if: inputs.dry_run != true
     steps:
       - name: Lae repositoorium alla (värskeim seis)
@@ -294,3 +295,30 @@ jobs:
             exports/roster-muudatused.xml
           if-no-files-found: ignore
           retention-days: 7
+
+      - name: Teavita isikkooseisu tuvastuse olekust
+        if: always() && steps.checkout.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DETECT_OUTCOME: ${{ steps.detect.outcome }}
+        run: |
+          set -euo pipefail
+
+          if [[ "${DETECT_OUTCOME:-}" != "success" ]]; then
+            gh label create detect-failed \
+              --description "Isikkooseisu tuvastus ebaõnnestus (timeout või viga)" >/dev/null 2>&1 || true
+
+            open_count="$(gh issue list --label detect-failed --state open --json number --jq 'length')"
+            if [[ "${open_count}" == "0" ]]; then
+              gh issue create \
+                --title "Isikkooseisu tuvastus ebaõnnestus (${DETECT_OUTCOME:-failure})" \
+                --label detect-failed \
+                --body "Automaatne teavitus: isikkooseisu tuvastus (\`detect_isikkooseis.py\`) lõppes olekuga \`${DETECT_OUTCOME:-failure}\` (jooks \`${{ github.run_id }}\`). Tõenäoliselt Wayback Machine'i aeglus või timeout. Kontrolli jooksu logi. Kui tuvastus ebaõnnestub korduvalt, kaalu \`timeout\` / \`--max-runtime\` / \`--timeout\` seadete ülevaatamist."
+            fi
+          else
+            gh issue list --label detect-failed --state open --json number --jq '.[].number' \
+              | while read -r n; do
+                  [[ -z "${n}" ]] && continue
+                  gh issue close "${n}" --comment "Isikkooseisu tuvastus toimib taas."
+                done
+          fi

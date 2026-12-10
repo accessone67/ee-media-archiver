@@ -52,6 +52,7 @@ import html
 import json
 import os
 import re
+import signal
 import sys
 import threading
 import time
@@ -61,7 +62,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 import zlib
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait as futures_wait
 from datetime import datetime, timedelta, timezone
 
 try:
@@ -229,7 +230,7 @@ def _decode_content(data: bytes) -> bytes:
     return data
 
 
-def http_get(url: str, timeout: int, retries: int = 3, delay: float = 0.3,
+def http_get(url: str, timeout: int, retries: int = 2, delay: float = 0.3,
              limiter: "RateLimiter | None" = None) -> bytes | None:
     """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine)."""
     last_err = None
@@ -1010,7 +1011,15 @@ def main() -> int:
                     help="paralleelsete allalaadimiste arv (1 = järjestikune; vaikimisi 4)")
     ap.add_argument("--delay", type=float, default=0.3,
                     help="minimaalne paus sekundites kahe Waybacki päringu vahel (globaalne piiraja)")
-    ap.add_argument("--timeout", type=int, default=40)
+    ap.add_argument("--timeout", type=int, default=20,
+                    help="ühe võrgupäringu timeout sekundites (vaikimisi 20)")
+    ap.add_argument("--max-runtime", type=int, default=1500,
+                    help="pehme koguajapiirang sekundites; selle saabudes lõpetab "
+                         "skript graatsiliselt ja salvestab osalised tulemused "
+                         "(vaikimisi 1500; 0 = piiranguta)")
+    ap.add_argument("--checkpoint-interval", type=int, default=25,
+                    help="mitme töödeldud lehe järel salvestada baas/ajalugu kettale "
+                         "(vaikimisi 25)")
     ap.add_argument("--limit", type=int, default=0, help="max lehtede arv (0 = kõik)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-default-ignore", action="store_true",
@@ -1049,45 +1058,55 @@ def main() -> int:
         print("Pole ühtegi võrreldavat lehte – lõpetan.")
         return 0
 
-    # 2) Laadi alla ja sõrmejäljesta kõik lehed (vajadusel paralleelselt).
+    # 2) Laadi alla ja sõrmejäljesta lehed ning töötle tulemusi INKREMENTAALSELT.
     #    Võrgupäringuid piirab globaalne RateLimiter, nii et --workers kiirendab,
-    #    aga Wayback Machine'i ei uputata.
+    #    aga Wayback Machine'i ei uputata. Tulemusi salvestatakse kettale jooksvalt
+    #    (checkpoint) ning SIGTERM/SIGINT või --max-runtime korral lõpetatakse
+    #    graatsiliselt, et senine töö ei läheks timeouti tõttu kaotsi.
     limiter = RateLimiter(args.delay) if not args.local_current else None
-    analyzed: list[tuple[dict, dict | None, dict | None, str]] = []
-    if args.workers > 1 and not args.local_current:
-        with ThreadPoolExecutor(max_workers=args.workers) as ex:
-            futs = {ex.submit(analyze_entry, e, baseline, previous, args, limiter): e for e in current}
-            for fut in as_completed(futs):
-                e = futs[fut]
-                try:
-                    cur, prev, prev_ts = fut.result()
-                except Exception as exc:  # turvavõrk lõime tasemel
-                    sys.stderr.write("  ! töö lõpetas erindiga %s: %s\n" % (e["final_url"], exc))
-                    cur, prev, prev_ts = None, None, ""
-                analyzed.append((e, cur, prev, prev_ts))
-        # Taasta määrav järjekord (väljundid olgu iga jooksuga identsed).
-        analyzed.sort(key=lambda t: t[0]["final_url"])
-    else:
-        for e in current:
-            cur, prev, prev_ts = analyze_entry(e, baseline, previous, args, limiter)
-            analyzed.append((e, cur, prev, prev_ts))
 
-    # 3) Võrdle tulemused (võrguvaba) ja uuenda baas/ajalugu.
-    processed = 0
-    changed = 0
-    skipped = 0
-    for entry, cur, prev, prev_ts in analyzed:
-        processed += 1
+    # Ajaeelarve + signaalid: graatsiline seiskamine osaliste tulemuste säilitamisega.
+    stop_event = threading.Event()
+    deadline = time.monotonic() + args.max_runtime if args.max_runtime > 0 else None
+
+    def should_stop() -> bool:
+        return stop_event.is_set() or (deadline is not None and time.monotonic() >= deadline)
+
+    def _signal_handler(signum: int, frame) -> None:
+        if not stop_event.is_set():
+            sys.stderr.write("  ! Katkestatud signaaliga (%d) – salvestan osalised tulemused.\n" % signum)
+        stop_event.set()
+
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            try:
+                signal.signal(sig, _signal_handler)
+            except (ValueError, OSError):
+                pass
+
+    def checkpoint() -> None:
+        """Salvesta senine baas/ajalugu kettale (aatomiliselt)."""
+        if args.dry_run:
+            return
+        try:
+            save_baseline(args.baseline, baseline)
+        except Exception:
+            pass
+        try:
+            save_history(args.json, history)
+        except Exception:
+            pass
+
+    def apply_result(entry: dict, cur: dict | None, prev: dict | None, prev_ts: str) -> tuple[bool, bool]:
+        """Võrdleb ühe lehe tulemust, uuendab baasi/ajalugu. Tagastab (muutus, vahele jäetud)."""
         key = entry["final_url"]
-
         if cur is None:
-            skipped += 1
-            continue
+            return False, True
 
         if prev is None:
             # Võrdlusbaasi pole – loo baas, muutust ei emiteeri.
             baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
-            continue
+            return False, False
 
         prev_ts = prev_ts or prev.get("wayback_ts") or ""
         same = (prev.get("koosseisu_sha") == cur["koosseisu_sha"]
@@ -1095,7 +1114,7 @@ def main() -> int:
 
         if same:
             baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
-            continue
+            return False, False
 
         # Tühi/katkine praegune snapshot: ära kirjuta head baasi üle ega
         # emiteeri „kõik lahkusid" valemuutust. Kui ka eelmine oli tühi,
@@ -1103,13 +1122,13 @@ def main() -> int:
         if cur["meetod"] == "puudub" or int(cur["isikute_arv"] or 0) == 0:
             if not (int(prev.get("isikute_arv") or 0)):
                 baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
-            continue
+            return False, False
 
         muutus = classify(prev, cur)
         if muutus is None:
             # Nt väike leht, mida ei tohi diffta – uuenda baas, aga ära emiteeri.
             baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
-            continue
+            return False, False
 
         # Suunaarvud (lisandus/lahkus/ametikohamuutus) – ainult agregaatarvud,
         # mitte nimed ega ametikohad. Arvutatakse mälus kahe nimekirja vahena.
@@ -1162,15 +1181,75 @@ def main() -> int:
             # (see kasvaks igal jooksul lõputult, sest igal jooksul on uus snapshoti
             # ajatempel); alles jääb vaid viimane seis URL-i kohta.
             history.setdefault("hoiatused", {})[key] = record
-            skipped += 1
-            continue
+            return False, True
 
         # Päris muutus: uuenda baas ja lisa kumulatiivsesse ajalukku.
         baseline[key] = baseline_row(key, entry["wayback_ts"], cur)
         if record["id"] not in existing_ids:
             new_items.append(record)
             existing_ids.add(record["id"])
-            changed += 1
+            return True, False
+        return False, False
+
+    processed = 0
+    changed = 0
+    skipped = 0
+    checkpoint_every = max(1, args.checkpoint_interval)
+
+    if args.workers > 1 and not args.local_current:
+        # Libiseva aknaga paralleeltöö: korraga lendu <= workers päringut, nii et
+        # seiskamissignaal peatab uute tööde esitamise kohe.
+        ex = ThreadPoolExecutor(max_workers=args.workers)
+        try:
+            pending: dict = {}
+            idx_iter = iter(range(len(current)))
+            for _ in range(min(args.workers, len(current))):
+                i = next(idx_iter)
+                pending[ex.submit(analyze_entry, current[i], baseline, previous, args, limiter)] = i
+
+            while pending:
+                if should_stop():
+                    break
+                done, _ = futures_wait(pending, timeout=1.0, return_when=FIRST_COMPLETED)
+                for fut in done:
+                    i = pending.pop(fut)
+                    entry = current[i]
+                    try:
+                        cur, prev, prev_ts = fut.result()
+                    except Exception as exc:  # turvavõrk lõime tasemel
+                        sys.stderr.write("  ! töö lõpetas erindiga %s: %s\n" % (entry["final_url"], exc))
+                        cur, prev, prev_ts = None, None, ""
+                    c, s = apply_result(entry, cur, prev, prev_ts)
+                    if c:
+                        changed += 1
+                    if s:
+                        skipped += 1
+                    processed += 1
+                    nxt = next(idx_iter, None)
+                    if nxt is not None and not should_stop():
+                        pending[ex.submit(analyze_entry, current[nxt], baseline, previous, args, limiter)] = nxt
+                if processed and processed % checkpoint_every == 0:
+                    checkpoint()
+        finally:
+            # Ära jää ootama järelejäänud töid: tühista järjekord. Lendu jäänud
+            # lõimud lõpetavad taustal (nad ei puuduta baasi/ajalugu).
+            ex.shutdown(wait=False, cancel_futures=True)
+    else:
+        for entry in current:
+            if should_stop():
+                break
+            cur, prev, prev_ts = analyze_entry(entry, baseline, previous, args, limiter)
+            c, s = apply_result(entry, cur, prev, prev_ts)
+            if c:
+                changed += 1
+            if s:
+                skipped += 1
+            processed += 1
+            if processed % checkpoint_every == 0:
+                checkpoint()
+
+    if should_stop() and processed < len(current):
+        print("Ajapiirang/signaal – lõpetasin graatsiliselt (töödeldud %d/%d)." % (processed, len(current)))
 
     # 3a) Baseline'i prügikoristus: eemalda read, mille URL-i enam nimekirjades
     #     (master.txt/community.txt) ei ole. Ainult tootmisrežiimis – kohalikus
