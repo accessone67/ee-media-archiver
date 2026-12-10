@@ -115,6 +115,10 @@ standardit.
 
 ### Muudetud
 
+- **Veebivaate ülesehitus ümber struktureeritud kasutajamugavuseks**: kolm
+  vahekaarti (**Arhiiv · Muutused · Statistika**), kompaktne näitajate riba
+  (suurte kaartide asemel), kleepuv filtri-/otsingurida ning statistika
+  (katvus, jooksude ajalugu, peatatud lingid) eraldi vahekaardil.
 - **Arhiveerimise ajakava viidi 2× ööpäevaselt ühele ööpäevasele jooksule**:
   cron `17 2,14 * * *` → `41 1 * * *` ehk iga päev Eesti aja järgi kell
   **03:41** (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**).
