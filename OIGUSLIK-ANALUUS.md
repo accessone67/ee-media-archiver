@@ -7,8 +7,8 @@
 | **Dokumendi liik** | Õiguslik analüüs (vastavushinnang) |
 | **Reguleerimisese** | käesoleva repositooriumi (`accessone67/eesti-veebiarhiveerija`) skriptid ja nende loodavad/talletatavad/viidatavad andmed |
 | **Õiguslik alus** | Avaliku teabe seadus (AvTS), RT I 2000, 92, 597 – kehtiv redaktsioon alates 01.12.2026 (kontrollitud Riigi Teataja ametliku tervikteksti vastu); täiendavalt viidatud Isikuandmete kaitse seadus (IKS) ja autoriõiguse seadus (AutÕS) |
-| **Koostamise kuupäev** | 09.12.2026 (viimati üle vaadatud ja täiendatud 10.12.2026 – lisatud koosseisu arvu käsitlus, p 5.2 ja K10) |
-| **Autor / haldaja** | Tambet Paide (`@accessone67`), projekti autor ja haldaja |
+| **Koostamise kuupäev** | 09.12.2026 (viimati üle vaadatud ja täiendatud 10.12.2026 – lisatud koosseisu arvu käsitlus p 5.2 ja K10 ning teavituste logi viide p 8.9) |
+| **Autor / haldaja** | Tambet Paide ([@accessone67](https://github.com/accessone67)), projekti autor ja haldaja |
 | **Staatus** | Informatiivne vastavushinnang; ei asenda üksikjuhtumi õigusnõustamist |
 
 > **Oluline eesmärk:** käesolev dokument kirjeldab **täpselt seda, mida skriptid
@@ -531,6 +531,10 @@ läbipaistvust:
    see linkide loetelu vaadatakse perioodiliselt üle.
 8. **Dokumendi ajakohasus.** Uuendada käesolevat analüüsi, kui AvTS redaktsioon
    või skriptide käitumine muutub.
+9. **Ametlik teavitus asutustele.** Projekti autor on Kaitsepolitseiametit
+   ametlikult teavitanud projekti olemasolust (vt `TEAVITUSED.md`). Sarnaste
+   vabatahtlike teavituste jätkamine jõustruktuuride linkide puhul (vt p 5.5)
+   suurendab läbipaistvust ja õiguskindlust.
 
 ---
 
@@ -561,5 +565,5 @@ hinnangu vajadusel tuleb konsulteerida litsentseeritud õigusnõustajaga.
 
 ---
 
-_Fail: `OIGUSLIK-ANALUUS.md` · Koostatud 09.12.2026 · Autor: Tambet Paide
-(`@accessone67`) · Seotud käsiraamatu leht: `wiki/Oiguslik-alus-AvTS.md`_
+_Fail: `OIGUSLIK-ANALUUS.md` · Koostatud 09.12.2026, täiendatud 10.12.2026 ·
+Autor: Tambet Paide ([@accessone67](https://github.com/accessone67)) · Seotud käsiraamatu leht: `wiki/Oiguslik-alus-AvTS.md`_

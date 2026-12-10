@@ -43,6 +43,10 @@ standardit.
   Avaliku teabe seadusele) ning käsiraamatu leht `wiki/Oiguslik-alus-AvTS.md`
   (seotud külgriba ja avalehega). Viited lisati `README.md`-sse, `SECURITY.md`-sse
   ja `CONTRIBUTING.md`-sse ning `lint.yml` kontrollib nüüd uue lehe olemasolu.
+- **Ametlike teavituste logi** – uus `TEAVITUSED.md` dokumenteerib projekti
+  autori poolt asutustele saadetud vabatahtlikud teavitused (esimene:
+  Kaitsepolitseiamet, 10.12.2026) ning sisaldab forkide/kloonide kohta käivat
+  piirangut. Viide lisati `README.md`-sse.
 - **Avaliku sektori URL-ide laiendamine** – `master.txt`-sse lisati 71 uut
   avalikku URL-i kuues uues alarühmas: riigiosalusega äriühingud, HVA haiglad,
   riiklikud rakenduskõrgkoolid, keskvalitsuse portaalid/registrid, KOV-ide

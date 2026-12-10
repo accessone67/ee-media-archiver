@@ -92,7 +92,7 @@ kas mõne asutuse **isikkooseis** (kontaktide/personali nimekiri) on muutunud:
   avaliku teabe talletaja.
 
 Tegemist on sõltumatu avatud lähtekoodiga kodanikualgatusega, mille autor ja
-haldaja on **Tambet Paide** (`@accessone67`).
+haldaja on **Tambet Paide** ([@accessone67](https://github.com/accessone67)).
 
 Projekti tegevuse õiguslik alus Avaliku teabe seaduse (AvTS) järgi on selgitatud
 lehel [Õiguslik alus (AvTS)](Oiguslik-alus-AvTS); täpne paragrahvidele viitav

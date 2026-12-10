@@ -11,7 +11,7 @@ Kasuta GitHubi privaatset teavitamist:
 
 **Security → Report a vulnerability → Private vulnerability reporting**
 
-või saada kirjeldus otse repositooriumi omanikule. Teavitus peaks sisaldama:
+või saada kirjeldus otse repositooriumi omanikule **Tambet Paide** ([@accessone67](https://github.com/accessone67)). Teavitus peaks sisaldama:
 
 - probleemi kirjeldus,
 - võimalusel reprodutseerimise sammud,
@@ -59,3 +59,5 @@ Vastan nii kiiresti kui võimalik ja kinnitan paranduse enne avalikustamist.
 Projekti tegevuse õiguslik alus Avaliku teabe seaduse (AvTS) järgi on kirjeldatud
 failis [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md) ja inimkeelselt Wiki lehel
 [Õiguslik alus (AvTS)](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Oiguslik-alus-AvTS).
+Asutustele saadetud vabatahtlikud teavitused on dokumenteeritud failis
+[`TEAVITUSED.md`](TEAVITUSED.md).

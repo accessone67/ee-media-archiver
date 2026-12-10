@@ -9,17 +9,37 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-Automaatne lahendus Eesti veebiväljaannete ja avaliku sektori kontaktlehtede
-arhiveerimiseks [Internet Archive'i Wayback Machine'i](https://web.archive.org/).
-Projekt jookseb täielikult **GitHub Actions'is** – eraldi serverit, kohalikku
-seadistust ega käsitsi haldamist pole vaja.
+**Eesti avaliku veebi automaatne arhiiv.** Projekt salvestab Eesti
+meediaväljaannete ning avaliku sektori asutuste avalikult kättesaadavaid
+kontakt- ja infolehti [Internet Archive'i Wayback Machine'i](https://web.archive.org/)
+ning jätab igast lehest muutumatu, ajatembeldatud koopia. Kogu süsteem jookseb
+täielikult **GitHub Actions'is** – eraldi serverit, kohalikku seadistust ega
+käsitsi haldamist pole vaja.
+
+## Miks see projekt?
+
+- Veeb on püsimatu: lehti muudetakse, suletakse ja kustutatakse pidevalt
+  (*link rot*). Ilma arhiveerimiseta kaoks suur osa avalikust infost jäädavalt.
+- Projekt jätab avalikust teabest **sõltumatu, muutumatu ja ajatembeldatud
+  jälje**, mida igaüks saab hiljem Wayback Machine'is kontrollida.
+- See muudab avaliku sektori tegevuse **ajas jälgitavaks ja kontrollitavaks**
+  ning hõlbustab ajakirjanduse, teadustöö ja kodanikukontrolli tööd.
+
+## Kuidas see töötab lühidalt
+
+1. Nimekirjad [`master.txt`](master.txt) ja [`community.txt`](community.txt)
+   sisaldavad jälgitavaid URL-e.
+2. Iga öö Eesti aja järgi kell **03:41** käivitab GitHub Actions töövoo, mis
+   arhiveerib lehed Wayback Machine'i (kuni 10 lehte korraga lennus).
+3. Tulemus kirjutatakse avalikku seisulehte [`STATUS.md`](STATUS.md) ja
+   masinloetavatesse ekspordifailidesse ([`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports)).
 
 > [!IMPORTANT]
 > **Vaata tulemust: [`STATUS.md`](STATUS.md)** – see on projekti peamine, iga
-> arhiveerimisjooksu järel automaatselt uuenev seisuleht (iga lehe viimane koopia,
-> õnnestumise %, muudatused ja hoiatused).
+> arhiveerimisjooksu järel automaatselt uuenev seisuleht (iga lehe viimane
+> koopia, õnnestumise %, muudatused ja hoiatused).
 > **Jooksu käivitumist ja seisu näed:** [GitHub Actions → Wayback arhiveerimine](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml)
-> (ajatemplid, kestus, logi). Täpsemalt: [Kus näen, millal töövoog käivitub?](#kus-näen-millal-töövoog-käivitub)
+> (ajatemplid, kestus, logi).
 
 ## Sisukord
 
@@ -58,12 +78,9 @@ raamatuid, heli, videot, tarkvara ja – ehk kõige tuntumalt – veebi.
 
 **Wayback Machine** (web.archive.org) on Internet Archive'i veebiarhiiv, mis teeb
 veebilehtedest perioodilisi **snapshote** (hetketõmmiseid). Iga snapshot saab
-muutumatu ajatempli ja on hiljem kõigile tasuta kättesaadav.
-
-Miks see on tehtud? Veeb on püsimatu – lehti muudetakse, suletakse ja
-kustutatakse pidevalt ("link rot"). Ilma arhiveerimiseta kaoks suur osa avalikust
-infost, ajaloost ja tõendusmaterjalist jäädavalt. Wayback Machine säilitab selle
-ajalooliseks, teaduslikuks, ajakirjanduslikuks ja õiguslikuks kasutuseks.
+muutumatu ajatempli ja on hiljem kõigile tasuta kättesaadav. Wayback Machine
+säilitab veebi ajalooliseks, teaduslikuks, ajakirjanduslikuks ja õiguslikuks
+kasutuseks.
 
 ## Mida see projekt arhiveerib
 
@@ -73,18 +90,21 @@ ajalooliseks, teaduslikuks, ajakirjanduslikuks ja õiguslikuks kasutuseks.
 - **Avaliku sektori asutused** – ministeeriumid, ametid ja inspektsioonid,
   kohtud, prokuratuur, riigi IT-majad, avalik-õiguslikud asutused ning
   kohalikud omavalitsused (linnad ja vallad).
-- **Kogukonna lingid** – URL-id, mida kogukond `community.txt` kaudu lisab.
+- **Kogukonna lingid** – URL-id, mida kogukond [`community.txt`](community.txt)
+  kaudu lisab.
 
 ## Eesmärk
 
-Projekti eesmärk on muuta **avaliku sektori tegevus täielikult läbipaistvaks ja
-kontrollitavaks**. Asutuste veebilehed sisaldavad olulist avalikku teavet –
-kontakte, teadaandeid, otsuseid ja dokumente – mida aja jooksul muudetakse või
-eemaldatakse. Regulaarne ja ajatembeldatud arhiveerimine loob sellest infost
-sõltumatu, muutumatu jälje, mida igaüks saab hiljem Wayback Machine'is kontrollida.
+Projekti eesmärk on muuta **avaliku sektori tegevus läbipaistvaks,
+kontrollitavaks ja ajas jälgitavaks**. Asutuste veebilehed sisaldavad olulist
+avalikku teavet – kontakte, teadaandeid, otsuseid ja dokumente – mida aja
+jooksul muudetakse või eemaldatakse. Regulaarne, ajatembeldatud arhiveerimine
+loob sellest infost sõltumatu, muutumatu jälje, mida igaüks saab hiljem
+Wayback Machine'is kontrollida.
 
-See toetab kodanikukontrolli, ajakirjandust, teadustööd ja ajaloolist täpsust –
-avalikku infot ei saa enam lihtsalt "kaduma panna".
+See toetab kodanikukontrolli, ajakirjandust, teadustööd ja ajaloolist täpsust
+ning aitab vähendada tulevikus kodanike bürokraatiakoormust – avalikku infot ei
+saa enam lihtsalt "kaduma panna" ega korduvalt ümber küsida.
 
 ## Isikkooseisu muudatuste tuvastamine
 
@@ -228,6 +248,7 @@ jooks ei tööta.
 | [`detect_isikkooseis.py`](detect_isikkooseis.py) | Isikkooseisu muutuste tuvastamine Waybacki hetktõmmistelt (käivitatakse arhiveerimisjooksu järel). |
 | [`roster_extract.py`](roster_extract.py) | Isikkooseisu sõrmejälje ekstraktor (`detect_isikkooseis.py` sõltuvus). |
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
+| [`TEAVITUSED.md`](TEAVITUSED.md) | Vabatahtlike teavituste logi – kellele ja millal on projekti olemasolust teavitatud (ainult originaalrepositooriumi autori tegevuse kohta). |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
 
 ## Õiguslik alus (Avaliku teabe seadus)
@@ -241,6 +262,7 @@ anonümiseeritult (AvTS § 3¹ lg 7–8).
 
 - 📜 **Täielik juriidiline analüüs:** [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md)
 - 📖 **Inimkeelne selgitus:** [Wiki: Õiguslik alus (AvTS)](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Oiguslik-alus-AvTS)
+- 🔔 **Teavitused asutustele:** [`TEAVITUSED.md`](TEAVITUSED.md)
 
 ## Turvalisus
 
