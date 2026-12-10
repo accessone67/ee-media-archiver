@@ -7,7 +7,7 @@
 | **Dokumendi liik** | Õiguslik analüüs (vastavushinnang) |
 | **Reguleerimisese** | käesoleva repositooriumi (`accessone67/eesti-veebiarhiveerija`) skriptid ja nende loodavad/talletatavad/viidatavad andmed |
 | **Õiguslik alus** | Avaliku teabe seadus (AvTS), RT I 2000, 92, 597 – kehtiv redaktsioon alates 01.12.2026 (kontrollitud Riigi Teataja ametliku tervikteksti vastu); täiendavalt viidatud Isikuandmete kaitse seadus (IKS) ja autoriõiguse seadus (AutÕS) |
-| **Koostamise kuupäev** | 09.12.2026 |
+| **Koostamise kuupäev** | 09.12.2026 (viimati üle vaadatud ja täiendatud 10.12.2026 – lisatud koosseisu arvu käsitlus, p 5.2 ja K10) |
 | **Autor / haldaja** | Tambet Paide (`@accessone67`), projekti autor ja haldaja |
 | **Staatus** | Informatiivne vastavushinnang; ei asenda üksikjuhtumi õigusnõustamist |
 
@@ -314,6 +314,19 @@ teave kasutamiseks vajadusel **viisil, mis ei kahjusta eraelu puutumatust**
 - alla 3 isiku lehti ja üle 50% hüppeid ei avaldata (valepositiivide ja
   tundlike väikekollektiivide kaitse).
 
+**Koosseisu arv (isikute arv) ei ole isikuandmed.** Avaldatav kuju
+„isikuid enne → pärast“ (näiteks „42 → 43“) ja muutuse suund („lisandus 1,
+lahkus 0“) on **statistiline agregaat**: see on asutuse töötajate koguarvu või
+selle muutuse kirjeldus, mis ei ole seostatav ühegi konkreetse füüsilise
+isikuga ega võimalda isikuid tuvastada. Isikuandmete kaitse üldmääruse
+(EL 2016/679) artikli 4 lõike 1 ja Isikuandmete kaitse seaduse mõttes on
+isikuandmed teave *tuvastatud või tuvastatava* füüsilise isiku kohta; asutuse
+töötajate arv (või selle muutus) selliseks teabeks ei kvalifitseeru. Tegemist on
+sama liiki anonüümse statistika avaldamisega nagu see, mida asutused ise oma
+töötajate arvu, eelarve või koosseisu kohta avaldavad. Alla 3 isiku lehtede
+väljajätmine kõrvaldab omakorda hüpoteetilise olukorra, kus väga väikese
+üksuse arv võiks koos muu avaliku teabega kaudselt viidata konkreetsele isikule.
+
 Tulemus on isikuandmete **minimaliseeritud** töötlemine: muutuse fakt on tuvastatav
 ja avalikkusele kasulik, kuid konkreetsed isikud ei ole väljundi kaudu
 tuvastatavad. See on kooskõlas AvTS § 4 lg 3, § 3¹ lg 7–8, § 35 lg 1 p 12 ja
@@ -474,6 +487,19 @@ räsid ja arvud, mitte nimesid (AvTS § 3¹ lg 7–8, § 35 lg 1 p 12). AvTS § 
 p 3¹ piirang kohustab **asutust** piirama juurdepääsu sellisele struktuuri- ja
 personaliteabele, mille avalikuks tulek ohustaks riigi julgeolekut – asutuse enda
 avalikustatud kontaktlehed sellesse kategooriasse ei kuulu.
+
+### K10. Kas koosseisu arvu (isikute arvu) avaldamine RSS-voos on seadusevastane?
+
+**Ei ole.** RSS-voog ja `ISIKKOOSEIS-MUUDATUSED.md` avaldavad üksnes asutuse nime,
+isikute arvu muutust („42 → 43 isikut“) ja agregaatset muutuse suunda
+(„lisandus 1, lahkus 0“, „ametikohamuutus 6“). See on anonüümne, statistiline
+agregaat – mitte isikuandmed EL 2016/679 art 4 lg 1 ega IKS mõttes, sest see ei
+ole seostatav ühegi tuvastatud ega tuvastatava füüsilise isikuga. Nimesid,
+ametikohti ega kontaktandmeid projekt ei avalda (räsid + arvud üksnes). Lähteandmed
+(nimekiri) on asutuse enda avalikustatud avalik teave (AvTS § 3, § 28–31), mille
+taaskasutamine on AvTS § 3¹ kohaselt lubatud. Väikeste üksuste kaitseks jäetakse
+alla 3 isiku lehed võrdlusest ja avaldamisest välja, mis välistab kaudse
+tuvastamise väga väikestes kollektiivides. (Vt täpsemalt p 5.2 ja 5.5.)
 
 ---
 

@@ -91,7 +91,9 @@ juurdepääs ja mille taaskasutamine on seadusega tagatud.
 
 **Kas projekt rikub andmekaitset, kui jälgib isikkoosseisu?**
 Ei. Projekt salvestab ainult räsid ja arvud, mitte nimesid. Väljund ei võimalda
-isikuid tuvastada.
+isikuid tuvastada. Avaldatav isikute arv (näiteks „42 → 43 isikut") on
+statistiline agregaat, mis ei ole isikuandmed – see ei ole seostatav ühegi
+konkreetse inimesega.
 
 **Kas projekt on illegaalne andmekogu?**
 Ei. See ei ole AvTS-i mõttes andmekogu, sest seda ei ole asutatud seadusega ega
