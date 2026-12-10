@@ -20,7 +20,9 @@ täielikult **GitHub Actions'is** – eraldi serverit, kohalikku seadistust ega
 käsitsi haldamist pole vaja.
 
 > 🌐 **Veebivaade:** ava [accessone67.github.io/eesti-veebiarhiveerija](https://accessone67.github.io/eesti-veebiarhiveerija/) —
-> otsitav, filtreeritav ja sorteeritav ülevaade arhiivi seisust.
+> otsitav, filtreeritav ja jagatav ülevaade arhiivi seisust: grupeeritud vaade
+> (master.txt hierarhia), muutuste vaade, jooksude ajalugu, stabiilsus, CSV-eksport
+> ja tume režiim.
 
 ## Miks see projekt?
 
@@ -252,7 +254,7 @@ jooks ei tööta.
 | [**`ISIKKOOSEIS-MUUDATUSED.md`**](ISIKKOOSEIS-MUUDATUSED.md) | Kumulatiivne isikkooseisu muudatuste logi (ainult viited Waybacki koopiatele ja originaallehtedele). |
 | [`master.txt`](master.txt) | Peamine nimekiri – avaliku sektori asutused ja meediaväljaanded (koondgruppide ja alakategooriate kaupa). |
 | [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
-| [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `roster-muudatused.xml` (isikkooseisu RSS), `roster-muudatused.json`, `status.json` (sh `next_check_eest`). |
+| [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `roster-muudatused.xml` (isikkooseisu RSS), `roster-muudatused.json`, `status.json` (sh `next_check_eest`), `coverage.json` (katvus). |
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
 | [`site/`](site) | GitHub Pages'i veebivaate lähtefail (`index.html`) – avaldatakse töövooga `pages.yml`. |
 | [`state/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/state) | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
@@ -262,6 +264,7 @@ jooks ei tööta.
 | [`detect_isikkooseis.py`](detect_isikkooseis.py) | Isikkooseisu muutuste tuvastamine Waybacki hetktõmmistelt (käivitatakse arhiveerimisjooksu järel). |
 | [`roster_extract.py`](roster_extract.py) | Isikkooseisu sõrmejälje ekstraktor (`detect_isikkooseis.py` sõltuvus). |
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
+| [`mirror_archive_today.sh`](mirror_archive_today.sh) | Valikuline best-effort peegeldus archive.today-sse (mitteametlik sisestuspunkt, käsitsi käivitatav). |
 | [`coverage_report.py`](coverage_report.py) | Katvuse aruanne: URL-id valdkondade/koondgruppide kaupa (`exports/coverage.json`) – käivitub automaatselt arhiveerimisjooksus. |
 | [`tests/`](tests) | Ühiktestid (`roster_extract.py`, `dedupe.sh`) – CI töövoog `test.yml`. |
 | [`TEAVITUSED.md`](TEAVITUSED.md) | Vabatahtlike teavituste logi – kellele ja millal on projekti olemasolust teavitatud (ainult originaalrepositooriumi autori tegevuse kohta). |
@@ -335,5 +338,10 @@ GitHub Actions'i secret `ROSTER_HMAC_KEY` on seatud (väärtus nt
 **NB!** Võtme sisselülitamisel kustuta `state/roster-baseline.tsv`, et basseinid
 taastuksid HMAC-räsides (muidu tekib ühekordne „kõik lehed muutusid" signaal).
 Loe lähemalt: `OIGUSLIK-ANALUUS.md` p 8.4.
+
+**archive.today peegeldus (valikuline):** skript `mirror_archive_today.sh` saadab
+URL-id best-effort viisil archive.today-sse. Tegemist on **mitteametliku**
+sisestuspunktiga (puudub ametlik API, esineb CAPTCHA-t ja sageduspiiranguid) –
+käivita käsitsi, nt `MIRROR_LIMIT=20 MIRROR_DELAY=30 bash mirror_archive_today.sh`.
 
 </details>

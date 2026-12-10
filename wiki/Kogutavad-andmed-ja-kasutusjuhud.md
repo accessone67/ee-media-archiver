@@ -15,6 +15,7 @@ kodanikukontrollis kasutada.
 | **roster-muudatused.xml** | RSS-voog asutuste isikkooseisu muutustest (viited Waybackile ja originaalile). | Pärast iga jooksu | [roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml) |
 | **ISIKKOOSEIS-MUUDATUSED.md** | Kumulatiivne inimloetav logi isikkooseisu muutustest. | Pärast iga jooksu | [ISIKKOOSEIS-MUUDATUSED.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md) |
 | **status.json** | Masinloetav koondseis (arvud, kestus, aeg) edasiseks analüüsiks. | Pärast iga jooksu | [status.json](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/status.json) |
+| **coverage.json** | Katvuse aruanne: URL-id põhikategooriate ja koondgruppide kaupa. | Pärast iga jooksu | [coverage.json](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/coverage.json) |
 
 ## snapshots.csv veergude kirjeldus
 

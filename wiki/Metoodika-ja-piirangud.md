@@ -38,9 +38,9 @@ kas mõne asutuse **isikkooseis** (kontaktide/personali nimekiri) on muutunud:
   koopiaga;
 - võrdlus toimub **ainult Wayback Machine'i** koopiate põhjal – originaallehti
   ei külastata;
-- isikkooseisust arvutatakse **sõrmejälg** (räsi) ja gitti salvestatakse ainult
-  räsi, isikute arv ja viide – nimesid, ametikohti ega kontaktandmeid ei
-  salvestata;
+- isikkooseisust arvutatakse **sõrmejälg** (räsi; võimalusel HMAC-võtmega) ja
+  gitti salvestatakse ainult räsi, isikute arv ja viide – nimesid, ametikohti
+  ega kontaktandmeid ei salvestata;
 - muutus jääb kirja kumulatiivsesse
   [ISIKKOOSEIS-MUUDATUSED.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md)-sse
   ja RSS-voo

@@ -58,9 +58,21 @@ standardit.
 - **HMAC-räsimine (valikuline)** – `roster_extract.py` arvutab isikkooseisu räsid
   võtmega, kui keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud; võtmeta jääb
   käitumine varasemaga samaks (vt `OIGUSLIK-ANALUUS.md` p 8.4).
-- **GitHub Pages'i veebivaade** – uus `site/index.html` (otsitav, filtreeritav ja
-  sorteeritav ülevaade) ning töövoog `.github/workflows/pages.yml`. Leht laeb
-  andmed otse `main` haru ekspordifailidest, seega on alati värske.
+- **GitHub Pages'i veebivaade** – uus `site/index.html` ning töövoog
+  `.github/workflows/pages.yml`. Leht laeb andmed otse `main` haru ekspordifailidest
+  (alati värske) ja pakub: debounce-otsingut, jagatavaid filtreeritud vaateid
+  (URL-hash), sortimist nooltega, kiirfiltreid, suhtelist aega, pagineerimist,
+  grupeeritud vaadet (master.txt hierarhia järgi) koos laienda/sulge-kõik-nuppudega,
+  muutuste vaadet (isikkooseisu RSS + sündmuste voog), jooksude ajalugu
+  (`state/archive-history.tsv`), peatatud linkide loendit (`state/archive-dead.tsv`),
+  rea detailvaadet (sh stabiilsus ja tsitaadi kopeerimine), olekute jaotuse
+  kokkuvõtet, filtri lähtestamist, jagatavaid vahekaarte (URL-hash `tab`/`view`),
+  klikitavat katvuse graafikut, tume režiimi, CSV-eksporti, lingi kopeerimist,
+  veergude peitmist, olekute legendi, meta-/OG-silte ja favicon'i ning
+  RSS-/dokumentatsioonilinke.
+- **archive.today peegeldus (valikuline)** – uus skript `mirror_archive_today.sh`
+  saadab URL-id best-effort viisil archive.today-sse (mitteametlik sisestuspunkt;
+  käsitsi käivitatav, ei mõjuta põhipipeline'i).
 - **Avaliku sektori URL-ide laiendamine** – `master.txt`-sse lisati 71 uut
   avalikku URL-i kuues uues alarühmas: riigiosalusega äriühingud, HVA haiglad,
   riiklikud rakenduskõrgkoolid, keskvalitsuse portaalid/registrid, KOV-ide
