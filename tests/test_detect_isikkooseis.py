@@ -413,6 +413,25 @@ class RenderTest(unittest.TestCase):
         rss = detect.render_rss({"items": [], "hoiatused": {}}, "https://naide.ee/feed", "https://github.com/x/y")
         self.assertNotIn("<item>", rss)
 
+    def test_render_md_includes_kahtlased(self):
+        hoiatus = {
+            "staatus": "kahtlane",
+            "muutus": "KAHTLANE",
+            "asutus": "Riigikohus",
+            "nimetus": "Riigikohus",
+            "isikuid_enne": 10,
+            "isikuid_parast": 20,
+            "snapshot_enne_url": "https://web.archive.org/web/20260101000000/https://naide.ee",
+            "snapshot_parast_url": "https://web.archive.org/web/20260102000000/https://naide.ee",
+            "snapshot_parast_iso": "2026-01-02T00:00:00Z",
+            "avastatud_utc": "2026-01-02T12:00:00Z",
+            "final_url": "https://naide.ee",
+        }
+        history = {"items": [], "hoiatused": {"https://naide.ee": hoiatus}}
+        md = detect.render_md(history, "https://naide.ee/feed")
+        self.assertIn("Kahtlased tuvastused", md)
+        self.assertIn("⚠️ kahtlane", md)
+
 
 # ---------------------------------------------------------------------------
 # Võrguabi (mockitud)

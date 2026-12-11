@@ -33,3 +33,7 @@ __pycache__/
 .xml.*
 .json.*
 .status.*
+
+# Testide katvus (coverage.py)
+.coverage
+coverage.xml
