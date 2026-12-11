@@ -187,7 +187,7 @@
     </section>
 
     <section class="panel">
-      <h3>Koondgruppide ülevaade</h3>
+      <h3>Maakondade ülevaade</h3>
       <div id="cohortBody"></div>
     </section>
 
@@ -441,7 +441,9 @@
     var root = mk();
     records.forEach(function (r) {
       var g = r.group || { top: r.kategooria, cohort: "", path: [] };
-      var keys = [(g.top || r.kategooria), (g.cohort || "(määramata)")].concat(g.path || []);
+      var keys = [g.top || r.kategooria];
+      if (g.cohort) keys.push(g.cohort);
+      keys = keys.concat(g.path || []);
       var n = root;
       keys.forEach(function (k) {
         if (!n.children[k]) n.children[k] = mk();
@@ -537,45 +539,44 @@
 
   // ---------- statistika ----------
   function renderStatistics() {
-    var topCats = {}, cohorts = {}, subs = {};
-    records.forEach(function (r) {
-      var g = r.group || {};
-      var top = g.top || r.kategooria;
-      topCats[r.kategooria] = 1;
-      if (g.cohort) cohorts[top + "||" + g.cohort] = { top: top, cohort: g.cohort, n: 0, fresh: 0, stale: 0, fail: 0, pct: 0 };
-      if (g.path && g.path.length) subs[top + "||" + (g.cohort || "") + "||" + g.path.join(" - ")] = 1;
-    });
-    records.forEach(function (r) {
-      var g = r.group || {};
-      var c = cohorts[(g.top || r.kategooria) + "||" + (g.cohort || "")];
-      if (c) {
-        c.n++;
-        if (r.olek === "Värskelt salvestatud") c.fresh++;
-        else if (r.olek === "Eelmine koopia") c.stale++;
-        else if (r.olek === "Ajutine tõrge") c.fail++;
-        c.pct += (+r.onnestumine_protsent || 0);
-      }
-    });
-    var media = records.filter(function (r) { return r.kategooria === "Meediaväljaanded"; }).length;
     var sts = { fresh: 0, stale: 0, fail: 0 };
+    var riik = 0, media = 0;
+    var counties = {};
     records.forEach(function (r) {
       if (r.olek === "Värskelt salvestatud") sts.fresh++;
       else if (r.olek === "Eelmine koopia") sts.stale++;
       else if (r.olek === "Ajutine tõrge") sts.fail++;
+
+      var g = r.group || {};
+      var path = g.path || [];
+      if (path.indexOf("Meediaväljaanded") >= 0) { media++; return; }
+      if (path[0] === "Riik") {
+        if (path[1] === "Maakonnad") {
+          var county = path[2] || "(määramata)";
+          if (!counties[county]) counties[county] = { n: 0, fresh: 0, stale: 0, fail: 0, pct: 0 };
+          var c = counties[county];
+          c.n++;
+          if (r.olek === "Värskelt salvestatud") c.fresh++;
+          else if (r.olek === "Eelmine koopia") c.stale++;
+          else if (r.olek === "Ajutine tõrge") c.fail++;
+          c.pct += (+r.onnestumine_protsent || 0);
+        } else {
+          riik++;
+        }
+      }
     });
 
     function st(label, value) {
       return '<span class="stat"><span class="lbl">' + esc(label) + '</span><b>' + esc(value) + '</b></span>';
     }
     document.getElementById("statSummary").innerHTML =
-      st("Põhikategooriaid", Object.keys(topCats).length) +
-      st("Koondgruppe", Object.keys(cohorts).length) +
-      st("Alagruppe", Object.keys(subs).length) +
-      st("Avalik sektor", records.length - media) +
+      st("Lehti", records.length) +
+      st("Riigiasutusi", riik) +
+      st("Maakondi", Object.keys(counties).length) +
       st("Meedia", media) +
       st("Olekud", "🟢 " + sts.fresh + " · 🟡 " + sts.stale + " · 🔴 " + sts.fail);
 
-    // katvus
+    // katvus (põhikategooriad)
     var cats = [];
     if (coverage && coverage.pohikategooriad) {
       Object.keys(coverage.pohikategooriad).forEach(function (k) {
@@ -595,12 +596,13 @@
         '<span class="cov-num">' + d.n + '</span></div>';
     }).join("");
 
-    // koondgrupid
-    var crows = Object.keys(cohorts).map(function (k) { return cohorts[k]; }).sort(function (a, b) { return b.n - a.n; });
-    var ch = '<table class="cohorts"><thead><tr><th>Koondgrupp</th><th class="num">Lehti</th><th class="num">Värske</th><th class="num">Eelmine</th><th class="num">Tõrge</th><th class="num">Õnnestumine</th></tr></thead><tbody>';
-    crows.forEach(function (c) {
+    // maakondade ülevaade
+    var crows = Object.keys(counties).sort(function (a, b) { return counties[b].n - counties[a].n; });
+    var ch = '<table class="cohorts"><thead><tr><th>Maakond</th><th class="num">Lehti</th><th class="num">Värske</th><th class="num">Eelmine</th><th class="num">Tõrge</th><th class="num">Õnnestumine</th></tr></thead><tbody>';
+    crows.forEach(function (name) {
+      var c = counties[name];
       var avg = c.n ? Math.round(c.pct / c.n) : 0;
-      ch += '<tr><td>' + esc(c.cohort) + '</td><td class="num">' + c.n + '</td><td class="num">' + c.fresh +
+      ch += '<tr><td>' + esc(name) + '</td><td class="num">' + c.n + '</td><td class="num">' + c.fresh +
         '</td><td class="num">' + c.stale + '</td><td class="num">' + c.fail + '</td><td class="num">' + avg + '%</td></tr>';
     });
     ch += '</tbody></table>';
@@ -668,7 +670,14 @@
       if (!g) return;
       if (e.target.closest("a")) return;
       var key = g.getAttribute("data-key");
-      expanded[key] = !isOpen(key);
+      if (isOpen(key)) {
+        // sulgemine: eemalda ka kõigi alagruppide olek, et uuesti avades oleksid need kinni
+        Object.keys(expanded).forEach(function (k) {
+          if (k === key || k.indexOf(key + "||") === 0) delete expanded[k];
+        });
+      } else {
+        expanded[key] = true;
+      }
       renderTree();
     });
   }

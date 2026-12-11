@@ -2,58 +2,12 @@
 # Iga rida = üks URL. '#' alguses read ja tühjad read jäetakse vahele.
 # Kogukonna lingid lisa faili community.txt (duplikaadid eemaldatakse automaatselt).
 # Valikuline inimloetav nimetus kirjutatakse URL-i järele: URL # Nimetus.
-# Jaotus: '# ===== X =====' = põhikategooria, '# === X ===' = koondgrupp,
-# '# X' = alakategooria (koondgrupi sees).
+# Jaotus: '# ===== X =====' = põhikategooria, '# X' = alarühm.
+# Alarühma tee eraldatakse ' - ' märgiga, nt 'Riik - Maakonnad - Harjumaa - Politsei'.
 
-# ===== Avaliku sektori asutused =====
+# ===== Eesti avalik veeb =====
 
-# === Riigivõimu tipp ja keskvalitsus ===
-
-# Põhiseaduslikud institutsioonid
-https://www.riigikogu.ee/riigikogu/riigikogu-kantselei/kontaktid/ # Riigikogu Kantselei
-https://president.ee/kontakt # Vabariigi Presidendi Kantselei
-https://riigikantselei.ee/kontakt # Riigikantselei
-https://www.riigikohus.ee/et/kontakt/kontaktid # Riigikohus
-https://www.oiguskantsler.ee/meist/ametkond # Õiguskantsler
-https://www.riigikontroll.ee/kontakt # Riigikontroll
-
-# Keskvalitsuse portaalid, registrid ja sõltumatud komisjonid
-https://valitsus.ee/peaminister-ministrid/peaminister/peaministri-buroo # Vabariigi Valitsus (Peaministri büroo)
-https://www.valimised.ee/et/kontaktandmed # Vabariigi Valimiskomisjon ja riigi valimisteenistus
-https://www.riigiteataja.ee/tagasiside # Riigi Teataja
-https://www.riha.ee/ # Riigi infosüsteemi haldussüsteem (RIHA)
-https://www.fin.ee/riigihanked-riigiabi-osalused/riigihanked/kontaktid # Riigihangete register (kontaktid)
-https://www.erjk.ee/et/kontaktinfo # Erakondade Rahastamise Järelevalve Komisjon (ERJK)
-https://www.riikliklepitaja.ee/riikliku-lepitaja-kantselei/tootajate-kontaktandmed/ # Riikliku Lepitaja Kantselei
-
-# Ministeeriumid
-https://www.hm.ee/kontakt # Haridus- ja Teadusministeerium
-https://www.justdigi.ee/kontakt # Justiits- ja Digiministeerium
-https://kaitseministeerium.ee/kontakt # Kaitseministeerium
-https://kliimaministeerium.ee/kontakt # Kliimaministeerium
-https://www.kul.ee/kontakt # Kultuuriministeerium
-https://mkm.ee/kontakt # Majandus- ja Kommunikatsiooniministeerium
-https://www.fin.ee/kontakt # Rahandusministeerium
-https://agri.ee/kontakt # Regionaal- ja Põllumajandusministeerium
-https://www.siseministeerium.ee/kontakt # Siseministeerium
-https://www.sm.ee/kontakt # Sotsiaalministeerium
-https://vm.ee/kontakt # Välisministeerium
-
-# === Õiguskaitse, julgeolek ja järelevalve ===
-
-# Kohtud, prokuratuur ja vangistusasutused
-https://www.kohus.ee/kohtute-kontaktid/maakohtud/harju-maakohus # Harju Maakohus
-https://www.kohus.ee/kohtute-kontaktid/maakohtud/parnu-maakohus # Pärnu Maakohus
-https://www.kohus.ee/kohtute-kontaktid/maakohtud/tartu-maakohus # Tartu Maakohus
-https://www.kohus.ee/kohtute-kontaktid/maakohtud/viru-maakohus # Viru Maakohus
-https://www.kohus.ee/kohtute-kontaktid/halduskohtud/tallinna-halduskohus # Tallinna Halduskohus
-https://www.kohus.ee/kohtute-kontaktid/halduskohtud/tartu-halduskohus # Tartu Halduskohus
-https://www.kohus.ee/kohtute-kontaktid/ringkonnakohtud/tallinna-ringkonnakohus # Tallinna Ringkonnakohus
-https://www.kohus.ee/kohtute-kontaktid/ringkonnakohtud/tartu-ringkonnakohus # Tartu Ringkonnakohus
-https://www.prokuratuur.ee/kontaktid/kontakt/tootajate-kontaktandmed # Prokuratuur
-https://vanglateenistus.ee/asutus-uudised-ja-kontaktid/kontakt/vanglate-osakond # Vanglateenistus
-
-# Ametid, inspektsioonid ja jõustruktuurid
+# Riik - Ametid, inspektsioonid ja jõustruktuurid
 https://www.aki.ee/kontakt # Andmekaitse Inspektsioon
 https://www.fi.ee/et/finantsinspektsioon/kontaktid # Finantsinspektsioon
 https://harno.ee/kontakt # Haridus- ja Noorteamet
@@ -69,294 +23,150 @@ https://www.emta.ee/kontakt # Maksu- ja Tolliamet
 https://www.muinsuskaitseamet.ee/kontakt # Muinsuskaitseamet
 https://www.epa.ee/kontakt # Patendiamet
 https://www.politsei.ee/et/kontaktid # Politsei- ja Piirivalveamet – kontaktid
+https://pria.ee/teenistujad # Põllumajanduse Registrite ja Informatsiooni Amet
+https://pta.agri.ee/kontakt # Põllumajandus- ja Toiduamet
+https://www.rescue.ee/et/kontaktid/otsi?otsing=%2a # Päästeamet
+https://www.ravimiamet.ee/kontakt # Ravimiamet
+https://www.ria.ee/kontakt # Riigi Infosüsteemi Amet
+https://sotsiaalkindlustusamet.ee/kontakt # Sotsiaalkindlustusamet
+https://www.stat.ee/et/statistikaamet/kontakt # Statistikaamet
+https://ttja.ee/kontakt # Tarbijakaitse ja Tehnilise Järelevalve Amet
+https://www.terviseamet.ee/kontakt # Terviseamet
+https://transpordiamet.ee/kontakt # Transpordiamet
+https://www.ti.ee/kontakt # Tööinspektsioon
+https://valisluureamet.ee/ # Välisluureamet
 
-# Politsei - Keskasutus
-https://www.politsei.ee/et/kontaktid/politsei-_ja_piirivalveamet # Politsei- ja Piirivalveamet (keskasutus)
+# Riik - Avalik-õiguslikud asutused
+https://www.audiitorkogu.ee/est/tootajad # Audiitorkogu
+https://advokatuur.ee/et/advokatuurist/kontakt # Eesti Advokatuur
+https://www.artun.ee/et/kontakt/ # Eesti Kunstiakadeemia
+https://www.kulka.ee/meist/tootajad # Kultuurkapital
+https://www.emu.ee/kontaktid # Eesti Maaülikool
+https://eamt.ee/uldinfo/kontaktid/ # Eesti Muusika- ja Teatriakadeemia
+https://www.eestipank.ee/kontakt # Eesti Pank
+https://www.rara.ee/kontakt/ # Eesti Rahvusraamatukogu
+https://info.err.ee/kontaktid # ERR (info ja kontaktid)
+https://www.akadeemia.ee/kontakt/ # Eesti Teaduste Akadeemia
+https://www.tootukassa.ee/et/kontaktid/juhatus-ja-noukogu # Töötukassa
+https://kaitseliit.ee/et/kontakt/ # Kaitseliit
+https://kbfi.ee/keaf/tootajad/ # Keemilise ja Bioloogilise Füüsika Instituut
+https://kpkoda.ee/koda/koik-kontaktid/ # Kaubandus-Tööstuskoda
+https://www.notar.ee/notarite-koda/meie-inimesed/ # Notarite Koda
+https://opera.ee/et/kontakt/ # Eesti Rahvusooper
+https://taltech.ee/kontaktid # Tallinna Tehnikaülikool
+https://www.tlu.ee/kontakt # Tallinna Ülikool
+https://ut.ee/et/kontakt # Tartu Ülikool
+https://tervisekassa.ee/tervisekassa/kontakt # Tervisekassa
 
-# Politsei - Ida prefektuur
-https://www.politsei.ee/et/kontaktid/ida_prefektuur # Ida prefektuur
+# Riik - Digiriik ja IT
+https://www.smit.ee/et/kontaktid # Siseministeeriumi infotehnoloogia- ja arenduskeskus
+https://www.rik.ee/et/asutusest/kontaktid # Registrite ja Infosüsteemide Keskus
+https://www.rmit.ee/kontakt # Rahandusministeeriumi Infotehnoloogiakeskus
+https://www.tehik.ee/kontakt # Tervise ja Heaolu Infosüsteemide Keskus
+https://www.kemit.ee/kontakt # Keskkonnaministeeriumi Infotehnoloogiakeskus
+https://www.rit.ee/kontakt # Riigi Info- ja Kommunikatsioonitehnoloogia Keskus
+https://www.eesti.ee/eraisik/et/kontaktid # Eesti.ee riigiportaal
 
-# Politsei - Ida prefektuur - Jõhvi politseijaoskond
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond # Jõhvi politseijaoskond
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/johvi_piirkonnagrupp # Jõhvi piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/johvi_teenindus # Jõhvi teenindus
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/kohtla-jarve_piirkonnagrupp # Kohtla-Järve piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/lubadegrupp # Lubadegrupp
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/liiklusgrupp # Liiklusgrupp
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
+# Riik - Kultuur ja mõttekojad
+https://concert.ee/kontakt/ # SA Eesti Kontsert
+https://meremuuseum.ee/organisatsioonist/kontakt/ # SA Eesti Meremuuseum
+https://ajaloomuuseum.ee/kontakt # SA Eesti Ajaloomuuseum
+https://www.vana.svm.ee/ # SA Virumaa Muuseumid
+https://www.draamateater.ee/kontakt/ # SA Eesti Draamateater
+https://vanemuine.ee/info/kontakt/ # SA Teater Vanemuine
+https://www.ugala.ee/teatrist/kontakt/ # SA Ugala Teater
+https://www.rakvereteater.ee/kontakt # SA Rakvere Teatrimaja
+https://www.endla.ee/inimesed/administratsioon # SA Endla Teater
+https://www.eestinoorsooteater.ee/teater/kontakt/ # SA Eesti Noorsooteater
+https://www.sudalinnateater.ee/ # SA Südalinna Teater (end. Vene Teater)
+https://icds.ee/et/kontakt/ # SA Rahvusvaheline Kaitseuuringute Keskus (RKK)
+https://kogu.ee/kontakt/ # SA Eesti Koostöö Kogu
+https://eadse.ee/organisatsioon/kontakt/ # Eesti Antidopingu ja Spordieetika SA (EADSE)
 
-# Politsei - Ida prefektuur - Narva politseijaoskond
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond # Narva politseijaoskond
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/menetlusgrupp_iii # Menetlusgrupp III
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/narva_piirkonnagrupp # Narva piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/narva_teenindus # Narva teenindus
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/sillamae_piirkonnagrupp # Sillamäe piirkonnagrupp
+# Riik - Meediaväljaanded - Ajakirjade veebiportaalid
+https://kroonika.delfi.ee/ # Kroonika
+https://eestinaine.delfi.ee/ # Eesti Naine
+https://annestiil.delfi.ee/ # Anne & Stiil
+https://perejakodu.delfi.ee/ # Pere ja Kodu
+https://omamaitse.delfi.ee/ # Oma Maitse
+https://maakodu.delfi.ee/ # Maakodu
+https://www.imelineajalugu.ee/ # Imeline Ajalugu
+https://www.imelineteadus.ee/ # Imeline Teadus
 
-# Politsei - Ida prefektuur - Operatiivbüroo
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/operatiivbyroo # Operatiivbüroo
+# Riik - Meediaväljaanded - Alternatiiv- ja arvamusportaalid
+https://objektiiv.ee/ # Objektiiv
+https://uueduudised.ee/ # Uued Uudised
+https://www.telegram.ee/ # Telegram
 
-# Politsei - Ida prefektuur - Piirivalvebüroo
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo # Piirivalvebüroo
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo/narva_kordon # Narva kordon
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo/narva_piiripunkt # Narva piiripunkt
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo/teabeseiretalitus # Teabeseiretalitus
+# Riik - Meediaväljaanded - Kultuuri-, haridus- ja erialaväljaanded
+https://www.sirp.ee/ # Sirp
+https://www.muurileht.ee/ # Müürileht
+https://www.opleht.ee/ # Õpetajate Leht
+https://www.levila.ee/ # Levila
+https://edasi.org/ # Edasi.org
+https://diplomaatia.ee/ # Diplomaatia
+https://eestikirik.ee/ # Eesti Kirik
+https://www.mu.ee/ # Meditsiiniuudised
+https://www.ehitusuudised.ee/ # Ehitusuudised
 
-# Politsei - Ida prefektuur - Rakvere politseijaoskond
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond # Rakvere politseijaoskond
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/rakvere_piirkonnagrupp # Rakvere piirkonnagrupp
+# Riik - Meediaväljaanded - Registrid ja kataloogid
+https://meedialiit.ee/liikmed/ # Eesti Meediaettevõtete Liit
+https://www.neti.ee/teema/INFO_JA_MEEDIA/Ajalehed/ # Neti (ajalehtede kataloog)
 
-# Politsei - Ida prefektuur - Teabebüroo
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/teabebyroo # Teabebüroo
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/teabebyroo/liiklusmenetlustalitus # Liiklusmenetlustalitus
-https://www.politsei.ee/et/kontaktid/ida_prefektuur/teabebyroo/planeerimisgrupp # Planeerimisgrupp
+# Riik - Meediaväljaanded - Tele- ja raadiokanalid
+https://www.tv3.ee/ # TV3
+https://kanal2.ee/et # Kanal 2
+https://eestiraadio.err.ee/vikerraadio # Vikerraadio
+https://kuku.postimees.ee/ # Kuku Raadio
+https://www.aripaev.ee/raadio # Äripäeva Raadio
 
-# Politsei - Lääne prefektuur
-https://www.politsei.ee/et/kontaktid/laane_prefektuur # Lääne prefektuur
+# Riik - Meediaväljaanded - Vene- ja ingliskeelsed Eesti väljaanded
+https://rus.err.ee/ # ERR (vene keeles)
+https://news.err.ee/ # ERR News (inglise keeles)
+https://rus.postimees.ee/ # Postimees (vene keeles)
+https://rus.delfi.ee/ # Delfi (vene keeles)
+https://www.dv.ee/ # Delovõje Vedomosti
+https://www.mke.ee/ # MK-Estonia
+https://estonianworld.com/ # Estonian World
 
-# Politsei - Lääne prefektuur - Haapsalu politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond # Haapsalu politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/menetlusgrupp # Menetlusgrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/piirkonnagrupp # Piirkonnagrupp
+# Riik - Meediaväljaanded - Üleriigilised uudisteportaalid ja päeva-/nädalalehed
+https://www.err.ee/ # ERR
+https://www.postimees.ee/ # Postimees
+https://www.delfi.ee/ # Delfi
+https://www.ohtuleht.ee/ # Õhtuleht
+https://arvamus.delfi.ee/ # Delfi Arvamus
+https://ekspress.delfi.ee/ # Eesti Ekspress
+https://maaleht.delfi.ee/ # Maaleht
+https://www.aripaev.ee/ # Äripäev
+https://geenius.delfi.ee/ # Geenius
+https://www.bns.ee/ # BNS (Baltic News Service)
 
-# Politsei - Lääne prefektuur - Kärdla politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond # Kärdla politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond/merepaaste-_ja_patrulligrupp_i # Merepääste- ja patrulligrupp I
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond/merepaaste-_ja_patrulligrupp_ii # Merepääste- ja patrulligrupp II
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond/piirkonna-_ja_menetlusgrupp # Piirkonna- ja menetlusgrupp
+# Riik - Ministeeriumid
+https://www.hm.ee/kontakt # Haridus- ja Teadusministeerium
+https://www.justdigi.ee/kontakt # Justiits- ja Digiministeerium
+https://kaitseministeerium.ee/kontakt # Kaitseministeerium
+https://kliimaministeerium.ee/kontakt # Kliimaministeerium
+https://www.kul.ee/kontakt # Kultuuriministeerium
+https://mkm.ee/kontakt # Majandus- ja Kommunikatsiooniministeerium
+https://www.fin.ee/kontakt # Rahandusministeerium
+https://agri.ee/kontakt # Regionaal- ja Põllumajandusministeerium
+https://www.siseministeerium.ee/kontakt # Siseministeerium
+https://www.sm.ee/kontakt # Sotsiaalministeerium
+https://vm.ee/kontakt # Välisministeerium
 
-# Politsei - Lääne prefektuur - Kesk-Eesti politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond # Kesk-Eesti politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/paide_menetlusgrupp # Paide menetlusgrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/paide_piirkonnagrupp # Paide piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/rapla_menetlusgrupp # Rapla menetlusgrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/rapla_piirkonnagrupp # Rapla piirkonnagrupp
+# Riik - Omavalitsusliidud
+https://elvl.ee/kontakt-1 # Eesti Linnade ja Valdade Liit (ELVL)
+https://www.arenduskeskused.ee/meeskond/ # Maakondlike Arenduskeskuste võrgustik (MAK)
 
-# Politsei - Lääne prefektuur - Kuressaare politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond # Kuressaare politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/menetlusgrupp # Menetlusgrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/merepaaste-_ja_patrulligrupp_i # Merepääste- ja patrulligrupp I
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/merepaaste-_ja_patrulligrupp_ii # Merepääste- ja patrulligrupp II
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/piirkonnagrupp # Piirkonnagrupp
-
-# Politsei - Lääne prefektuur - Pärnu politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond # Pärnu politseijaoskond
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/menetlusgrupp_iii # Menetlusgrupp III
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/parnu_arestimaja # Pärnu arestimaja
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/parnu_piirkonnagrupp # Pärnu piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/parnumaa_piirkonnagrupp # Pärnumaa piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/liikluse_ja_sisepiirigrupp # Liikluse ja sisepiirigrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/merepaaste-_ja_piirikontrolligrupp # Merepääste- ja piirikontrolligrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/teenindustalitus # Teenindustalitus
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/teenindustalitus/e-menetlusgrupp # E-menetlusgrupp
-https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/teenindustalitus/lubadegrupp # Lubadegrupp
-
-# Politsei - Lõuna prefektuur
-https://www.politsei.ee/et/kontaktid/louna_prefektuur # Lõuna prefektuur
-
-# Politsei - Lõuna prefektuur - Kagu politseijaoskond
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond # Kagu politseijaoskond
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/kagu_patrulligrupp # Kagu patrulligrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/polva_patrulligrupp_i # Põlva patrulligrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/polva_patrulligrupp_ii # Põlva patrulligrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/valga_patrulligrupp_i # Valga patrulligrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/valga_patrulligrupp_ii # Valga patrulligrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/voru_patrulligrupp_i # Võru patrulligrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/voru_patrulligrupp_ii # Võru patrulligrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/polva_piirkonnagrupp # Põlva piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/uurimisgrupp_i # Uurimisgrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/uurimisgrupp_ii # Uurimisgrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/uurimisgrupp_iii # Uurimisgrupp III
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/valga_piirkonnagrupp # Valga piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/voru_piirkonnagrupp # Võru piirkonnagrupp
-
-# Politsei - Lõuna prefektuur - Operatiivbüroo
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo # Operatiivbüroo
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus # Juhtimiskeskus
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_i # Teabegrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_ii # Teabegrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iii # Teabegrupp III
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iv # Teabegrupp IV
-
-# Politsei - Lõuna prefektuur - Piirivalvebüroo
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo # Piirivalvebüroo
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/kagu_piiripunkt # Kagu piiripunkt
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/mustvee_kordon # Mustvee kordon
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/piiri-_ja_migratsioonijarelevalvetalitus # Piiri- ja migratsioonijärelevalvetalitus
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/piiri-_ja_migratsioonijarelevalvetalitus/yldmenetlusgrupp # Üldmenetlusgrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/piusa_kordon # Piusa kordon
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/saatse_kordon # Saatse kordon
-
-# Politsei - Lõuna prefektuur - Tartu politseijaoskond
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond # Tartu politseijaoskond
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/jogeva_piirkonnagrupp # Jõgeva piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus # Menetlustalitus
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/liiklussyytegude_uurimisgrupp # Liiklussüütegude uurimisgrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/teabegrupp # Teabegrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_i # Uurimisgrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_ii # Uurimisgrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_iii # Uurimisgrupp III
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_iv # Uurimisgrupp IV
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/liiklusgrupp_i # Liiklusgrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/liiklusgrupp_ii # Liiklusgrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_vi # Patrulligrupp VI
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_vii # Patrulligrupp VII
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/tartu_piirkonnagrupp # Tartu piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/tartumaa_piirkonnagrupp # Tartumaa piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/teenindustalitus # Teenindustalitus
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/teenindustalitus/lubadegrupp # Lubadegrupp
-
-# Politsei - Lõuna prefektuur - Teabebüroo
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/teabebyroo # Teabebüroo
-
-# Politsei - Lõuna prefektuur - Viljandi politseijaoskond
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond # Viljandi politseijaoskond
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/menetlusgrupp # Menetlusgrupp
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/piirkonnagrupp # Piirkonnagrupp
-
-# Politsei - Põhja prefektuur
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur # Põhja prefektuur
-
-# Politsei - Põhja prefektuur - Ida-Harju politseijaoskond
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond # Ida-Harju politseijaoskond
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/ida-harju_piirkonnagrupp # Ida-Harju piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/ida-tallinna_piirkonnagrupp # Ida-Tallinna piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/kesklinna_piirkonnagrupp # Kesklinna piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus # Menetlustalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/andmekvaliteedi_grupp # Andmekvaliteedi grupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/isikuvastaste_syytegude_menetlusgrupp # Isikuvastaste süütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/lahisuhtevagivalla_syytegude_menetlusgrupp # Lähisuhtevägivalla süütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/tanavasyytegude_menetlusgrupp # Tänavasüütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/varavastaste_syytegude_menetlusgrupp # Varavastaste süütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/yldsyytegude_menetlusgrupp # Üldsüütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_vi # Patrulligrupp VI
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_vii # Patrulligrupp VII
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_viii # Patrulligrupp VIII
-
-# Politsei - Põhja prefektuur - Julgestusbüroo
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/julgestusbyroo # Julgestusbüroo
-
-# Politsei - Põhja prefektuur - Lääne-Harju politseijaoskond
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond # Lääne-Harju politseijaoskond
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/laane-harju_piirkonnagrupp # Lääne-Harju piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus # Menetlustalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/andmekvaliteedi_grupp # Andmekvaliteedi grupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/isikuvastaste_syytegude_menetlusgrupp # Isikuvastaste süütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/lahisuhtevagivalla_syytegude_menetlusgrupp # Lähisuhtevägivalla süütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/tanavasyytegude_menetlusgrupp # Tänavasüütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/varavastaste_syytegude_menetlusgrupp # Varavastaste süütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/yldsyytegude_menetlusgrupp # Üldsüütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/mustamae-kristiine_piirkonnagrupp # Mustamäe-Kristiine piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/nomme-haabersti_piirkonnagrupp # Nõmme-Haabersti piirkonnagrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus # Patrullitalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_vi # Patrulligrupp VI
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_vii # Patrulligrupp VII
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_viii # Patrulligrupp VIII
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/pohja-tallinna_piirkonnagrupp # Põhja-Tallinna piirkonnagrupp
-
-# Politsei - Põhja prefektuur - Operatiivbüroo
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo # Operatiivbüroo
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus # Juhtimiskeskus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_i # Teabegrupp I
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_ii # Teabegrupp II
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iii # Teabegrupp III
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iv # Teabegrupp IV
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus # Liiklusjärelevalvetalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/avariimenetlusgrupp # Avariimenetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/kohtuesindusgrupp # Kohtuesindusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/liiklusgrupp # Liiklusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/liiklussyytegude_menetlusgrupp # Liiklussüütegude menetlusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/patrulligrupp_i # Patrulligrupp I
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/patrulligrupp_ii # Patrulligrupp II
-
-# Politsei - Põhja prefektuur - Piirivalvebüroo
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo # Piirivalvebüroo
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/kinnipidamiskeskus # Kinnipidamiskeskus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/piiri-_ja_migratsioonijarelevalvetalitus # Piiri- ja migratsioonijärelevalvetalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus # Rändemenetlustalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/ajutise_viibimise_ja_tootamise_grupp # Ajutise viibimise ja töötamise grupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/elamislubade_grupp # Elamislubade grupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/kodakondsusgrupp # Kodakondsusgrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/rahvusvahelise_kaitse_grupp # Rahvusvahelise kaitse grupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/tallinna_piiripunkt # Tallinna piiripunkt
-
-# Politsei - Põhja prefektuur - Teabebüroo
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo # Teabebüroo
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/lubadegrupp # Lubadegrupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/menetluskvaliteedi_grupp # Menetluskvaliteedi grupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/radikaliseerumise_ennetamise_grupp # Radikaliseerumise ennetamise grupp
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/teenindustalitus # Teenindustalitus
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/teenindustalitus/tammsaare_teenindus_i # Tammsaare teenindus I
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/teenindustalitus/tammsaare_teenindus_ii # Tammsaare teenindus II
-https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/veebikogukonna_grupp # Veebikogukonna grupp
-
-# Politsei - Administratsioon
+# Riik - Politsei- ja Piirivalveamet - Administratsioon
 https://www.politsei.ee/et/kontaktid/administratsioon # Administratsioon
 
-# Politsei - Administratsioon - Kommunikatsioonibüroo
+# Riik - Politsei- ja Piirivalveamet - Administratsioon - Kommunikatsioonibüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/kommunikatsioonibyroo # Kommunikatsioonibüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/kommunikatsioonibyroo/i_grupp # I grupp
 https://www.politsei.ee/et/kontaktid/administratsioon/kommunikatsioonibyroo/ii_grupp # II grupp
 
-# Politsei - Administratsioon - Logistikabüroo
+# Riik - Politsei- ja Piirivalveamet - Administratsioon - Logistikabüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/logistikabyroo # Logistikabüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/logistikabyroo/haldustalitus # Haldustalitus
 https://www.politsei.ee/et/kontaktid/administratsioon/logistikabyroo/haldustalitus/isikuvarustuse_grupp # Isikuvarustuse grupp
@@ -381,10 +191,7 @@ https://www.politsei.ee/et/kontaktid/administratsioon/logistikabyroo/pohja_majan
 https://www.politsei.ee/et/kontaktid/administratsioon/logistikabyroo/pohja_majandustalitus/majahaldusgrupp # Majahaldusgrupp
 https://www.politsei.ee/et/kontaktid/administratsioon/logistikabyroo/pohja_majandustalitus/transpordigrupp # Transpordigrupp
 
-# Politsei - Administratsioon - Õigusbüroo
-https://www.politsei.ee/et/kontaktid/administratsioon/oigusbyroo # Õigusbüroo
-
-# Politsei - Administratsioon - Personalibüroo
+# Riik - Politsei- ja Piirivalveamet - Administratsioon - Personalibüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/personalibyroo # Personalibüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/personalibyroo/ida_personalitalitus # Ida personalitalitus
 https://www.politsei.ee/et/kontaktid/administratsioon/personalibyroo/kaplanaat # Kaplanaat
@@ -397,7 +204,7 @@ https://www.politsei.ee/et/kontaktid/administratsioon/personalibyroo/personaliar
 https://www.politsei.ee/et/kontaktid/administratsioon/personalibyroo/personaliarvestuse_ja_-analyysi_talitus/tookeskkonna_grupp # Töökeskkonna grupp
 https://www.politsei.ee/et/kontaktid/administratsioon/personalibyroo/pohja_personalitalitus # Põhja personalitalitus
 
-# Politsei - Administratsioon - Teabehaldusbüroo
+# Riik - Politsei- ja Piirivalveamet - Administratsioon - Teabehaldusbüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/teabehaldusbyroo # Teabehaldusbüroo
 https://www.politsei.ee/et/kontaktid/administratsioon/teabehaldusbyroo/infohaldustalitus # Infohaldustalitus
 https://www.politsei.ee/et/kontaktid/administratsioon/teabehaldusbyroo/infohaldustalitus/arhiivigrupp # Arhiivigrupp
@@ -408,20 +215,23 @@ https://www.politsei.ee/et/kontaktid/administratsioon/teabehaldusbyroo/tolketali
 https://www.politsei.ee/et/kontaktid/administratsioon/teabehaldusbyroo/tolketalitus/tolkegrupp_ii # Tõlkegrupp II
 https://www.politsei.ee/et/kontaktid/administratsioon/teabehaldusbyroo/tolketalitus/tolkegrupp_iii # Tõlkegrupp III
 
-# Politsei - Arendusosakond
+# Riik - Politsei- ja Piirivalveamet - Administratsioon - Õigusbüroo
+https://www.politsei.ee/et/kontaktid/administratsioon/oigusbyroo # Õigusbüroo
+
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond
 https://www.politsei.ee/et/kontaktid/arendusosakond # Arendusosakond
 
-# Politsei - Arendusosakond - Analüüsibüroo
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Analüüsibüroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/analyysibyroo # Analüüsibüroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/analyysibyroo/analyysilahenduse_grupp # Analüüsilahenduse grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/analyysibyroo/piiriturvalisuse_ja_identiteedi_analyysi_grupp # Piiriturvalisuse ja identiteedi analüüsi grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/analyysibyroo/syytegude_ja_kogukonna_turvalisuse_analyysi_grupp # Süütegude ja kogukonna turvalisuse analüüsi grupp
 
-# Politsei - Arendusosakond - Eelarvebüroo
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Eelarvebüroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/eelarvebyroo # Eelarvebüroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/eelarvebyroo/majandamiskulude_ja_investeeringute_grupp # Majandamiskulude ja investeeringute grupp
 
-# Politsei - Arendusosakond - Ennetuse ja süüteomenetluse büroo
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Ennetuse ja süüteomenetluse büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/ennetuse_ja_syyteomenetluse_byroo # Ennetuse ja süüteomenetluse büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/ennetuse_ja_syyteomenetluse_byroo/it_arenduse_grupp # IT arenduse grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/ennetuse_ja_syyteomenetluse_byroo/kogukonna_politseitoo_grupp # Kogukonna politseitöö grupp
@@ -429,11 +239,11 @@ https://www.politsei.ee/et/kontaktid/arendusosakond/ennetuse_ja_syyteomenetluse_
 https://www.politsei.ee/et/kontaktid/arendusosakond/ennetuse_ja_syyteomenetluse_byroo/syyteomenetluse_grupp # Süüteomenetluse grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/ennetuse_ja_syyteomenetluse_byroo/syyteomenetluse_toetuse_grupp # Süüteomenetluse toetuse grupp
 
-# Politsei - Arendusosakond - Hanke- ja lepingubüroo
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Hanke- ja lepingubüroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/hanke-_ja_lepingubyroo # Hanke- ja lepingubüroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/hanke-_ja_lepingubyroo/lepingute_grupp # Lepingute grupp
 
-# Politsei - Arendusosakond - Identiteedi ja staatuste büroo
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Identiteedi ja staatuste büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/identiteedi_ja_staatuste_byroo # Identiteedi ja staatuste büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/identiteedi_ja_staatuste_byroo/dokumentide_isikustamise_grupp # Dokumentide isikustamise grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/identiteedi_ja_staatuste_byroo/dokumentide_ja_lubade_grupp # Dokumentide ja lubade grupp
@@ -442,143 +252,93 @@ https://www.politsei.ee/et/kontaktid/arendusosakond/identiteedi_ja_staatuste_byr
 https://www.politsei.ee/et/kontaktid/arendusosakond/identiteedi_ja_staatuste_byroo/rahvusvahelise_kaitse_grupp # Rahvusvahelise kaitse grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/identiteedi_ja_staatuste_byroo/seadusliku_rande_grupp # Seadusliku rände grupp
 
-# Politsei - Arendusosakond - Innovatsioonigrupp
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Innovatsioonigrupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/innovatsioonigrupp # Innovatsioonigrupp
 
-# Politsei - Arendusosakond - Rahvusvahelise koostöö büroo
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Rahvusvahelise koostöö büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/rahvusvahelise_koostoo_byroo # Rahvusvahelise koostöö büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/rahvusvahelise_koostoo_byroo/el_koostoo_grupp # EL koostöö grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/rahvusvahelise_koostoo_byroo/kahe-_ja_mitmepoolse_koostoo_grupp # Kahe- ja mitmepoolse koostöö grupp
 
-# Politsei - Arendusosakond - Valmisoleku ja reageerimise büroo
+# Riik - Politsei- ja Piirivalveamet - Arendusosakond - Valmisoleku ja reageerimise büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/valmisoleku_ja_reageerimise_byroo # Valmisoleku ja reageerimise büroo
 https://www.politsei.ee/et/kontaktid/arendusosakond/valmisoleku_ja_reageerimise_byroo/eriettevalmistuse_ja_taktikalise_varustuse_grupp # Eriettevalmistuse ja taktikalise varustuse grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/valmisoleku_ja_reageerimise_byroo/esmareageerimise_grupp # Esmareageerimise grupp
 https://www.politsei.ee/et/kontaktid/arendusosakond/valmisoleku_ja_reageerimise_byroo/mereturvalisuse_grupp # Mereturvalisuse grupp
 
-# Politsei - Piirivalveosakond
+# Riik - Politsei- ja Piirivalveamet - Keskasutus
+https://www.politsei.ee/et/kontaktid/politsei-_ja_piirivalveamet # Politsei- ja Piirivalveamet (keskasutus)
+
+# Riik - Politsei- ja Piirivalveamet - Piirivalveosakond
 https://www.politsei.ee/et/kontaktid/piirivalveosakond # Piirivalveosakond
 
-# Politsei - Piirivalveosakond - Kriisideks valmisoleku büroo
+# Riik - Politsei- ja Piirivalveamet - Piirivalveosakond - Kriisideks valmisoleku büroo
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/kriisideks_valmisoleku_byroo # Kriisideks valmisoleku büroo
 
-# Politsei - Piirivalveosakond - Lennusalk
+# Riik - Politsei- ja Piirivalveamet - Piirivalveosakond - Lennusalk
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/lennusalk # Lennusalk
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/lennusalk/kopterite_eskadrill # Kopterite eskadrill
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/lennusalk/lennukite_eskadrill # Lennukite eskadrill
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/lennusalk/lennutehniline_eskadrill # Lennutehniline eskadrill
 
-# Politsei - Piirivalveosakond - Merebüroo
+# Riik - Politsei- ja Piirivalveamet - Piirivalveosakond - Merebüroo
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/merebyroo # Merebüroo
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/merebyroo/sar_talitus # SAR talitus
 
-# Politsei - Piirivalveosakond - Piirihaldusbüroo
+# Riik - Politsei- ja Piirivalveamet - Piirivalveosakond - Piirihaldusbüroo
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/piirihaldusbyroo # Piirihaldusbüroo
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/piirihaldusbyroo/piirivalvetalitus # Piirivalvetalitus
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/piirihaldusbyroo/seirehaldustalitus # Seirehaldustalitus
 
-# Politsei - Piirivalveosakond - Rahvusvahelise operatiivinfo büroo
+# Riik - Politsei- ja Piirivalveamet - Piirivalveosakond - Rahvusvahelise operatiivinfo büroo
 https://www.politsei.ee/et/kontaktid/piirivalveosakond/rahvusvahelise_operatiivinfo_byroo # Rahvusvahelise operatiivinfo büroo
 
-# Politsei - Siseauditibüroo
+# Riik - Politsei- ja Piirivalveamet - Siseauditibüroo
 https://www.politsei.ee/et/kontaktid/siseauditibyroo # Siseauditibüroo
 
-# Politsei - Sisekontrollibüroo
+# Riik - Politsei- ja Piirivalveamet - Sisekontrollibüroo
 https://www.politsei.ee/et/kontaktid/sisekontrollibyroo # Sisekontrollibüroo
 
-# Politsei - Sisekontrollibüroo - Ida sisekontrollitalitus
+# Riik - Politsei- ja Piirivalveamet - Sisekontrollibüroo - Ida sisekontrollitalitus
 https://www.politsei.ee/et/kontaktid/sisekontrollibyroo/ida_sisekontrollitalitus # Ida sisekontrollitalitus
 
-# Politsei - Sisekontrollibüroo - Lääne sisekontrollitalitus
+# Riik - Politsei- ja Piirivalveamet - Sisekontrollibüroo - Lääne sisekontrollitalitus
 https://www.politsei.ee/et/kontaktid/sisekontrollibyroo/laane_sisekontrollitalitus # Lääne sisekontrollitalitus
 
-# Politsei - Sisekontrollibüroo - Lõuna sisekontrollitalitus
+# Riik - Politsei- ja Piirivalveamet - Sisekontrollibüroo - Lõuna sisekontrollitalitus
 https://www.politsei.ee/et/kontaktid/sisekontrollibyroo/louna_sisekontrollitalitus # Lõuna sisekontrollitalitus
 
-# Politsei - Sisekontrollibüroo - Põhja sisekontrollitalitus
+# Riik - Politsei- ja Piirivalveamet - Sisekontrollibüroo - Põhja sisekontrollitalitus
 https://www.politsei.ee/et/kontaktid/sisekontrollibyroo/pohja_sisekontrollitalitus # Põhja sisekontrollitalitus
 
-# Politsei - Sisekontrollibüroo - Teabetalitus
+# Riik - Politsei- ja Piirivalveamet - Sisekontrollibüroo - Teabetalitus
 https://www.politsei.ee/et/kontaktid/sisekontrollibyroo/teabetalitus # Teabetalitus
 
-# Politsei - Strateegia- ja vastavuskontrollibüroo
+# Riik - Politsei- ja Piirivalveamet - Strateegia- ja vastavuskontrollibüroo
 https://www.politsei.ee/et/kontaktid/strateegia-_ja_vastavuskontrollibyroo # Strateegia- ja vastavuskontrollibüroo
 
-# Politsei - Strateegia- ja vastavuskontrollibüroo - Andmekaitsegrupp
+# Riik - Politsei- ja Piirivalveamet - Strateegia- ja vastavuskontrollibüroo - Andmekaitsegrupp
 https://www.politsei.ee/et/kontaktid/strateegia-_ja_vastavuskontrollibyroo/andmekaitsegrupp # Andmekaitsegrupp
 
-# Politsei - Strateegia- ja vastavuskontrollibüroo - Strateegiagrupp
+# Riik - Politsei- ja Piirivalveamet - Strateegia- ja vastavuskontrollibüroo - Strateegiagrupp
 https://www.politsei.ee/et/kontaktid/strateegia-_ja_vastavuskontrollibyroo/strateegiagrupp # Strateegiagrupp
 
-# Politsei - Strateegia- ja vastavuskontrollibüroo - Vastavuskontrolligrupp
+# Riik - Politsei- ja Piirivalveamet - Strateegia- ja vastavuskontrollibüroo - Vastavuskontrolligrupp
 https://www.politsei.ee/et/kontaktid/strateegia-_ja_vastavuskontrollibyroo/vastavuskontrolligrupp # Vastavuskontrolligrupp
 
-# Ametid, inspektsioonid ja jõustruktuurid
-https://pria.ee/teenistujad # Põllumajanduse Registrite ja Informatsiooni Amet
-https://pta.agri.ee/kontakt # Põllumajandus- ja Toiduamet
-https://www.rescue.ee/et/kontaktid/otsi?otsing=%2a # Päästeamet
-https://www.ravimiamet.ee/kontakt # Ravimiamet
-https://www.ria.ee/kontakt # Riigi Infosüsteemi Amet
-https://sotsiaalkindlustusamet.ee/kontakt # Sotsiaalkindlustusamet
-https://www.stat.ee/et/statistikaamet/kontakt # Statistikaamet
-https://ttja.ee/kontakt # Tarbijakaitse ja Tehnilise Järelevalve Amet
-https://www.terviseamet.ee/kontakt # Terviseamet
-https://transpordiamet.ee/kontakt # Transpordiamet
-https://www.ti.ee/kontakt # Tööinspektsioon
-https://valisluureamet.ee/ # Välisluureamet
+# Riik - Prokuratuur ja vanglateenistus
+https://www.prokuratuur.ee/kontaktid/kontakt/tootajate-kontaktandmed # Prokuratuur
+https://vanglateenistus.ee/asutus-uudised-ja-kontaktid/kontakt/vanglate-osakond # Vanglateenistus
 
-# === Digiriik, kriitiline taristu ja elutähtsad teenused ===
+# Riik - Põhiseaduslikud institutsioonid
+https://www.riigikogu.ee/riigikogu/riigikogu-kantselei/kontaktid/ # Riigikogu Kantselei
+https://president.ee/kontakt # Vabariigi Presidendi Kantselei
+https://riigikantselei.ee/kontakt # Riigikantselei
+https://www.riigikohus.ee/et/kontakt/kontaktid # Riigikohus
+https://www.oiguskantsler.ee/meist/ametkond # Õiguskantsler
+https://www.riigikontroll.ee/kontakt # Riigikontroll
 
-# Riigi IT-majad
-https://www.smit.ee/et/kontaktid # Siseministeeriumi infotehnoloogia- ja arenduskeskus
-https://www.rik.ee/et/asutusest/kontaktid # Registrite ja Infosüsteemide Keskus
-https://www.rmit.ee/kontakt # Rahandusministeeriumi Infotehnoloogiakeskus
-https://www.tehik.ee/kontakt # Tervise ja Heaolu Infosüsteemide Keskus
-https://www.kemit.ee/kontakt # Keskkonnaministeeriumi Infotehnoloogiakeskus
-https://www.rit.ee/kontakt # Riigi Info- ja Kommunikatsioonitehnoloogia Keskus
-
-# Keskregistrid ja kontaktkataloogid
-https://www.eesti.ee/eraisik/et/kontaktid # Eesti.ee riigiportaal
-
-# Riigiosalusega äriühingud
-https://www.energia.ee/ettevottest/kontaktid # Eesti Energia AS
-https://www.elering.ee/kontakt # Elering AS
-https://www.evr.ee/et/kontakt/uldkontaktid # AS Eesti Raudtee
-https://elron.ee/uldinfo/uldkontaktid # AS Eesti Liinirongid (Elron)
-https://www.ts.ee/uldkontakt/ # AS Tallinna Sadam
-https://airport.ee/kontaktid/ # AS Tallinna Lennujaam
-https://www.omnivagroup.com/et/kontaktid/ # AS Eesti Post (Omniva)
-https://www.espa.ee/ # AS Eesti Varude Keskus
-https://www.hoolekandeteenused.ee/kontakt/ # AS Hoolekandeteenused
-https://www.eans.ee/vota-meiega-uhendust # Lennuliiklusteeninduse AS (EANS)
-https://saarteliinid.ee/kontakt/ # AS Saarte Liinid
-https://www.rbestonia.ee/kontaktid/ # Rail Baltic Estonia OÜ
-https://levira.com/et-ee/contact-us # AS Levira
-https://www.eestiloto.ee/kontakt # AS Eesti Loto
-https://metrosert.ee/kontakt/ # AS Metrosert
-
-# Haiglavõrgu arengukava (HVA) haiglad
-https://www.itk.ee/kontakt # AS Ida-Tallinna Keskhaigla
-https://www.keskhaigla.ee/haiglast/uldkontaktid # AS Lääne-Tallinna Keskhaigla
-https://www.lastehaigla.ee/patsient-ja-pere/infoabi/olulised-telefonid # SA Tallinna Lastehaigla
-https://www.ph.ee/et/kontaktid # SA Pärnu Haigla
-https://www.ivkh.ee/ # SA Ida-Viru Keskhaigla
-https://narvahaigla.ee/et/kontaktid # SA Narva Haigla
-https://viljandihaigla.ee/kontaktid-ja-arveinfo/ # SA Viljandi Haigla
-https://saarehaigla.ee/kontakt/ # Kuressaare Haigla SA
-https://www.rh.ee/registratuuri-kontakt/ # AS Rakvere Haigla
-https://www.salmh.ee/kontakt/ # SA Läänemaa Haigla
-https://www.jmh.ee/kontakt/ # AS Järvamaa Haigla
-https://raplahaigla.ee/kontakt/ # SA Raplamaa Haigla
-https://www.leh.ee/kontakt/tootajad # Lõuna-Eesti Haigla AS
-https://www.polvahgl.ee/kontakt/ # Põlva Haigla AS
-https://valgahaigla.ee/kontakt/ # Valga Haigla AS
-https://hiiumaahaigla.ee/haigla.html # SA Hiiumaa Haigla
-https://jogevahaigla.ee/kontaktid/ # SA Jõgeva Haigla
-
-# === Täidesaatvad tugiasutused ja avalik-õiguslik sektor ===
-
-# Peamised riigiasutused ja hallatavad asutused
+# Riik - Riigiasutused ja hallatavad asutused
 https://www.astangu.ee/et/koik-kontaktid # Astangu Kutserehabilitatsiooni Keskus
 https://www.egt.ee/kontakt # Eesti Geoloogiateenistus
 https://eki.ee/kontakt/ # Eesti Keele Instituut
@@ -604,29 +364,24 @@ https://www.volinik.ee/vota-meiega-uhendust.html # Võrdõigusvolinik
 https://www.tai.ee/et/kontakt # Tervise Arengu Instituut
 https://wi.ee/instituudist/tuutaja # Võru Instituut
 
-# Avalik-õiguslikud juriidilised isikud
-https://www.audiitorkogu.ee/est/tootajad # Audiitorkogu
-https://advokatuur.ee/et/advokatuurist/kontakt # Eesti Advokatuur
-https://www.artun.ee/et/kontakt/ # Eesti Kunstiakadeemia
-https://www.kulka.ee/meist/tootajad # Kultuurkapital
-https://www.emu.ee/kontaktid # Eesti Maaülikool
-https://eamt.ee/uldinfo/kontaktid/ # Eesti Muusika- ja Teatriakadeemia
-https://www.eestipank.ee/kontakt # Eesti Pank
-https://www.rara.ee/kontakt/ # Eesti Rahvusraamatukogu
-https://info.err.ee/kontaktid # ERR (info ja kontaktid)
-https://www.akadeemia.ee/kontakt/ # Eesti Teaduste Akadeemia
-https://www.tootukassa.ee/et/kontaktid/juhatus-ja-noukogu # Töötukassa
-https://kaitseliit.ee/et/kontakt/ # Kaitseliit
-https://kbfi.ee/keaf/tootajad/ # Keemilise ja Bioloogilise Füüsika Instituut
-https://kpkoda.ee/koda/koik-kontaktid/ # Kaubandus-Tööstuskoda
-https://www.notar.ee/notarite-koda/meie-inimesed/ # Notarite Koda
-https://opera.ee/et/kontakt/ # Eesti Rahvusooper
-https://taltech.ee/kontaktid # Tallinna Tehnikaülikool
-https://www.tlu.ee/kontakt # Tallinna Ülikool
-https://ut.ee/et/kontakt # Tartu Ülikool
-https://tervisekassa.ee/tervisekassa/kontakt # Tervisekassa
+# Riik - Riigiosalusega äriühingud
+https://www.energia.ee/ettevottest/kontaktid # Eesti Energia AS
+https://www.elering.ee/kontakt # Elering AS
+https://www.evr.ee/et/kontakt/uldkontaktid # AS Eesti Raudtee
+https://elron.ee/uldinfo/uldkontaktid # AS Eesti Liinirongid (Elron)
+https://www.ts.ee/uldkontakt/ # AS Tallinna Sadam
+https://airport.ee/kontaktid/ # AS Tallinna Lennujaam
+https://www.omnivagroup.com/et/kontaktid/ # AS Eesti Post (Omniva)
+https://www.espa.ee/ # AS Eesti Varude Keskus
+https://www.hoolekandeteenused.ee/kontakt/ # AS Hoolekandeteenused
+https://www.eans.ee/vota-meiega-uhendust # Lennuliiklusteeninduse AS (EANS)
+https://saarteliinid.ee/kontakt/ # AS Saarte Liinid
+https://www.rbestonia.ee/kontaktid/ # Rail Baltic Estonia OÜ
+https://levira.com/et-ee/contact-us # AS Levira
+https://www.eestiloto.ee/kontakt # AS Eesti Loto
+https://metrosert.ee/kontakt/ # AS Metrosert
 
-# Olulisemad riigi sihtasutused ja riigiosalusega keskused
+# Riik - Sihtasutused ja keskused
 https://eis.ee/meist/kontaktid/ # Ettevõtluse ja Innovatsiooni Sihtasutus
 https://etag.ee/eesti-teadusagentuur/kontaktid/ # Eesti Teadusagentuur
 https://filmi.ee/tegijale/instituut/noukogu/ # Eesti Filmi Instituut
@@ -639,221 +394,490 @@ https://kik.ee/et/kontaktid # Keskkonnainvesteeringute Keskus
 https://www.kultuurileht.ee/kontakt/ # Kultuurileht
 https://kutsekoda.ee/kontakt/ # Kutsekoda
 https://mes.ee/kontakt # Maaelu Edendamise Sihtasutus
-https://www.regionaalhaigla.ee/kontaktid-ja-asukoht/uldkontakt-ja-rekvisiidid # Põhja-Eesti Regionaalhaigla
 https://www.riks.ee/meist/kontaktid # Riigi Infokommunikatsiooni Sihtasutus
-https://www.kliinikum.ee/haiglast/kontaktid/ # Tartu Ülikooli Kliinikum
 https://www.cr14.ee/about-us/ # Sihtasutus CR14
 https://www.tf.ee/et/organisatsiooni-struktuur # Tervise Fond
 
-# === Kohalik omavalitsus ja regionaalne tasand ===
+# Riik - Valitsus, valimised ja registrid
+https://valitsus.ee/peaminister-ministrid/peaminister/peaministri-buroo # Vabariigi Valitsus (Peaministri büroo)
+https://www.valimised.ee/et/kontaktandmed # Vabariigi Valimiskomisjon ja riigi valimisteenistus
+https://www.riigiteataja.ee/tagasiside # Riigi Teataja
+https://www.riha.ee/ # Riigi infosüsteemi haldussüsteem (RIHA)
+https://www.fin.ee/riigihanked-riigiabi-osalused/riigihanked/kontaktid # Riigihangete register (kontaktid)
+https://www.erjk.ee/et/kontaktinfo # Erakondade Rahastamise Järelevalve Komisjon (ERJK)
+https://www.riikliklepitaja.ee/riikliku-lepitaja-kantselei/tootajate-kontaktandmed/ # Riikliku Lepitaja Kantselei
 
-# Kohalikud omavalitsused — linnad
-https://haapsalu.ee/linn-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Haapsalu Linnavalitsus
+# Riik - Maakonnad - Harjumaa
+# Riik - Maakonnad - Harjumaa - Haiglad
+https://www.itk.ee/kontakt # AS Ida-Tallinna Keskhaigla
+https://www.keskhaigla.ee/haiglast/uldkontaktid # AS Lääne-Tallinna Keskhaigla
+https://www.lastehaigla.ee/patsient-ja-pere/infoabi/olulised-telefonid # SA Tallinna Lastehaigla
+https://www.regionaalhaigla.ee/kontaktid-ja-asukoht/uldkontakt-ja-rekvisiidid # Põhja-Eesti Regionaalhaigla
+# Riik - Maakonnad - Harjumaa - Kohtud
+https://www.kohus.ee/kohtute-kontaktid/maakohtud/harju-maakohus # Harju Maakohus
+https://www.kohus.ee/kohtute-kontaktid/halduskohtud/tallinna-halduskohus # Tallinna Halduskohus
+https://www.kohus.ee/kohtute-kontaktid/ringkonnakohtud/tallinna-ringkonnakohus # Tallinna Ringkonnakohus
+# Riik - Maakonnad - Harjumaa - Kõrgkoolid
+https://www.tktk.ee/korgkool/kontaktid/ # Tallinna Tehnikakõrgkool
+https://www.ttk.ee/et/kontaktileht # Tallinna Tervishoiu Kõrgkool
+# Riik - Maakonnad - Harjumaa - Meediaväljaanded
+https://harjuelu.ee/ # Harju Elu
+# Riik - Maakonnad - Harjumaa - Omavalitsus
 https://keila.ee/kontakt # Keila Linnavalitsus
-https://kohtla-jarve.ee/linn-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Kohtla-Järve Linnavalitsus
 https://loksalinn.ee/linn-uudised-ja-kontakt/kontakt-ja-teated/kontakt/ # Loksa Linnavalitsus
 https://maardu.ee/kontakt # Maardu Linnavalitsus
-https://www.narva.ee/kontakt # Narva Linnavalitsus
-https://narva-joesuu.ee/linn-uudised-ja-kontakt/kontakt-ja-uudised/kontakt/ # Narva-Jõesuu Linnavalitsus
-https://paide.ee/linn-uudised-ja-kontakt/kontakt-ja-uudised/kontakt/ # Paide Linnavalitsus
-https://parnu.ee/kontaktid # Pärnu Linnavalitsus
-https://rakvere.ee/kontakt # Rakvere Linnavalitsus
-https://www.sillamae.ee/et/linn-uudised-kontakt/linnavalitsus/uldkontakt-teenistujad # Sillamäe Linnavalitsus
 https://www.tallinn.ee/et/kontakt # Tallinna Linnavalitsus
-https://tartu.ee/kontaktid # Tartu Linnavalitsus
-https://viljandi.ee/linn-uudised-ja-kontakt/kontakt-ja-teated/kontakt/ # Viljandi Linnavalitsus
-https://www.voru.ee/kontakt # Võru Linnavalitsus
-
-# Kohalikud omavalitsused — vallad
-https://www.alutagusevald.ee/kontakt # Alutaguse Vallavalitsus
 https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Anija Vallavalitsus
-https://antsla.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Antsla Vallavalitsus
-https://www.elva.ee/kontaktid # Elva Vallavalitsus
-https://www.haljala.ee/kontakt # Haljala Vallavalitsus
 https://www.harku.ee/kontaktid # Harku Vallavalitsus
-https://vald.hiiumaa.ee/kontakt # Hiiumaa Vallavalitsus
-https://haademeeste.ee/kontakt # Häädemeeste Vallavalitsus
 https://joelahtme.ee/kontakt # Jõelähtme Vallavalitsus
-https://xn--jgeva-dua.ee/asutus-uudised-ja-kontakt/kontaktid/teenistujad # Jõgeva Vallavalitsus
-https://www.johvi.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontaktid/ # Jõhvi Vallavalitsus
-https://jarvavald.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Järva Vallavalitsus
-https://kadrina.ee/vald-uudised-ja-kontaktid/kontakt/kontaktid/ # Kadrina Vallavalitsus
-https://www.kambja.ee/kontakt # Kambja Vallavalitsus
-https://kanepi.ee/kontakt # Kanepi Vallavalitsus
-https://www.kastre.ee/vald-uudised-ja-kontakt/kontakt/ # Kastre Vallavalitsus
-https://kehtna.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Kehtna Vallavalitsus
-https://kihnu.ee/juhtimine/vallavalitsus/kontaktid/ # Kihnu Vallavalitsus
 https://www.kiilivald.ee/kontakt # Kiili Vallavalitsus
-https://kohila.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Kohila Vallavalitsus
 https://www.kosevald.ee/kontakt # Kose Vallavalitsus
 https://www.kuusalu.ee/kontakt # Kuusalu Vallavalitsus
-https://luunja.ee/vald-uudised-ja-kontakt/kontakt/ # Luunja Vallavalitsus
 https://laaneharju.ee/kontakt # Lääne-Harju Vallavalitsus
-https://www.laanenigula.ee/kontakt # Lääne-Nigula Vallavalitsus
-https://www.laanerannavald.ee/kontakt # Lääneranna Vallavalitsus
-https://lyganuse.ee/vald-uudised-ja-kontakt/kontakt-ja-uudised/kontakt/ # Lüganuse Vallavalitsus
-https://muhu.ee/vald-uudised-ja-kontakt/kontakt/kontaktid/ # Muhu Vallavalitsus
-https://mulgivald.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Mulgi Vallavalitsus
-https://mustvee.ee/kontaktid/ # Mustvee Linnavalitsus
-https://marjamaa.ee/vald-uudised-kontakt-ettevotlus/kontaktid/uldkontaktid-teenistujad # Märjamaa Vallavalitsus
-https://nvv.ee/kontakt # Nõo Vallavalitsus
-https://www.otepaa.ee/kontakt # Otepää Vallavalitsus
-https://www.peipsivald.ee/kontakt # Peipsiääre Vallavalitsus
-https://www.pparnumaa.ee/vald-uudised-ja-kontakt/kontakt/uldkontaktid-ja-teenistujad # Põhja-Pärnumaa Vallavalitsus
-https://www.pohja-sakala.ee/kontakt # Põhja-Sakala Vallavalitsus
-https://www.poltsamaa.ee/uldinfo-ja-juhtimine/uldinfo/uldkontaktid-ja-teenistujad # Põltsamaa Vallavalitsus
-https://polva.ee/kontaktid/ # Põlva Vallavalitsus
 https://raasiku.ee/vald-uudised-kontaktandmed/kontaktid-info/uldkontaktid-teenistujad # Raasiku Vallavalitsus
 https://www.rae.ee/vald-info-ja-kontaktid/kontakt/uldkontaktid # Rae Vallavalitsus
-https://rakverevald.ee/vald-kontakt-ja-uudised/kontakt-ja-info/kontakt/ # Rakvere Vallavalitsus
-https://rapla.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Rapla Vallavalitsus
-https://ruhnu.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Ruhnu Vallavalitsus
-https://rougevald.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Rõuge Vallavalitsus
-https://www.rapina.ee/kontakt/ # Räpina Vallavalitsus
-https://saarde.ee/kontakt # Saarde Vallavalitsus
-https://www.saaremaavald.ee/kontakt # Saaremaa Vallavalitsus
 https://sakuvald.ee/vald-uudised-ja-kontakt/kontakt-uudised-ja-teated/kontakt/ # Saku Vallavalitsus
 https://sauevald.ee/asutus-uudised-ja-kontakt/saue-vald/uldkontaktid-ja-teenistujad # Saue Vallavalitsus
-https://setomaa.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Setomaa Vallavalitsus
-https://www.tapa.ee/kontakt # Tapa Vallavalitsus
-https://tartuvald.ee/kontakt # Tartu Vallavalitsus
-https://www.torivald.ee/kontakt # Tori Vallavalitsus
-https://kov.torva.ee/kontakt # Tõrva Vallavalitsus
-https://www.tyri.ee/kontakt # Türi Vallavalitsus
-https://valga.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Valga Vallavalitsus
 https://viimsi.ee/kontaktid # Viimsi Vallavalitsus
-https://www.viljandivald.ee/kontakt # Viljandi Vallavalitsus
+# Riik - Maakonnad - Harjumaa - Omavalitsusliidud
+https://www.hol.ee/et/kontakt # Harjumaa Omavalitsuste Liit (HOL)
+# Riik - Maakonnad - Harjumaa - Politsei - Põhja prefektuur
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur # Põhja prefektuur
+# Riik - Maakonnad - Harjumaa - Politsei - Põhja prefektuur - Ida-Harju politseijaoskond
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond # Ida-Harju politseijaoskond
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/ida-harju_piirkonnagrupp # Ida-Harju piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/ida-tallinna_piirkonnagrupp # Ida-Tallinna piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/kesklinna_piirkonnagrupp # Kesklinna piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus # Menetlustalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/andmekvaliteedi_grupp # Andmekvaliteedi grupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/isikuvastaste_syytegude_menetlusgrupp # Isikuvastaste süütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/lahisuhtevagivalla_syytegude_menetlusgrupp # Lähisuhtevägivalla süütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/tanavasyytegude_menetlusgrupp # Tänavasüütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/varavastaste_syytegude_menetlusgrupp # Varavastaste süütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/menetlustalitus/yldsyytegude_menetlusgrupp # Üldsüütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_vi # Patrulligrupp VI
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_vii # Patrulligrupp VII
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/ida-harju_politseijaoskond/patrullitalitus/patrulligrupp_viii # Patrulligrupp VIII
+# Riik - Maakonnad - Harjumaa - Politsei - Põhja prefektuur - Julgestusbüroo
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/julgestusbyroo # Julgestusbüroo
+# Riik - Maakonnad - Harjumaa - Politsei - Põhja prefektuur - Lääne-Harju politseijaoskond
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond # Lääne-Harju politseijaoskond
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/laane-harju_piirkonnagrupp # Lääne-Harju piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus # Menetlustalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/andmekvaliteedi_grupp # Andmekvaliteedi grupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/isikuvastaste_syytegude_menetlusgrupp # Isikuvastaste süütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/lahisuhtevagivalla_syytegude_menetlusgrupp # Lähisuhtevägivalla süütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/tanavasyytegude_menetlusgrupp # Tänavasüütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/varavastaste_syytegude_menetlusgrupp # Varavastaste süütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/menetlustalitus/yldsyytegude_menetlusgrupp # Üldsüütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/mustamae-kristiine_piirkonnagrupp # Mustamäe-Kristiine piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/nomme-haabersti_piirkonnagrupp # Nõmme-Haabersti piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_vi # Patrulligrupp VI
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_vii # Patrulligrupp VII
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/patrullitalitus/patrulligrupp_viii # Patrulligrupp VIII
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/laane-harju_politseijaoskond/pohja-tallinna_piirkonnagrupp # Põhja-Tallinna piirkonnagrupp
+# Riik - Maakonnad - Harjumaa - Politsei - Põhja prefektuur - Operatiivbüroo
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo # Operatiivbüroo
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus # Juhtimiskeskus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_i # Teabegrupp I
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_ii # Teabegrupp II
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iii # Teabegrupp III
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iv # Teabegrupp IV
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus # Liiklusjärelevalvetalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/avariimenetlusgrupp # Avariimenetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/kohtuesindusgrupp # Kohtuesindusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/liiklusgrupp # Liiklusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/liiklussyytegude_menetlusgrupp # Liiklussüütegude menetlusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/operatiivbyroo/liiklusjarelevalvetalitus/patrulligrupp_ii # Patrulligrupp II
+# Riik - Maakonnad - Harjumaa - Politsei - Põhja prefektuur - Piirivalvebüroo
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo # Piirivalvebüroo
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/kinnipidamiskeskus # Kinnipidamiskeskus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/piiri-_ja_migratsioonijarelevalvetalitus # Piiri- ja migratsioonijärelevalvetalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus # Rändemenetlustalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/ajutise_viibimise_ja_tootamise_grupp # Ajutise viibimise ja töötamise grupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/elamislubade_grupp # Elamislubade grupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/kodakondsusgrupp # Kodakondsusgrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/randemenetlustalitus/rahvusvahelise_kaitse_grupp # Rahvusvahelise kaitse grupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/piirivalvebyroo/tallinna_piiripunkt # Tallinna piiripunkt
+# Riik - Maakonnad - Harjumaa - Politsei - Põhja prefektuur - Teabebüroo
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo # Teabebüroo
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/lubadegrupp # Lubadegrupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/menetluskvaliteedi_grupp # Menetluskvaliteedi grupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/radikaliseerumise_ennetamise_grupp # Radikaliseerumise ennetamise grupp
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/teenindustalitus # Teenindustalitus
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/teenindustalitus/tammsaare_teenindus_i # Tammsaare teenindus I
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/teenindustalitus/tammsaare_teenindus_ii # Tammsaare teenindus II
+https://www.politsei.ee/et/kontaktid/pohja_prefektuur/teabebyroo/veebikogukonna_grupp # Veebikogukonna grupp
+
+# Riik - Maakonnad - Hiiumaa
+# Riik - Maakonnad - Hiiumaa - Haiglad
+https://hiiumaahaigla.ee/haigla.html # SA Hiiumaa Haigla
+# Riik - Maakonnad - Hiiumaa - Meediaväljaanded
+https://hiiuleht.ee/ # Hiiu Leht
+# Riik - Maakonnad - Hiiumaa - Omavalitsus
+https://vald.hiiumaa.ee/kontakt # Hiiumaa Vallavalitsus
+# Riik - Maakonnad - Hiiumaa - Politsei - Lääne prefektuur - Kärdla politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond # Kärdla politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond/merepaaste-_ja_patrulligrupp_i # Merepääste- ja patrulligrupp I
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond/merepaaste-_ja_patrulligrupp_ii # Merepääste- ja patrulligrupp II
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kardla_politseijaoskond/piirkonna-_ja_menetlusgrupp # Piirkonna- ja menetlusgrupp
+
+# Riik - Maakonnad - Ida-Virumaa
+# Riik - Maakonnad - Ida-Virumaa - Haiglad
+https://www.ivkh.ee/ # SA Ida-Viru Keskhaigla
+https://narvahaigla.ee/et/kontaktid # SA Narva Haigla
+# Riik - Maakonnad - Ida-Virumaa - Meediaväljaanded
+https://pohjarannik.postimees.ee/ # Põhjarannik
+# Riik - Maakonnad - Ida-Virumaa - Omavalitsus
+https://kohtla-jarve.ee/linn-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Kohtla-Järve Linnavalitsus
+https://www.narva.ee/kontakt # Narva Linnavalitsus
+https://narva-joesuu.ee/linn-uudised-ja-kontakt/kontakt-ja-uudised/kontakt/ # Narva-Jõesuu Linnavalitsus
+https://www.sillamae.ee/et/linn-uudised-kontakt/linnavalitsus/uldkontakt-teenistujad # Sillamäe Linnavalitsus
+https://www.alutagusevald.ee/kontakt # Alutaguse Vallavalitsus
+https://www.johvi.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontaktid/ # Jõhvi Vallavalitsus
+https://lyganuse.ee/vald-uudised-ja-kontakt/kontakt-ja-uudised/kontakt/ # Lüganuse Vallavalitsus
+# Riik - Maakonnad - Ida-Virumaa - Omavalitsusliidud
+https://ivol.ee/organisatsioon/kontakt/ # Ida-Virumaa Omavalitsuste Liit (IVOL)
+# Riik - Maakonnad - Ida-Virumaa - Politsei - Ida prefektuur
+https://www.politsei.ee/et/kontaktid/ida_prefektuur # Ida prefektuur
+# Riik - Maakonnad - Ida-Virumaa - Politsei - Ida prefektuur - Jõhvi politseijaoskond
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond # Jõhvi politseijaoskond
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/johvi_piirkonnagrupp # Jõhvi piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/johvi_teenindus # Jõhvi teenindus
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/kohtla-jarve_piirkonnagrupp # Kohtla-Järve piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/lubadegrupp # Lubadegrupp
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/liiklusgrupp # Liiklusgrupp
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/johvi_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
+# Riik - Maakonnad - Ida-Virumaa - Politsei - Ida prefektuur - Narva politseijaoskond
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond # Narva politseijaoskond
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/menetlusgrupp_iii # Menetlusgrupp III
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/narva_piirkonnagrupp # Narva piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/narva_teenindus # Narva teenindus
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/narva_politseijaoskond/sillamae_piirkonnagrupp # Sillamäe piirkonnagrupp
+# Riik - Maakonnad - Ida-Virumaa - Politsei - Ida prefektuur - Operatiivbüroo
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/operatiivbyroo # Operatiivbüroo
+# Riik - Maakonnad - Ida-Virumaa - Politsei - Ida prefektuur - Piirivalvebüroo
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo # Piirivalvebüroo
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo/narva_kordon # Narva kordon
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo/narva_piiripunkt # Narva piiripunkt
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/piirivalvebyroo/teabeseiretalitus # Teabeseiretalitus
+# Riik - Maakonnad - Ida-Virumaa - Politsei - Ida prefektuur - Teabebüroo
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/teabebyroo # Teabebüroo
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/teabebyroo/liiklusmenetlustalitus # Liiklusmenetlustalitus
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/teabebyroo/planeerimisgrupp # Planeerimisgrupp
+
+# Riik - Maakonnad - Jõgevamaa
+# Riik - Maakonnad - Jõgevamaa - Haiglad
+https://jogevahaigla.ee/kontaktid/ # SA Jõgeva Haigla
+# Riik - Maakonnad - Jõgevamaa - Meediaväljaanded
+https://www.vooremaa.ee/ # Vooremaa
+# Riik - Maakonnad - Jõgevamaa - Omavalitsus
+https://xn--jgeva-dua.ee/asutus-uudised-ja-kontakt/kontaktid/teenistujad # Jõgeva Vallavalitsus
+https://mustvee.ee/kontaktid/ # Mustvee Linnavalitsus
+https://www.poltsamaa.ee/uldinfo-ja-juhtimine/uldinfo/uldkontaktid-ja-teenistujad # Põltsamaa Vallavalitsus
+
+# Riik - Maakonnad - Järvamaa
+# Riik - Maakonnad - Järvamaa - Haiglad
+https://www.jmh.ee/kontakt/ # AS Järvamaa Haigla
+# Riik - Maakonnad - Järvamaa - Meediaväljaanded
+https://jarvateataja.postimees.ee/ # Järva Teataja
+https://sonumid.ee/ # Sõnumid
+# Riik - Maakonnad - Järvamaa - Omavalitsus
+https://paide.ee/linn-uudised-ja-kontakt/kontakt-ja-uudised/kontakt/ # Paide Linnavalitsus
+https://jarvavald.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Järva Vallavalitsus
+https://www.tyri.ee/kontakt # Türi Vallavalitsus
+# Riik - Maakonnad - Järvamaa - Politsei - Lääne prefektuur - Kesk-Eesti politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond # Kesk-Eesti politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/paide_menetlusgrupp # Paide menetlusgrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/paide_piirkonnagrupp # Paide piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/rapla_menetlusgrupp # Rapla menetlusgrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kesk-eesti_politseijaoskond/rapla_piirkonnagrupp # Rapla piirkonnagrupp
+
+# Riik - Maakonnad - Läänemaa
+# Riik - Maakonnad - Läänemaa - Haiglad
+https://www.salmh.ee/kontakt/ # SA Läänemaa Haigla
+# Riik - Maakonnad - Läänemaa - Meediaväljaanded
+https://online.le.ee/ # Lääne Elu
+# Riik - Maakonnad - Läänemaa - Omavalitsus
+https://haapsalu.ee/linn-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Haapsalu Linnavalitsus
+https://www.laanenigula.ee/kontakt # Lääne-Nigula Vallavalitsus
+https://vormsi.ee/valitsemine/vallavalitsus/kontaktid/ # Vormsi Vallavalitsus
+# Riik - Maakonnad - Läänemaa - Omavalitsusliidud
+https://laanemaa.ee/ # SA Läänemaa
+# Riik - Maakonnad - Läänemaa - Politsei - Lääne prefektuur - Haapsalu politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond # Haapsalu politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/menetlusgrupp # Menetlusgrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/haapsalu_politseijaoskond/piirkonnagrupp # Piirkonnagrupp
+
+# Riik - Maakonnad - Lääne-Virumaa
+# Riik - Maakonnad - Lääne-Virumaa - Haiglad
+https://www.rh.ee/registratuuri-kontakt/ # AS Rakvere Haigla
+# Riik - Maakonnad - Lääne-Virumaa - Kohtud
+https://www.kohus.ee/kohtute-kontaktid/maakohtud/viru-maakohus # Viru Maakohus
+# Riik - Maakonnad - Lääne-Virumaa - Meediaväljaanded
+https://virumaateataja.postimees.ee/ # Virumaa Teataja
+https://sonumitooja.ee/ # Sõnumitooja
+https://www.aripaev.ee/t/laanevirumaa # Äripäev – Lääne-Virumaa
+# Riik - Maakonnad - Lääne-Virumaa - Omavalitsus
+https://rakvere.ee/kontakt # Rakvere Linnavalitsus
+https://www.haljala.ee/kontakt # Haljala Vallavalitsus
+https://kadrina.ee/vald-uudised-ja-kontaktid/kontakt/kontaktid/ # Kadrina Vallavalitsus
+https://rakverevald.ee/vald-kontakt-ja-uudised/kontakt-ja-info/kontakt/ # Rakvere Vallavalitsus
+https://www.tapa.ee/kontakt # Tapa Vallavalitsus
 https://vinnivald.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Vinni Vallavalitsus
 https://viru-nigula.ee/uldkontaktid # Viru-Nigula Vallavalitsus
-https://vormsi.ee/valitsemine/vallavalitsus/kontaktid/ # Vormsi Vallavalitsus
-https://voruvald.ee/kontakt # Võru Vallavalitsus
 https://v-maarja.ee/kontakt # Väike-Maarja Vallavalitsus
-
-# KOV-ide liidud ja maakondlikud arenduskeskused (MAK)
-https://elvl.ee/kontakt-1 # Eesti Linnade ja Valdade Liit (ELVL)
-https://www.arenduskeskused.ee/meeskond/ # Maakondlike Arenduskeskuste võrgustik (MAK)
-https://www.hol.ee/et/kontakt # Harjumaa Omavalitsuste Liit (HOL)
-https://www.tartumaa.ee/kontakt # Tartumaa Omavalitsuste Liit (TOL)
-https://pol.parnumaa.ee/ # Pärnumaa Omavalitsuste Liit (POL)
-https://ivol.ee/organisatsioon/kontakt/ # Ida-Virumaa Omavalitsuste Liit (IVOL)
+# Riik - Maakonnad - Lääne-Virumaa - Omavalitsusliidud
 https://virol.ee/ # Lääne-Viru Omavalitsuste Liit (VIROL)
-https://rol.raplamaa.ee/rol/rol-buroo/ # Raplamaa Omavalitsuste Liit (ROL)
-https://vorumaa.ee/meist/kontakt/ # SA Võrumaa Arenduskeskus
+# Riik - Maakonnad - Lääne-Virumaa - Politsei - Ida prefektuur - Rakvere politseijaoskond
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond # Rakvere politseijaoskond
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
+https://www.politsei.ee/et/kontaktid/ida_prefektuur/rakvere_politseijaoskond/rakvere_piirkonnagrupp # Rakvere piirkonnagrupp
+
+# Riik - Maakonnad - Põlvamaa
+# Riik - Maakonnad - Põlvamaa - Haiglad
+https://www.polvahgl.ee/kontakt/ # Põlva Haigla AS
+# Riik - Maakonnad - Põlvamaa - Omavalitsus
+https://kanepi.ee/kontakt # Kanepi Vallavalitsus
+https://polva.ee/kontaktid/ # Põlva Vallavalitsus
+https://www.rapina.ee/kontakt/ # Räpina Vallavalitsus
+# Riik - Maakonnad - Põlvamaa - Omavalitsusliidud
 https://www.polvamaa.ee/polvamaa-omavalitsuste-liit/kontakt/ # Põlvamaa Omavalitsuste Liit
-https://vol.ee/kontakt/ # Viljandimaa Omavalitsuste Liit
-https://laanemaa.ee/ # SA Läänemaa
 
-# === Riiklik rakendusharidus, kultuur ja mõttekojad ===
+# Riik - Maakonnad - Pärnumaa
+# Riik - Maakonnad - Pärnumaa - Haiglad
+https://www.ph.ee/et/kontaktid # SA Pärnu Haigla
+# Riik - Maakonnad - Pärnumaa - Kohtud
+https://www.kohus.ee/kohtute-kontaktid/maakohtud/parnu-maakohus # Pärnu Maakohus
+# Riik - Maakonnad - Pärnumaa - Meediaväljaanded
+https://parnu.postimees.ee/ # Pärnu Postimees
+# Riik - Maakonnad - Pärnumaa - Omavalitsus
+https://parnu.ee/kontaktid # Pärnu Linnavalitsus
+https://haademeeste.ee/kontakt # Häädemeeste Vallavalitsus
+https://kihnu.ee/juhtimine/vallavalitsus/kontaktid/ # Kihnu Vallavalitsus
+https://www.laanerannavald.ee/kontakt # Lääneranna Vallavalitsus
+https://www.pparnumaa.ee/vald-uudised-ja-kontakt/kontakt/uldkontaktid-ja-teenistujad # Põhja-Pärnumaa Vallavalitsus
+https://saarde.ee/kontakt # Saarde Vallavalitsus
+https://www.torivald.ee/kontakt # Tori Vallavalitsus
+# Riik - Maakonnad - Pärnumaa - Omavalitsusliidud
+https://pol.parnumaa.ee/ # Pärnumaa Omavalitsuste Liit (POL)
+# Riik - Maakonnad - Pärnumaa - Politsei - Lääne prefektuur
+https://www.politsei.ee/et/kontaktid/laane_prefektuur # Lääne prefektuur
+# Riik - Maakonnad - Pärnumaa - Politsei - Lääne prefektuur - Pärnu politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond # Pärnu politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/menetlusgrupp_i # Menetlusgrupp I
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/menetlusgrupp_ii # Menetlusgrupp II
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/menetlusgrupp_iii # Menetlusgrupp III
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/parnu_arestimaja # Pärnu arestimaja
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/parnu_piirkonnagrupp # Pärnu piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/parnumaa_piirkonnagrupp # Pärnumaa piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/liikluse_ja_sisepiirigrupp # Liikluse ja sisepiirigrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/merepaaste-_ja_piirikontrolligrupp # Merepääste- ja piirikontrolligrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/teenindustalitus # Teenindustalitus
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/teenindustalitus/e-menetlusgrupp # E-menetlusgrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/parnu_politseijaoskond/teenindustalitus/lubadegrupp # Lubadegrupp
 
-# Riiklikud rakenduskõrgkoolid
-https://www.tktk.ee/korgkool/kontaktid/ # Tallinna Tehnikakõrgkool
+# Riik - Maakonnad - Raplamaa
+# Riik - Maakonnad - Raplamaa - Haiglad
+https://raplahaigla.ee/kontakt/ # SA Raplamaa Haigla
+# Riik - Maakonnad - Raplamaa - Omavalitsus
+https://kehtna.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Kehtna Vallavalitsus
+https://kohila.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Kohila Vallavalitsus
+https://marjamaa.ee/vald-uudised-kontakt-ettevotlus/kontaktid/uldkontaktid-teenistujad # Märjamaa Vallavalitsus
+https://rapla.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Rapla Vallavalitsus
+# Riik - Maakonnad - Raplamaa - Omavalitsusliidud
+https://rol.raplamaa.ee/rol/rol-buroo/ # Raplamaa Omavalitsuste Liit (ROL)
+
+# Riik - Maakonnad - Saaremaa
+# Riik - Maakonnad - Saaremaa - Haiglad
+https://saarehaigla.ee/kontakt/ # Kuressaare Haigla SA
+# Riik - Maakonnad - Saaremaa - Meediaväljaanded
+https://saartehaal.postimees.ee/ # Saarte Hääl
+# Riik - Maakonnad - Saaremaa - Omavalitsus
+https://muhu.ee/vald-uudised-ja-kontakt/kontakt/kontaktid/ # Muhu Vallavalitsus
+https://ruhnu.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Ruhnu Vallavalitsus
+https://www.saaremaavald.ee/kontakt # Saaremaa Vallavalitsus
+# Riik - Maakonnad - Saaremaa - Politsei - Lääne prefektuur - Kuressaare politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond # Kuressaare politseijaoskond
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/menetlusgrupp # Menetlusgrupp
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/merepaaste-_ja_patrulligrupp_i # Merepääste- ja patrulligrupp I
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/merepaaste-_ja_patrulligrupp_ii # Merepääste- ja patrulligrupp II
+https://www.politsei.ee/et/kontaktid/laane_prefektuur/kuressaare_politseijaoskond/piirkonnagrupp # Piirkonnagrupp
+
+# Riik - Maakonnad - Tartumaa
+# Riik - Maakonnad - Tartumaa - Haiglad
+https://www.kliinikum.ee/haiglast/kontaktid/ # Tartu Ülikooli Kliinikum
+# Riik - Maakonnad - Tartumaa - Kohtud
+https://www.kohus.ee/kohtute-kontaktid/maakohtud/tartu-maakohus # Tartu Maakohus
+https://www.kohus.ee/kohtute-kontaktid/halduskohtud/tartu-halduskohus # Tartu Halduskohus
+https://www.kohus.ee/kohtute-kontaktid/ringkonnakohtud/tartu-ringkonnakohus # Tartu Ringkonnakohus
+# Riik - Maakonnad - Tartumaa - Kõrgkoolid
 https://lennuakadeemia.ee/kontakt/tootajad/juhtkond # Eesti Lennuakadeemia
 https://kvak.ee/kontakt/ # Kaitseväe Akadeemia
 https://pallasart.ee/main-page/kontakt/ # Kõrgem Kunstikool Pallas
-https://www.ttk.ee/et/kontaktileht # Tallinna Tervishoiu Kõrgkool
 https://www.nooruse.ee/kontakt/ # Tartu Tervishoiu Kõrgkool
-
-# Riigi kultuuriasutused, sihtasutused ja mõttekojad
-https://concert.ee/kontakt/ # SA Eesti Kontsert
-https://meremuuseum.ee/organisatsioonist/kontakt/ # SA Eesti Meremuuseum
-https://ajaloomuuseum.ee/kontakt # SA Eesti Ajaloomuuseum
-https://www.vana.svm.ee/ # SA Virumaa Muuseumid
-https://www.draamateater.ee/kontakt/ # SA Eesti Draamateater
-https://vanemuine.ee/info/kontakt/ # SA Teater Vanemuine
-https://www.ugala.ee/teatrist/kontakt/ # SA Ugala Teater
-https://www.rakvereteater.ee/kontakt # SA Rakvere Teatrimaja
-https://www.endla.ee/inimesed/administratsioon # SA Endla Teater
-https://www.eestinoorsooteater.ee/teater/kontakt/ # SA Eesti Noorsooteater
-https://www.sudalinnateater.ee/ # SA Südalinna Teater (end. Vene Teater)
-https://icds.ee/et/kontakt/ # SA Rahvusvaheline Kaitseuuringute Keskus (RKK)
-https://kogu.ee/kontakt/ # SA Eesti Koostöö Kogu
-https://eadse.ee/organisatsioon/kontakt/ # Eesti Antidopingu ja Spordieetika SA (EADSE)
-
-
-# ===== Meediaväljaanded =====
-
-# === Üleriigiline põhimeedia ja ringhääling ===
-
-# Üleriigilised uudisteportaalid ja päeva-/nädalalehed
-https://www.err.ee/ # ERR
-https://www.postimees.ee/ # Postimees
-https://www.delfi.ee/ # Delfi
-https://www.ohtuleht.ee/ # Õhtuleht
-https://arvamus.delfi.ee/ # Delfi Arvamus
-https://ekspress.delfi.ee/ # Eesti Ekspress
-https://maaleht.delfi.ee/ # Maaleht
-https://www.aripaev.ee/ # Äripäev
-https://geenius.delfi.ee/ # Geenius
-https://www.bns.ee/ # BNS (Baltic News Service)
-
-# Tele- ja raadiokanalid
-https://www.tv3.ee/ # TV3
-https://kanal2.ee/et # Kanal 2
-https://eestiraadio.err.ee/vikerraadio # Vikerraadio
-https://kuku.postimees.ee/ # Kuku Raadio
-https://www.aripaev.ee/raadio # Äripäeva Raadio
-
-# === Regionaalne ja muukeelne inforuum ===
-
-# Vene- ja ingliskeelsed Eesti väljaanded
-https://rus.err.ee/ # ERR (vene keeles)
-https://news.err.ee/ # ERR News (inglise keeles)
-https://rus.postimees.ee/ # Postimees (vene keeles)
-https://rus.delfi.ee/ # Delfi (vene keeles)
-https://www.dv.ee/ # Delovõje Vedomosti
-https://www.mke.ee/ # MK-Estonia
-https://estonianworld.com/ # Estonian World
-
-# Maakonnalehed ja piirkondlikud portaalid
+# Riik - Maakonnad - Tartumaa - Meediaväljaanded
 https://tartu.postimees.ee/ # Tartu Postimees
-https://parnu.postimees.ee/ # Pärnu Postimees
+https://tartuteataja.ee/ # Tartu Teataja
+# Riik - Maakonnad - Tartumaa - Omavalitsus
+https://tartu.ee/kontaktid # Tartu Linnavalitsus
+https://www.elva.ee/kontaktid # Elva Vallavalitsus
+https://www.kambja.ee/kontakt # Kambja Vallavalitsus
+https://www.kastre.ee/vald-uudised-ja-kontakt/kontakt/ # Kastre Vallavalitsus
+https://luunja.ee/vald-uudised-ja-kontakt/kontakt/ # Luunja Vallavalitsus
+https://nvv.ee/kontakt # Nõo Vallavalitsus
+https://www.peipsivald.ee/kontakt # Peipsiääre Vallavalitsus
+https://tartuvald.ee/kontakt # Tartu Vallavalitsus
+# Riik - Maakonnad - Tartumaa - Omavalitsusliidud
+https://www.tartumaa.ee/kontakt # Tartumaa Omavalitsuste Liit (TOL)
+# Riik - Maakonnad - Tartumaa - Politsei - Lõuna prefektuur
+https://www.politsei.ee/et/kontaktid/louna_prefektuur # Lõuna prefektuur
+# Riik - Maakonnad - Tartumaa - Politsei - Lõuna prefektuur - Operatiivbüroo
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo # Operatiivbüroo
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus # Juhtimiskeskus
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_i # Teabegrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_ii # Teabegrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iii # Teabegrupp III
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/operatiivbyroo/juhtimiskeskus/teabegrupp_iv # Teabegrupp IV
+# Riik - Maakonnad - Tartumaa - Politsei - Lõuna prefektuur - Piirivalvebüroo
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo # Piirivalvebüroo
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/kagu_piiripunkt # Kagu piiripunkt
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/mustvee_kordon # Mustvee kordon
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/piiri-_ja_migratsioonijarelevalvetalitus # Piiri- ja migratsioonijärelevalvetalitus
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/piiri-_ja_migratsioonijarelevalvetalitus/yldmenetlusgrupp # Üldmenetlusgrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/piusa_kordon # Piusa kordon
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/piirivalvebyroo/saatse_kordon # Saatse kordon
+# Riik - Maakonnad - Tartumaa - Politsei - Lõuna prefektuur - Tartu politseijaoskond
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond # Tartu politseijaoskond
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/jogeva_piirkonnagrupp # Jõgeva piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus # Menetlustalitus
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/liiklussyytegude_uurimisgrupp # Liiklussüütegude uurimisgrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/teabegrupp # Teabegrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_i # Uurimisgrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_ii # Uurimisgrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_iii # Uurimisgrupp III
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/menetlustalitus/uurimisgrupp_iv # Uurimisgrupp IV
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/liiklusgrupp_i # Liiklusgrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/liiklusgrupp_ii # Liiklusgrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_iv # Patrulligrupp IV
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_v # Patrulligrupp V
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_vi # Patrulligrupp VI
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/patrullitalitus/patrulligrupp_vii # Patrulligrupp VII
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/tartu_piirkonnagrupp # Tartu piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/tartumaa_piirkonnagrupp # Tartumaa piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/teenindustalitus # Teenindustalitus
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/tartu_politseijaoskond/teenindustalitus/lubadegrupp # Lubadegrupp
+# Riik - Maakonnad - Tartumaa - Politsei - Lõuna prefektuur - Teabebüroo
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/teabebyroo # Teabebüroo
+
+# Riik - Maakonnad - Valgamaa
+# Riik - Maakonnad - Valgamaa - Haiglad
+https://valgahaigla.ee/kontakt/ # Valga Haigla AS
+# Riik - Maakonnad - Valgamaa - Omavalitsus
+https://www.otepaa.ee/kontakt # Otepää Vallavalitsus
+https://kov.torva.ee/kontakt # Tõrva Vallavalitsus
+https://valga.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Valga Vallavalitsus
+
+# Riik - Maakonnad - Viljandimaa
+# Riik - Maakonnad - Viljandimaa - Haiglad
+https://viljandihaigla.ee/kontaktid-ja-arveinfo/ # SA Viljandi Haigla
+# Riik - Maakonnad - Viljandimaa - Meediaväljaanded
 https://sakala.postimees.ee/ # Sakala
-https://virumaateataja.postimees.ee/ # Virumaa Teataja
-https://jarvateataja.postimees.ee/ # Järva Teataja
+# Riik - Maakonnad - Viljandimaa - Omavalitsus
+https://viljandi.ee/linn-uudised-ja-kontakt/kontakt-ja-teated/kontakt/ # Viljandi Linnavalitsus
+https://mulgivald.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Mulgi Vallavalitsus
+https://www.pohja-sakala.ee/kontakt # Põhja-Sakala Vallavalitsus
+https://www.viljandivald.ee/kontakt # Viljandi Vallavalitsus
+# Riik - Maakonnad - Viljandimaa - Omavalitsusliidud
+https://vol.ee/kontakt/ # Viljandimaa Omavalitsuste Liit
+# Riik - Maakonnad - Viljandimaa - Politsei - Lõuna prefektuur - Viljandi politseijaoskond
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond # Viljandi politseijaoskond
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/menetlusgrupp # Menetlusgrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus/patrulligrupp_i # Patrulligrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus/patrulligrupp_ii # Patrulligrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/patrullitalitus/patrulligrupp_iii # Patrulligrupp III
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/viljandi_politseijaoskond/piirkonnagrupp # Piirkonnagrupp
+
+# Riik - Maakonnad - Võrumaa
+# Riik - Maakonnad - Võrumaa - Haiglad
+https://www.leh.ee/kontakt/tootajad # Lõuna-Eesti Haigla AS
+# Riik - Maakonnad - Võrumaa - Meediaväljaanded
 https://lounapostimees.postimees.ee/ # Lõuna-Eesti Postimees
-https://pohjarannik.postimees.ee/ # Põhjarannik
-https://saartehaal.postimees.ee/ # Saarte Hääl
-https://online.le.ee/ # Lääne Elu
-https://hiiuleht.ee/ # Hiiu Leht
-https://sonumid.ee/ # Sõnumid
-https://harjuelu.ee/ # Harju Elu
-https://sonumitooja.ee/ # Sõnumitooja
 https://www.vorumaateataja.ee/ # Võrumaa Teataja
 https://www.lounaleht.ee/ # Lõunaleht
-https://www.vooremaa.ee/ # Vooremaa
-https://www.aripaev.ee/t/laanevirumaa # Äripäev – Lääne-Virumaa
-https://tartuteataja.ee/ # Tartu Teataja
-
-# === Eriala-, kultuuri- ja alternatiivmeedia ===
-
-# Kultuuri-, haridus- ja erialaväljaanded
-https://www.sirp.ee/ # Sirp
-https://www.muurileht.ee/ # Müürileht
-https://www.opleht.ee/ # Õpetajate Leht
-https://www.levila.ee/ # Levila
-https://edasi.org/ # Edasi.org
-https://diplomaatia.ee/ # Diplomaatia
-https://eestikirik.ee/ # Eesti Kirik
-https://www.mu.ee/ # Meditsiiniuudised
-https://www.ehitusuudised.ee/ # Ehitusuudised
-
-# Alternatiiv- ja arvamusportaalid
-https://objektiiv.ee/ # Objektiiv
-https://uueduudised.ee/ # Uued Uudised
-https://www.telegram.ee/ # Telegram
-
-# === Elustiilimeedia ja meediaregistrid ===
-
-# Registrid ja kataloogid
-https://meedialiit.ee/liikmed/ # Eesti Meediaettevõtete Liit
-https://www.neti.ee/teema/INFO_JA_MEEDIA/Ajalehed/ # Neti (ajalehtede kataloog)
-
-# Ajakirjade veebiportaalid
-https://kroonika.delfi.ee/ # Kroonika
-https://eestinaine.delfi.ee/ # Eesti Naine
-https://annestiil.delfi.ee/ # Anne & Stiil
-https://perejakodu.delfi.ee/ # Pere ja Kodu
-https://omamaitse.delfi.ee/ # Oma Maitse
-https://maakodu.delfi.ee/ # Maakodu
-https://www.imelineajalugu.ee/ # Imeline Ajalugu
-https://www.imelineteadus.ee/ # Imeline Teadus
+# Riik - Maakonnad - Võrumaa - Omavalitsus
+https://www.voru.ee/kontakt # Võru Linnavalitsus
+https://antsla.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Antsla Vallavalitsus
+https://rougevald.ee/vald-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/ # Rõuge Vallavalitsus
+https://setomaa.ee/vald-uudised-ja-kontakt/valla-info/kontakt/ # Setomaa Vallavalitsus
+https://voruvald.ee/kontakt # Võru Vallavalitsus
+# Riik - Maakonnad - Võrumaa - Omavalitsusliidud
+https://vorumaa.ee/meist/kontakt/ # SA Võrumaa Arenduskeskus
+# Riik - Maakonnad - Võrumaa - Politsei - Lõuna prefektuur - Kagu politseijaoskond
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond # Kagu politseijaoskond
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus # Patrullitalitus
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/kagu_patrulligrupp # Kagu patrulligrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/polva_patrulligrupp_i # Põlva patrulligrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/polva_patrulligrupp_ii # Põlva patrulligrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/valga_patrulligrupp_i # Valga patrulligrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/valga_patrulligrupp_ii # Valga patrulligrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/voru_patrulligrupp_i # Võru patrulligrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/patrullitalitus/voru_patrulligrupp_ii # Võru patrulligrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/polva_piirkonnagrupp # Põlva piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/uurimisgrupp_i # Uurimisgrupp I
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/uurimisgrupp_ii # Uurimisgrupp II
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/uurimisgrupp_iii # Uurimisgrupp III
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/valga_piirkonnagrupp # Valga piirkonnagrupp
+https://www.politsei.ee/et/kontaktid/louna_prefektuur/kagu_politseijaoskond/voru_piirkonnagrupp # Võru piirkonnagrupp
