@@ -233,11 +233,14 @@
 
   // ---------- abifunktsioonid ----------
   function normUrl(u) {
-    u = String(u).trim().replace(/#.*$/, "").replace(/\/+$/, "");
+    u = String(u).trim().replace(/#.*$/, "");
     var l = u.toLowerCase(), scheme, rest;
     if (l.indexOf("http://") === 0) { scheme = "http"; rest = u.slice(7); }
     else if (l.indexOf("https://") === 0) { scheme = "https"; rest = u.slice(8); }
     else return u;
+    var qi = rest.indexOf("?");
+    if (qi !== -1) rest = rest.slice(0, qi);
+    rest = rest.replace(/\/+$/, "");
     var idx = rest.indexOf("/");
     var authority = idx === -1 ? rest : rest.slice(0, idx);
     var path = idx === -1 ? "" : rest.slice(idx);
@@ -245,6 +248,7 @@
     var colon = authority.lastIndexOf(":");
     if (colon > 0) { host = authority.slice(0, colon); port = authority.slice(colon + 1); }
     host = host.toLowerCase();
+    if (host.slice(0, 4) === "www.") host = host.slice(4);
     if ((scheme === "http" && port === "80") || (scheme === "https" && port === "443")) port = "";
     return scheme + "://" + host + (port ? ":" + port : "") + path;
   }
@@ -295,6 +299,7 @@
   }
   function parseHierarchy(text, isCommunity) {
     var map = {};
+    var nameMap = {};
     var top = null, cohort = null, path = [];
     var seq = 0;
     (text || "").split(/\r?\n/).forEach(function (raw) {
@@ -311,14 +316,20 @@
         return;
       }
       var url = line;
-      if (line.indexOf(" # ") !== -1) url = line.split(" # ")[0].trim();
+      var name = "";
+      if (line.indexOf(" # ") !== -1) {
+        url = line.split(" # ")[0].trim();
+        name = line.split(" # ").slice(1).join(" # ").trim();
+      }
       if (!/^https?:\/\//.test(url)) return;
       var key = normUrl(url);
-      map[key] = isCommunity
+      var g = isCommunity
         ? { top: "Kogukonna lingid", cohort: "Kogukond", path: [], order: 1e9 }
         : { top: top || "(määramata)", cohort: cohort || "", path: path.slice(), order: seq++ };
+      map[key] = g;
+      if (name && !(name in nameMap)) nameMap[name] = g;
     });
-    return map;
+    return { map: map, nameMap: nameMap };
   }
   function parseRSS(xmlText) {
     var items = [];
@@ -382,9 +393,12 @@
       eventsItems = parseAtom(res[6]);
       runHistory = parseHistory(res[7]);
 
-      var groupMap = parseHierarchy(res[2], false);
+      var master = parseHierarchy(res[2], false);
+      var groupMap = master.map;
+      var nameMap = master.nameMap;
       var cmap = parseHierarchy(res[3], true);
-      Object.keys(cmap).forEach(function (k) { groupMap[k] = cmap[k]; });
+      Object.keys(cmap.map).forEach(function (k) { groupMap[k] = cmap.map[k]; });
+      Object.keys(cmap.nameMap).forEach(function (k) { if (!(k in nameMap)) nameMap[k] = cmap.nameMap[k]; });
 
       var grid = parseCSV(res[1]);
       var header = grid[0].map(function (h) { return h.trim(); });
@@ -403,7 +417,9 @@
         };
       });
       records.forEach(function (r) {
-        r.group = groupMap[normUrl(r.url)] || { top: r.kategooria, cohort: "", path: [] };
+        var g = groupMap[normUrl(r.url)];
+        if (!g && r.nimetus && nameMap[r.nimetus]) g = nameMap[r.nimetus];
+        r.group = g || { top: r.kategooria, cohort: "", path: [] };
       });
 
       renderSummary();
@@ -483,8 +499,7 @@
 
     var labels = Object.keys(node.children).sort(function (a, b) {
       var oa = node.children[a].order, ob = node.children[b].order;
-      if (oa !== ob) return oa - ob;
-      return a < b ? -1 : (a > b ? 1 : 0);
+      return oa - ob;
     });
     h += labels.map(function (cl) {
       var child = node.children[cl];
