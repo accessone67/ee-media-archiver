@@ -134,6 +134,8 @@
   tr.grp-sub td { cursor: pointer; color: var(--ink); padding: 5px 12px 5px 30px; font-size: .86rem; }
   tr.grp-sub:hover td { background: var(--row-hover); }
   .grp-count { color: var(--muted); font-weight: 400; font-size: .82rem; }
+  tr.grp-top a, tr.grp-cohort a, tr.grp-sub a { color: inherit; text-decoration: none; }
+  tr.grp-top a:hover, tr.grp-cohort a:hover, tr.grp-sub a:hover { text-decoration: underline; }
   .grp-caret { display: inline-block; width: 14px; }
   .tabs { display: flex; gap: 8px; margin: 16px 0 4px; }
   .tab { padding: 7px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); cursor: pointer; font-size: .9rem; }
@@ -911,19 +913,32 @@
       Object.keys(x.children).forEach(function (k) { s += size(x.children[k]); });
       return s;
     }
+    function selfUrl(node, label) {
+      for (var i = 0; i < node.rows.length; i++) {
+        if (node.rows[i].nimetus === label) return node.rows[i].ava_koopia_url || node.rows[i].url;
+      }
+      return null;
+    }
     function walk(n, keys, depth) {
       var h = "";
-      n.rows.forEach(function (r) { _rows[di] = r; h += rowHtml(r, di, 10 + depth * 14); di++; });
-      Object.keys(n.children).sort(function (a, b) { return size(n.children[b]) - size(n.children[a]); }).forEach(function (label) {
-        var child = n.children[label];
-        var kp = keys.concat([label]);
+      var label = keys.length ? keys[keys.length - 1] : "";
+      var self = label ? selfUrl(n, label) : null;
+      n.rows.forEach(function (r) {
+        if (self && r.nimetus === label) return;
+        _rows[di] = r; h += rowHtml(r, di, 10 + depth * 14); di++;
+      });
+      Object.keys(n.children).sort(function (a, b) { return size(n.children[b]) - size(n.children[a]); }).forEach(function (cl) {
+        var child = n.children[cl];
+        var kp = keys.concat([cl]);
         var key = kp.join("||");
         var open = isOpen(key);
         var cls = depth === 0 ? "grp-top" : (depth === 1 ? "grp-cohort" : "grp-sub");
         var pad = 10 + depth * 14;
+        var cself = selfUrl(child, cl);
+        var lbl = cself ? '<a href="' + esc(cself) + '" target="_blank" rel="noopener" title="Ava arhiveeritud koopia">' + esc(cl) + '</a>' : esc(cl);
+        if (depth === 0) lbl = '<b>' + lbl + '</b>';
         h += '<tr class="' + cls + '" data-grp="' + esc(key) + '"><td colspan="' + nCols + '" style="padding-left:' + pad + 'px">' +
-          '<span class="grp-caret">' + (open ? "▾" : "▸") + '</span> ' +
-          (depth === 0 ? '<b>' + esc(label) + '</b>' : esc(label)) +
+          '<span class="grp-caret">' + (open ? "▾" : "▸") + '</span> ' + lbl +
           ' <span class="grp-count">(' + size(child) + ')</span></td></tr>';
         if (open) h += walk(child, kp, depth + 1);
       });
@@ -931,7 +946,8 @@
     }
     tbody.innerHTML = walk(root, [], 0);
     tbody.querySelectorAll("tr[data-grp]").forEach(function (tr) {
-      tr.addEventListener("click", function () {
+      tr.addEventListener("click", function (e) {
+        if (e.target.closest("a")) return;
         var key = tr.getAttribute("data-grp");
         expanded[key] = !isOpen(key);
         renderTable();
