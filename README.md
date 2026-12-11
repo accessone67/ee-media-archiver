@@ -4,10 +4,12 @@
 [![Ajakava järelevalve](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml)
 [![Lint ja kontroll](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/lint.yml)
 [![Testid](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/test.yml/badge.svg)](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/test.yml)
+[![SonarQube kvaliteedivärav](https://sonarcloud.io/api/project_badges/measure?project=accessone67_eesti-veebiarhiveerija&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=accessone67_eesti-veebiarhiveerija)
 
 [![Arhiivi seis](https://img.shields.io/badge/arhiivi_seis-STATUS.md-informational)](STATUS.md)
 [![Isikkooseisu muudatused](https://img.shields.io/badge/isikkooseisu_muudatused-ISIKKOOSEIS--MUUDATUSED.md-informational)](ISIKKOOSEIS-MUUDATUSED.md)
-[![Katvuse aruanne](https://img.shields.io/badge/katvuse_aruanne-coverage.json-informational)](exports/coverage.json)
+[![Ametlikud teavitused](https://img.shields.io/badge/ametlikud_teavitused-TEAVITUSED.md-informational)](TEAVITUSED.md)
+[![Autorluse tõend](https://img.shields.io/badge/autorluse_tõend-AUTORLUS.md-informational)](AUTORLUS.md)
 [![Veebivaade](https://img.shields.io/badge/veebivaade-GitHub_Pages-blue)](https://accessone67.github.io/eesti-veebiarhiveerija/)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -18,6 +20,13 @@ kontakt- ja infolehti [Internet Archive'i Wayback Machine'i](https://web.archive
 ning jätab igast lehest muutumatu, ajatembeldatud koopia. Kogu süsteem jookseb
 täielikult **GitHub Actions'is** – eraldi serverit, kohalikku seadistust ega
 käsitsi haldamist pole vaja.
+
+> [!IMPORTANT]
+> **Ametlikud teavitused asutustele.** Projekti seaduslikkuse läbipaistvuseks on
+> projekti autor ametlikult teavitanud **Kaitsepolitseiametit** ja
+> **Politsei- ja Piirivalveametit** projekti olemasolust ja toimimisest.
+> Täielik ülevaade saadetud teavitustest: [**TEAVITUSED.md**](TEAVITUSED.md) ·
+> õiguslik analüüs: [OIGUSLIK-ANALUUS.md](OIGUSLIK-ANALUUS.md).
 
 > 🌐 **Veebivaade:** ava [accessone67.github.io/eesti-veebiarhiveerija](https://accessone67.github.io/eesti-veebiarhiveerija/) —
 > otsitav, filtreeritav ja jagatav ülevaade kolmes vahekaardis (**Arhiiv · Muutused ·
@@ -71,6 +80,8 @@ käsitsi haldamist pole vaja.
 | Mida vajad? | Link |
 |---|---|
 | ⚖️ **Õiguslik alus (Avaliku teabe seadus)** | [**OIGUSLIK-ANALUUS.md**](OIGUSLIK-ANALUUS.md) |
+| 📜 **Ametlikud teavitused asutustele** | [**TEAVITUSED.md**](TEAVITUSED.md) |
+| 🔏 **Autorluse tõend** | [**AUTORLUS.md**](AUTORLUS.md) |
 | 📖 Käsiraamat ajakirjanikele ja kogukonnale | [Ava Wiki](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) |
 | 🟢 **Reaalajas arhiivi seis ja muudatused** | 👉 [**Ava STATUS.md →**](STATUS.md) |
 | ⏱️ **Kas töövoog jookseb praegu? Millal viimati käivitus?** | [GitHub Actions'i jooksud](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) |
@@ -266,7 +277,7 @@ vanune, ei tähenda see veel, et jooks ei tööta.
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
 | [`site/`](site) | GitHub Pages'i veebivaate lähtefail (`index.html`) – avaldatakse töövooga `pages.yml`. |
 | [`state/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/state) | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
-| [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), `lint.yml`, `test.yml`, `wiki-sync.yml`, `pages.yml`, `dependabot-auto-merge.yml`. |
+| [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), [`dead-links-alert.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/dead-links-alert.yml) (surnud linkide hoiatus), `lint.yml` (bash/python + ShellCheck + ruff + mypy), `test.yml` (164 testi + katvus), `sonarcloud.yml`, `wiki-sync.yml`, `pages.yml`, `dependabot-auto-merge.yml`. |
 | [`.github/ISSUE_TEMPLATE/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/ISSUE_TEMPLATE) | Vormid: uue lehe soovitamine (`lisa-url.yml`) ja eemaldamistaotlus (`eemaldamistaotlus.yml`). |
 | [`archive.sh`](archive.sh) | Peamine arhiveerimisskript. |
 | [`detect_isikkooseis.py`](detect_isikkooseis.py) | Isikkooseisu muutuste tuvastamine Waybacki hetktõmmistelt (käivitatakse arhiveerimisjooksu järel). |
@@ -274,8 +285,10 @@ vanune, ei tähenda see veel, et jooks ei tööta.
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
 | [`mirror_archive_today.sh`](mirror_archive_today.sh) | Valikuline best-effort peegeldus archive.today-sse (mitteametlik sisestuspunkt, käsitsi käivitatav). |
 | [`coverage_report.py`](coverage_report.py) | Katvuse aruanne: URL-id valdkondade/koondgruppide kaupa (`exports/coverage.json`) – käivitub automaatselt arhiveerimisjooksus. |
-| [`tests/`](tests) | Ühiktestid (`roster_extract.py`, `dedupe.sh`) – CI töövoog `test.yml`. |
+| [`tests/`](tests) | Ühiktestid (164 testi: `archive.sh`, `detect_isikkooseis.py`, `roster_extract.py`, `coverage_report.py`, `site/index.html`, `dedupe.sh`) – CI töövoog `test.yml`. |
 | [`TEAVITUSED.md`](TEAVITUSED.md) | Vabatahtlike teavituste logi – kellele ja millal on projekti olemasolust teavitatud (ainult originaalrepositooriumi autori tegevuse kohta). |
+| [`AUTORLUS.md`](AUTORLUS.md) | Autorluse tõend – GPG-allkirjastatav deklaratsioon autorlusest. |
+| [`verify_autorsus.sh`](verify_autorsus.sh) | Autorluse tõendi kontrollskript (GPG-allkiri + commit'ide allkirjad). |
 | [`CHANGELOG.md`](CHANGELOG.md) | Versiooniajalugu (Keep a Changelog, SemVer). |
 | [`OIGUSLIK-ANALUUS.md`](OIGUSLIK-ANALUUS.md) | Õiguslik vastavushinnang (Avaliku teabe seadus). |
 | [`SECURITY.md`](SECURITY.md) | Turvaprobleemidest teavitamine ja turvapõhimõtted. |
@@ -308,6 +321,10 @@ Projekti autor ja haldaja: **Tambet Paide** ([@accessone67](https://github.com/a
 Litsents: [MIT](LICENSE) © 2026 Tambet Paide (accessone67). Failis sisalduv
 ingliskeelne originaal on õiguslikult siduv; lisaks on kaasas informatiivne
 eestikeelne tõlge.
+
+Autorluse tõend: [**AUTORLUS.md**](AUTORLUS.md) sisaldab GPG-allkirjastatavat
+autorlusdeklaratsiooni (commit'id on allkirjastatud) ja skript
+[`verify_autorsus.sh`](verify_autorsus.sh) kontrollib selle kehtivust.
 
 <details>
 <summary><b>⚙️ Tehniline seadistus ja kohalik käivitamine (arendajatele)</b></summary>

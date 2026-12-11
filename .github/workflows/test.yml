@@ -15,5 +15,13 @@ jobs:
       - name: Lae repositoorium alla
         uses: actions/checkout@v7
 
-      - name: Pythoni ühiktestid (roster_extract + dedupe)
+      - name: Pythoni ühiktestid (archive.sh, detect_isikkooseis, roster_extract, coverage_report, site JS, dedupe)
         run: python3 -m unittest discover -s tests -v
+
+      - name: Testide katvus
+        run: |
+          set -euo pipefail
+          pip install --quiet coverage
+          python3 -m coverage run --source=detect_isikkooseis,roster_extract,coverage_report \
+            -m unittest discover -s tests
+          python3 -m coverage report -m

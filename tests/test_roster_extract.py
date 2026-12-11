@@ -3,6 +3,7 @@
 import hashlib
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -82,6 +83,77 @@ class ExtractTest(unittest.TestCase):
             "<html><body><p>Tere tulemast</p></body></html>", "f.html")
         self.assertEqual(r["isikute_arv"], 0)
         self.assertEqual(r["koosseisu_sha"], "")
+
+
+class ExtractTiersTest(unittest.TestCase):
+    def test_json_tier(self):
+        raw = '{"name": "Jüri Tamm", "position": "Spetsialist"}'
+        out = roster_extract.tier_json(raw)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["nimi"], "Jüri Tamm")
+        self.assertEqual(out[0]["amet"], "Spetsialist")
+
+    def test_cards_tier(self):
+        raw = ('<div class="contact-card"><h3>Jüri Tamm</h3>'
+               '<span class="position">Spetsialist</span></div>')
+        out = roster_extract.tier_cards(raw)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["nimi"], "Jüri Tamm")
+        self.assertEqual(out[0]["amet"], "Spetsialist")
+
+    def test_email_anchor_tier(self):
+        lines = ["Mari Kask", "mari.kask@naide.ee"]
+        out = roster_extract.tier_email_anchor(lines)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["nimi"], "Mari Kask")
+
+    def test_rows_tier(self):
+        raw = ('<tr><td data-name="Jüri Tamm">'
+               '<span class="position">Spetsialist</span></td></tr>')
+        out = roster_extract.tier_rows(raw)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["nimi"], "Jüri Tamm")
+        self.assertEqual(out[0]["amet"], "Spetsialist")
+
+    def test_heuristic_split_name(self):
+        lines = ["Katrin", "Koronen", "konsultant"]
+        out = roster_extract.tier_heuristic(lines)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0]["nimi"], "Katrin Koronen")
+        self.assertEqual(out[0]["amet"], "konsultant")
+
+
+class HelperTest(unittest.TestCase):
+    def test_looks_org(self):
+        self.assertTrue(roster_extract.looks_org("Pärnu Vallavalitsus"))
+        self.assertFalse(roster_extract.looks_org("Jüri Tamm"))
+
+    def test_is_title(self):
+        self.assertTrue(roster_extract.is_title("konsultant"))
+        self.assertFalse(roster_extract.is_title("Jüri Tamm"))
+
+    def test_text_lines(self):
+        lines = roster_extract.text_lines("<p>Rida üks</p><p>Rida kaks</p>")
+        self.assertIn("Rida üks", lines)
+        self.assertIn("Rida kaks", lines)
+
+    def test_deslug(self):
+        self.assertEqual(
+            roster_extract._deslug("kindralleitnant-andrus-merilo"),
+            "Andrus Merilo")
+
+    def test_extract_file(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False,
+                                         encoding="utf-8") as fh:
+            fh.write('<div data-employee-name="Jüri Tamm" data-position-name="Spetsialist"></div>')
+            path = fh.name
+        try:
+            r = roster_extract.extract(path)
+            self.assertEqual(r["isikute_arv"], 1)
+            self.assertEqual(r["meetod"], "struktuur")
+            self.assertTrue(r["koosseisu_sha"])
+        finally:
+            os.unlink(path)
 
 
 if __name__ == "__main__":

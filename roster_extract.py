@@ -295,9 +295,10 @@ def tier_rows(raw: str) -> list[dict]:
             it = re.search(r'itemprop="name"[^>]*>\s*(?:<[^>]+>\s*)*([^<]{3,60})<', blk)
             if it:
                 name = nfc(it.group(1))
-        name = clean_name(name) if name else None
-        if not name:
+        cleaned = clean_name(name) if name else None
+        if not cleaned:
             continue
+        name = cleaned
         title = ''
         for pat in (r'data-job="([^"]{2,120})"', r'class="[^"]*contact-occup[^"]*"[^>]*>\s*([^<]{2,120})<',
                     r'class="[^"]*position[^"]*"[^>]*>([^<]{2,120})<', r'itemprop="jobTitle"[^>]*>\s*([^<]{2,120})<'):
@@ -350,7 +351,6 @@ def tier_cards(raw: str) -> list[dict]:
 def tier_email_anchor(lines: list[str]) -> list[dict]:
     """Nimi tuletatakse e-posti lähedusest: eesnimi.perekonnanimi@domeen."""
     out, seen = [], set()
-    n = len(lines)
     for i, line in enumerate(lines):
         for em in EMAIL.finditer(line):
             loc = re.sub(r'[._+-]', ' ', em.group(0).split('@')[0].lower())
@@ -425,14 +425,14 @@ def tier_heuristic(lines: list[str]) -> list[dict]:
     n = len(lines)
 
     def push(name: str, title: str = '') -> None:
-        name = clean_name(nfc(name).strip(' -,'))
-        if not name or looks_org(name):
+        cleaned = clean_name(nfc(name).strip(' -,'))
+        if not cleaned or looks_org(cleaned):
             return
-        key = norm_name(name)
+        key = norm_name(cleaned)
         if len(key.split()) < 2 or key in seen:
             return
         seen.add(key)
-        out.append({'nimi': name, 'amet': nfc(title)})
+        out.append({'nimi': cleaned, 'amet': nfc(title)})
 
     flags = [bool(EMAIL.search(ln) or PHONE.search(ln) or is_title(ln)) for ln in lines]
 
@@ -515,7 +515,8 @@ def extract_html(raw: str, fname: str, allikas: str = '') -> dict:
 
 def extract(path: str, allikas: str = '') -> dict:
     fname = os.path.basename(path)
-    raw = open(path, encoding='utf-8', errors='ignore').read()
+    with open(path, encoding='utf-8', errors='ignore') as fh:
+        raw = fh.read()
     return extract_html(raw, fname, allikas)
 
 
@@ -548,7 +549,7 @@ def main() -> int:
             w.writerow([r['slug'], r['asutus'], r['fail'], r['snapshot'], r['allikas'], r['meetod'],
                         r['isikute_arv'], r['koosseisu_sha'], r['ametite_sha']])
 
-    by = {}
+    by: dict[str, list[int]] = {}
     for r in rows:
         by.setdefault(r['meetod'], []).append(r['isikute_arv'])
     print(f'lehti: {len(rows)}  isikuid kokku: {sum(r["isikute_arv"] for r in rows)}')

@@ -1,0 +1,29 @@
+name: SonarCloud
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sonarcloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Lae repositoorium alla
+        uses: actions/checkout@v7
+        with:
+          # Täielik ajalugu – vajalik PR-de korrektseks dekoreerimiseks ja
+          # kvaliteediväravate võrdluseks eelmiste analüüsidega.
+          fetch-depth: 0
+
+      - name: SonarCloud analüüs
+        uses: SonarSource/sonarqube-scan-action@v8
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

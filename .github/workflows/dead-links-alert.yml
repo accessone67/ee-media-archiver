@@ -1,0 +1,52 @@
+name: Surnud linkide hoiatus
+
+on:
+  schedule:
+    # Iga päev pärast öist arhiveerimisjooksu (kell 05:41 UTC = 07:41/08:41 EET/EEST).
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lae repositoorium alla
+        uses: actions/checkout@v7
+
+      - name: Kontrolli surnud linkide arvu
+        env:
+          GH_TOKEN: ${{ github.token }}
+          THRESHOLD: 5
+        run: |
+          set -euo pipefail
+
+          dead="$(grep -vcE '^#|^[[:space:]]*$' state/archive-dead.tsv 2>/dev/null || true)"
+          [[ "${dead}" =~ ^[0-9]+$ ]] || dead=0
+          echo "Surnud linke: ${dead} (künnis: ${THRESHOLD})"
+
+          gh label create dead-links \
+            --description "Korduvate tõrgete tõttu peatatud linkide arv on kasvanud" \
+            --color B60205 >/dev/null 2>&1 || true
+
+          if (( dead >= THRESHOLD )); then
+            open_count="$(gh issue list --label dead-links --state open --json number --jq 'length')"
+            if [[ "${open_count}" == "0" ]]; then
+              gh issue create \
+                --title "${dead} linki on surnud (peatatud korduvate tõrgete tõttu)" \
+                --label dead-links \
+                --body "Automaatne hoiatus: ${dead} linki on peatatud (failis \`state/archive-dead.tsv\`).
+
+              Vaata peatatud linke:
+              https://github.com/${GITHUB_REPOSITORY}/blob/main/state/archive-dead.tsv
+
+              Kui linkide arv langeb alla ${THRESHOLD}, suletakse see Issue automaatselt."
+            fi
+          else
+            for n in $(gh issue list --label dead-links --state open --json number --jq '.[].number'); do
+              gh issue close "${n}" --comment "Surnud linkide arv on langenud (${dead})."
+            done
+          fi

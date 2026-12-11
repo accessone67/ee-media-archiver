@@ -10,6 +10,10 @@ standardit.
 
 ### Lisatud
 
+- **Autorluse tõend** – uus `AUTORLUS.md` (GPG-allkirjastatav autorlusdeklaratsioon,
+  mis seob autori repositooriumiga) ja `verify_autorsus.sh` (kontrollib dokumendi
+  GPG-allkirja ning commit'ide allkirju). Dokument on seotud `TEAVITUSED.md`,
+  `README.md`, `LICENSE` ja `OIGUSLIK-ANALUUS.md`-ga.
 - **Päästeameti täielik kontaktstruktuur** – `master.txt`-sse lisati Päästeameti
   kogu `/et/kontaktid/` üksuste puu (170 lehte: keskasutus, 4 päästekeskust,
   päästepiirkonnad, komandod ja PK-üksused) ning Häirekeskus.
@@ -60,8 +64,28 @@ standardit.
 - **Katvuse aruanne** – uus skript `coverage_report.py` koostab `exports/coverage.json`
   ja terminali kokkuvõtte URL-idest põhikategooriate ja koondgruppide kaupa;
   käivitub automaatselt arhiveerimisjooksus (tulemus commititakse koos seisuga).
-- **Ühiktestid** – uus `tests/` (19 testi: `roster_extract.py` ja `dedupe.sh`) ning
-  CI töövoog `.github/workflows/test.yml`.
+- **Ühiktestid** – `tests/` sisaldab nüüd 164 testi, mis katavad kõik komponendid:
+  `archive.sh` (Bash puhtad funktsioonid + mockitud võrk), `detect_isikkooseis.py`,
+  `roster_extract.py`, `coverage_report.py`, `site/index.html` (Node'i kaudu) ja
+  `dedupe.sh`. CI töövoog `.github/workflows/test.yml` jooksutab need automaatselt.
+- **SonarCloud koodiskanner** – uus `.github/workflows/sonarcloud.yml` ja
+  `sonar-project.properties`; analüüsib Pythoni skripte igal pushil/PR-il.
+  Nõuab GitHub Secret `SONAR_TOKEN` ja SonarCloud'is imporditud projekti.
+- **Ruff (Pythoni linter)** – `lint.yml` jooksutab nüüd `ruff`-i
+  (kriitilised reeglid E4/E7/E9 + F), mis leiab määratlemata nimed, kasutamata
+  impordid ja muud pyflakes-vead.
+- **Mypy (tüübikontroll)** – `lint.yml` jooksutab nüüd `mypy`-t kolme Pythoni
+  skripti vastu; selle käigus parandati 10 reaalset tüübiviga
+  (`str | None`, `bytes | None`, annotatsioonid, return-tüübid).
+- **Testide katvus** – `test.yml` mõõdab nüüd katvust
+  (`coverage.py` + `coverage report -m`).
+- **Surnud linkide hoiatus** – uus töövoog `.github/workflows/dead-links-alert.yml`
+  avab automaatselt GitHub Issue (silt `dead-links`), kui peatatud linkide arv
+  ületab künnise (5), ja sulgeb selle, kui arv langeb alla künnise.
+- **Kahtlaste tuvastuste ülevaade** – `detect_isikkooseis.py` renderdab nüüd
+  `ISIKKOOSEIS-MUUDATUSED.md`-sse eraldi jaotise „Kahtlased tuvastused
+  (käsitsi ülevaatus)", kus on tabelis kõik üle 50% hüppega (tõenäoliselt
+  parseri-tõrge) kanded.
 - **HMAC-räsimine (valikuline)** – `roster_extract.py` arvutab isikkooseisu räsid
   võtmega, kui keskkonnamuutuja `ROSTER_HMAC_KEY` on seatud; võtmeta jääb
   käitumine varasemaga samaks (vt `OIGUSLIK-ANALUUS.md` p 8.4).
@@ -141,11 +165,6 @@ standardit.
   veeruga „Alagrupp" ning eemaldatud üleliigne „Nimekiri" veerg; muutused
   grupeeritakse kuupäevade järgi; korrastatud jaluse linkide veerud; lisatud
   „tagasi üles" nupp ja mobiilne horisontaalkerimine.
-- **Arhiveerimise ajakava viidi 2× ööpäevaselt ühele ööpäevasele jooksule**:
-  cron `17 2,14 * * *` → `41 1 * * *` ehk iga päev Eesti aja järgi kell
-  **03:41** (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**).
-  Vastavad väärtused `archive.sh`-s (`SCHEDULE_MINUTE_UTC` = 41,
-  `SCHEDULE_HOURS_UTC` = 1), `README.md`-s ja käsiraamatu lehtedel uuendati.
 - **Ajakava järelevalve tagab nüüd 24-tunnise garantii** –
   `schedule-watchdog.yml` ei vaata enam pelgalt viimase jooksu vanust (künnis
   13 h), vaid loeb cron'i otse `archive-snapshot.yml`-st ja kontrollib, kas
@@ -174,6 +193,12 @@ standardit.
 
 ### Parandatud
 
+- **`archive.sh` HTML/XML eskeipimine** – `html_escape` ja `xml_escape` ei
+  maskeerinud `<`, `>`, `"` ega `'` õigesti (bash'i `${var//&/&lt;}` tõlgendas
+  `&` asenduses „sobiva osa" asemel); nüüd kasutatakse `\&`, mistõttu väljund
+  on korrektne HTML/XML (nt `<` → `&lt;`).
+- **`roster_extract.py` faili sulgemine** – `extract()` avas faili ilma seda
+  sulgemata (ResourceWarning); nüüd kasutab kontekstihaldurit.
 - **Veebipuu orvukategooria „Avaliku sektori asutused“** – `site/index.html`
   normaliseerib URL-e (`www.` eesliide, päringuosa) ja seob arhiivikirjed
   `master.txt` alagruppidega ka nime järgi; varasemad 7 orbu (Õiguskantsler,

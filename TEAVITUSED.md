@@ -2,7 +2,7 @@
 
 See dokument tõendab, et projekti autor **Tambet Paide**
 ([@accessone67](https://github.com/accessone67)) on ametlikult teavitanud
-Kaitsepolitseiametit projekti olemasolust.
+Kaitsepolitseiametit ja Politsei- ja Piirivalveametit projekti olemasolust.
 
 ## Kaitsepolitseiamet
 
@@ -23,12 +23,39 @@ selline projekt eksisteerib. Tegemist ei olnud loa küsimise ega taotlusega.
 Taust: projekti õiguslik alus ja andmete töötlemise kirjeldus on esitatud
 dokumendis [OIGUSLIK-ANALUUS.md](OIGUSLIK-ANALUUS.md).
 
+## Politsei- ja Piirivalveamet
+
+Politsei- ja Piirivalveamet on projekti olemasolust teadlik – projekti autor
+teavitas asutust ametlikult 11. detsembril 2026.
+
+| | |
+|---|---|
+| Teavitaja | Tambet Paide ([@accessone67](https://github.com/accessone67)), projekti autor ja haldaja |
+| Saaja | Politsei- ja Piirivalveamet, ppa@politsei.ee |
+| Kuupäev | 11. detsember 2026 |
+| Vorm | Digitaalselt allkirjastatud ametlik teavitus |
+| Kättesaamine | Kinnitatud automaatse vastusega 11.12.2026 |
+
+Teavituse eesmärk oli läbipaistvus – anda sisejulgeolekuasutusele teada, et
+selline projekt eksisteerib ning et asutuse avalikke kontakt- ja
+struktuuriüksuste lehti (prefektuurid, jaoskonnad, bürood, talitused ja grupid)
+arhiveeritakse. Tegemist ei olnud loa küsimise ega taotlusega.
+
+Taust: projekti õiguslik alus ja andmete töötlemise kirjeldus on esitatud
+dokumendis [OIGUSLIK-ANALUUS.md](OIGUSLIK-ANALUUS.md).
+
 ---
 
-> **Forkidele ja kloonidele see teavitus ei laiene.**
+> **Forkidele ja kloonidele need teavitused ei laiene.**
 >
-> Ülaltoodud teavitus puudutab üksnes originaalrepositooriumi
+> Ülaltoodud teavitused puudutavad üksnes originaalrepositooriumi
 > [`accessone67/eesti-veebiarhiveerija`](https://github.com/accessone67/eesti-veebiarhiveerija)
 > autori **Tambet Paide** ([@accessone67](https://github.com/accessone67))
 > tegevust. Forkid ja kloonid on iseseisvad projektid ning nende haldajad
 > vastutavad ise oma teavituste eest.
+
+## Seotud dokumendid
+
+- [**AUTORLUS.md**](AUTORLUS.md) – autorluse tõend (GPG-allkirjastatav deklaratsioon, kontroll `verify_autorsus.sh`).
+- [**OIGUSLIK-ANALUUS.md**](OIGUSLIK-ANALUUS.md) – õiguslik alus ja andmete töötlemise kirjeldus.
+- [**README.md**](README.md) – projekti üldine dokumentatsioon.

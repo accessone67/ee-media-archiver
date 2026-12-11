@@ -72,17 +72,27 @@ Enne PR-i esitamist kontrolli oma muudatus lokaalselt:
 bash dedupe.sh --check
 
 # 2. Lint (käivitab ka CI-s – .github/workflows/lint.yml)
-bash -n archive.sh dedupe.sh
-shellcheck --severity=warning archive.sh dedupe.sh
+bash -n archive.sh dedupe.sh mirror_archive_today.sh verify_autorsus.sh
+shellcheck --severity=warning archive.sh dedupe.sh mirror_archive_today.sh verify_autorsus.sh
+ruff check --select E4,E7,E9,F detect_isikkooseis.py roster_extract.py coverage_report.py
+mypy --ignore-missing-imports --follow-imports=skip detect_isikkooseis.py roster_extract.py coverage_report.py
 
-# 3. Ühiktestid (roster_extract.py + dedupe.sh)
+# 3. Ühiktestid (archive.sh, detect_isikkooseis, roster_extract, coverage_report, site JS, dedupe)
 python3 -m unittest discover -s tests
+
+# 4. Katvus (valikuline)
+python3 -m coverage run --source=detect_isikkooseis,roster_extract,coverage_report -m unittest discover -s tests
+python3 -m coverage report -m
 ```
 
 CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral:
 
-- Bashi süntaksit (`bash -n`) ja ShellChecki (`--severity=warning`),
-- Pythoni süntaksit (`python3 -m py_compile detect_isikkooseis.py roster_extract.py`),
+- Bashi süntaksit (`bash -n`) ja ShellChecki (`--severity=warning`) kõigi
+  nelja skripti kohta (`archive.sh`, `dedupe.sh`, `mirror_archive_today.sh`,
+  `verify_autorsus.sh`),
+- Pythoni süntaksit (`python3 -m py_compile`) kolme skripti kohta
+  (`detect_isikkooseis.py`, `roster_extract.py`, `coverage_report.py`),
+- Pythoni linterit **`ruff`** (reeglid E4/E7/E9 + F) ja tüübikontrolli **`mypy`**,
 - ajakava ühtsust: `archive-snapshot.yml` cron peab kattuma `archive.sh`
   väärtustega `SCHEDULE_MINUTE_UTC` / `SCHEDULE_HOURS_UTC` (ja minut ei tohi olla
   `0`, sest siis jätab GitHub ajastatud jooksud kõrge koormuse tõttu vahele),
@@ -93,6 +103,9 @@ CI töövoog [`lint.yml`](.github/workflows/lint.yml) kontrollib iga PR-i korral
 - kohustuslike `wiki/*.md` lehtede olemasolu ja Wiki-lingireegleid,
 - duplikaate (`bash dedupe.sh --check`),
 - suitsutesti (`archive.sh` kuivkäivitus + ekspordifailide kontroll).
+
+CI töövoog [`test.yml`](.github/workflows/test.yml) jooksutab 164 ühiktesti ning
+mõõdab seejärel katvust (`coverage.py`).
 
 ## Käsiraamatu (Wiki) muutmine
 

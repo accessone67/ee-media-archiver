@@ -73,7 +73,7 @@ from datetime import datetime, timedelta, timezone
 
 try:
     from zoneinfo import ZoneInfo  # Python 3.9+
-    TALLINN_TZ = ZoneInfo("Europe/Tallinn")
+    TALLINN_TZ: ZoneInfo | None = ZoneInfo("Europe/Tallinn")
 except Exception:  # pragma: no cover – fallback, kui tzdata puudub
     TALLINN_TZ = None
 
@@ -239,7 +239,7 @@ def _decode_content(data: bytes) -> bytes:
 def http_get(url: str, timeout: int, retries: int = 2, delay: float = 0.3,
              limiter: "RateLimiter | None" = None) -> bytes | None:
     """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine)."""
-    last_err = None
+    last_err: Exception | None = None
     for attempt in range(retries):
         if limiter is not None:
             limiter.acquire()
@@ -586,8 +586,8 @@ def read_local_entries(current_dir: str, previous_dir: str | None, csv_path: str
                 if name and final.startswith("http"):
                     lookup[norm(name)] = final
 
-    def build(directory: str) -> list[dict]:
-        out = []
+    def build(directory: str | None) -> list[dict]:
+        out: list[dict] = []
         if not directory or not os.path.isdir(directory):
             return out
         for fname in sorted(os.listdir(directory)):
@@ -637,6 +637,8 @@ def _render_md_table(items: list[dict]) -> list[str]:
         dt = estonian_time(safe_parse_utc(iso))
         if it["muutus"] == "koosseis":
             typ = "👥 koosseis"
+        elif it["muutus"] == "KAHTLANE":
+            typ = "⚠️ kahtlane"
         else:
             typ = "📋 ametikohad"
         cnt = "%d → %d" % (it["isikuid_enne"], it["isikuid_parast"])
@@ -749,6 +751,22 @@ def render_md(history: dict, feed_url: str, tracked: int = 0, repo_url: str = ""
             "</details>",
             "",
         ]
+
+    hoiatused = [v for v in history.get("hoiatused", {}).values() if v.get("staatus") == "kahtlane"]
+    if hoiatused:
+        hoiatused.sort(key=lambda x: x.get("avastatud_utc") or "", reverse=True)
+        lines += [
+            "---",
+            "",
+            "## ⚠️ Kahtlased tuvastused (käsitsi ülevaatus)",
+            "",
+            "> Järsud hüpped isikkooseisu arvus (üle 50%) loetakse tõenäoliselt lehe/parseri",
+            "> tõrkeks, mitte tegelikuks personalimuutuseks. Need kanded EI lähe põhilogi, kuid on",
+            "> siin loetletud, et neid saaks vajadusel käsitsi üle vaadata.",
+            "",
+        ]
+        lines += _render_md_table(hoiatused)
+        lines.append("")
 
     lines += [
         "---",
@@ -935,7 +953,7 @@ def render_rss(history: dict, feed_url: str, repo_url: str,
 # -----------------------------------------------------------------------------
 # Ühe lehe analüüs (allalaadimine + sõrmejäljestamine)
 # -----------------------------------------------------------------------------
-def analyze_entry(entry: dict, baseline: dict, previous: dict, args, limiter) -> tuple[dict | None, dict | None, str]:
+def analyze_entry(entry: dict, baseline: dict, previous: dict, args, limiter) -> tuple[dict | None, dict | None, str | None]:
     """Laeb ja sõrmejäljestab ühe lehe praeguse (ja vajadusel eelmise) seisu.
 
     Tagastab (cur, prev, prev_ts):
@@ -957,9 +975,10 @@ def analyze_entry(entry: dict, baseline: dict, previous: dict, args, limiter) ->
                 sys.stderr.write("  ! faili lugemine ebaõnnestus: %s (%s)\n" % (entry["file"], e))
                 return None, None, ""
         else:
-            raw = download_snapshot(entry["ava_url"], args.timeout, args.delay, limiter)
-            if raw is None:
+            data = download_snapshot(entry["ava_url"], args.timeout, args.delay, limiter)
+            if data is None:
                 return None, None, ""
+            raw = data
         cur = fingerprint(raw, entry.get("file") or entry["nimetus"], "local" if local else "wayback")
 
         # Eelmine hetktõmmis.
@@ -1103,7 +1122,7 @@ def main() -> int:
         except Exception:
             pass
 
-    def apply_result(entry: dict, cur: dict | None, prev: dict | None, prev_ts: str) -> tuple[bool, bool]:
+    def apply_result(entry: dict, cur: dict | None, prev: dict | None, prev_ts: str | None) -> tuple[bool, bool]:
         """Võrdleb ühe lehe tulemust, uuendab baasi/ajalugu. Tagastab (muutus, vahele jäetud)."""
         key = entry["final_url"]
         if cur is None:
