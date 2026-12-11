@@ -1,9 +1,11 @@
 # -*- coding: utf-8 -*-
 """coverage_report.py ühiktestid (käivitamine: python3 -m unittest discover -s tests)."""
+import json
 import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -86,6 +88,28 @@ class AggregateTest(unittest.TestCase):
         by_top, domains = coverage_report.aggregate([])
         self.assertEqual(dict(by_top), {})
         self.assertEqual(list(domains), [])
+
+
+class MainTest(unittest.TestCase):
+    def test_main_writes_report(self):
+        with tempfile.TemporaryDirectory() as d:
+            master = os.path.join(d, "master.txt")
+            with open(master, "w", encoding="utf-8") as fh:
+                fh.write(
+                    "# ===== Eesti avalik veeb =====\n"
+                    "# Riik - Ministeeriumid\n"
+                    "https://www.sm.ee/kontakt # Siseministeerium\n"
+                    "# Riik - Meedia - Üleriigilised uudisteportaalid ja lehed\n"
+                    "https://www.err.ee/ # ERR\n")
+            out = os.path.join(d, "coverage.json")
+            with mock.patch("sys.argv", ["coverage_report.py", "--files", master, "--out", out]):
+                rc = coverage_report.main()
+            self.assertEqual(rc, 0)
+            self.assertTrue(os.path.exists(out))
+            with open(out, encoding="utf-8") as fh:
+                payload = json.load(fh)
+            self.assertEqual(payload["kokku"], 2)
+            self.assertIn("Eesti avalik veeb", payload["pohikategooriad"])
 
 
 if __name__ == "__main__":

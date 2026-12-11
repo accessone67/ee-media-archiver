@@ -156,5 +156,21 @@ class HelperTest(unittest.TestCase):
             os.unlink(path)
 
 
+class MainTest(unittest.TestCase):
+    def test_main_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            snap = os.path.join(d, "snapshots")
+            os.makedirs(snap)
+            with open(os.path.join(snap, "0001_Riigikohus_20260101120000_abc.html"),
+                      "w", encoding="utf-8") as fh:
+                fh.write('<div data-employee-name="Jüri Tamm" data-position-name="Spetsialist"></div>')
+            out = os.path.join(d, "roster")
+            with mock.patch("sys.argv", ["roster_extract.py", "--dir", snap, "--out", out]):
+                rc = roster_extract.main()
+            self.assertEqual(rc, 0)
+            self.assertTrue(os.path.exists(os.path.join(out, "roster_index.csv")))
+            self.assertTrue(os.path.exists(os.path.join(out, "roster_all.jsonl")))
+
+
 if __name__ == "__main__":
     unittest.main()
