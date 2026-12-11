@@ -67,7 +67,7 @@ i=0
 for url in "${urls[@]}"; do
   i=$((i+1))
   enc=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$url")
-  code=$(curl -s -L -m 60 -o /dev/null -w "%{http_code}" "${SUBMIT}?url=${enc}" 2>/dev/null || echo "ERR")
+  code=$(curl -s -L --proto '=https' --proto-redir '=https' -m 60 -o /dev/null -w "%{http_code}" "${SUBMIT}?url=${enc}" 2>/dev/null || echo "ERR")
   echo "[$i/$total] $code  $url"
   printf '%s\t%s\n' "$code" "$url" >> "$MIRROR_LOG"
   [[ "$i" -lt "$total" ]] && sleep "$MIRROR_DELAY"

@@ -10,7 +10,9 @@ permissions:
 jobs:
   auto-merge:
     # Ainult Dependabot'i PR-id – kõiki teisi ignoreerime (turvalisus).
-    if: github.actor == 'dependabot[bot]'
+    # Kasutame mõlemat kontrolli: github.actor (käivitaja) JA PR-i tegelik autor
+    # (github.event.pull_request.user.login), et välistada forgeeritav kontekst.
+    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       contents: write
