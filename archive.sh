@@ -1725,7 +1725,7 @@ write_status() {
   local empty_group_seen
   local g grp grp_total grp_fresh ug child coh
   local -a CAT_LIST url_list render_urls xlabels bars
-  local -a _cat_order _present_cat_list _present_group_list GROUP_ORDER grp_subcats
+  local -a _cat_order _present_cat_list _present_group_list GROUP_ORDER grp_subcats children_sorted
   declare -A SEEN_LABEL CAT_SEEN SEEN_ORDER PRESENT_CAT PRESENT_GROUP
   declare -A SUBCAT_COHORT _cohort_seen
   local i e iso ev f d t_ts t_eet
@@ -2107,10 +2107,20 @@ write_status() {
         echo "" >> "${tmp}"
 
         # PPA allüksused pesastatult selle alakategooria alla (##### tasemel).
+        # Järjekord tähestikuline (LC_ALL=C), et kordunud nimedega allüksused
+        # (Operatiivbüroo, Piirivalvebüroo, Teabebüroo jt) oleksid prefektuuride
+        # kaupa üheselt sorteeritavad.
         if [[ -n "$g" ]]; then
+          children_sorted=()
           for child in "${_present_group_list[@]}"; do
             [[ -n "${child}" ]] || continue
             [[ "${GROUP_PARENT[$child]:-}" == "$g" ]] || continue
+            children_sorted+=("${child}")
+          done
+          if (( ${#children_sorted[@]} > 1 )); then
+            mapfile -t children_sorted < <(printf '%s\n' "${children_sorted[@]}" | LC_ALL=C sort)
+          fi
+          for child in "${children_sorted[@]}"; do
             echo "##### $(md_text "$child")" >> "${tmp}"
             echo "" >> "${tmp}"
             echo "| Olek | Nimetus | Ajatempel (Eesti) | Õnnestumine | Lingid |" >> "${tmp}"
