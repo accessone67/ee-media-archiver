@@ -159,30 +159,27 @@ MAX_FAILURES="${MAX_FAILURES:-6}"
 MAX_RUNTIME="${MAX_RUNTIME:-20000}"
 CIRCUIT_BREAKER_LIMIT="${CIRCUIT_BREAKER_LIMIT:-10}"
 # Kategooriad, mis arhiveeritakse töötlusjärjekorras VIIMASTENA (tühikutega
-# eraldatud sektsioonipealkirjad). Meediaväljaanded jäetakse tahtlikult lõppu,
-# et avaliku sektori (juriidiliselt olulisemad) lehed saaksid esmajärjekorras
-# arhiveeritud. Järjekord kategooria sees jääb endiselt vanim-enne + juhuslik nihe.
-PRIORITY_LAST_CATEGORIES="${PRIORITY_LAST_CATEGORIES:-Meediaväljaanded}"
+# eraldatud pealkirjad; sobib põhikategooria või alarühma pealkirja alamstring).
+# Meedia jäetakse tahtlikult lõppu, et avaliku sektori (juriidiliselt olulisemad)
+# lehed saaksid esmajärjekorras arhiveeritud. Järjekord kategooria sees jääb
+# endiselt vanim-enne + juhuslik nihe.
+PRIORITY_LAST_CATEGORIES="${PRIORITY_LAST_CATEGORIES:-Meedia}"
 
 # ---------------------------------------------------------------------------
 # STATUS.md esitusjärjekord (riigivinklist lähtuv tähtsus).
 # ---------------------------------------------------------------------------
 # Põhikategooriad tähtsuse järjekorras. Nimekirjas mainimata kategooriad
 # (nt "Kogukonna lisatud lehed") lisatakse automaatselt lõppu.
-CATEGORY_ORDER="Avaliku sektori asutused
-Meediaväljaanded"
+CATEGORY_ORDER="Eesti avalik veeb"
 
 # Koondgrupid ja alakategooriate järjekord loetakse otse master.txt/community.txt
 # pealkirjadest: '# === X ===' = koondgrupp, '# X' = alakategooria (koondgrupi
 # sees). STATUS.md kasutab sama struktuuri – eraldi kaardistust ei vaja.
-# PPA (Politsei- ja Piirivalveameti) sisestruktuuri allüksused pesastatakse
-# GROUP_PARENT kaudu "Ametid, inspektsioonid ja jõustruktuurid" alla, nii et
-# kategooria jääb üheks tervikuks ega poolitata.
 
-# Alarühm, mille alla PPA sisestruktuur pesastatakse. Esineb master.txt-s kaks
-# korda: esimene pealkiri käib PPA (ja selle allüksuste), teine muude ametite
-# ja inspektsioonide kohta.
-PPA_PARENT_GROUP="Ametid, inspektsioonid ja jõustruktuurid"
+# PPA (Politsei- ja Piirivalveameti) sisestruktuur on nüüd iseseisev kategooria
+# master.txt-s (prefektuurid + keskasutus + allüksused ühes puus), seega ei pea
+# allüksusi enam teise kategooria alla pesastama.
+PPA_PARENT_GROUP=""
 
 MAX_DEAD_RETRIES_PER_RUN="${MAX_DEAD_RETRIES_PER_RUN:-15}"
 CAPTURE_ALL="${CAPTURE_ALL:-0}"
@@ -1231,7 +1228,8 @@ build_queue() {
     # Prioriteeditase: 0 = tavaline (esimene), 1 = PRIORITY_LAST (viimane).
     tier=0
     for c in "${PRIORITY_LAST_ARR[@]}"; do
-      if [[ "${URL_CATEGORY[$url]:-}" == "${c}" ]]; then
+      if [[ "${URL_CATEGORY[$url]:-}" == *"${c}"* ||
+            "${URL_GROUP[$url]:-}" == *"${c}"* ]]; then
         tier=1
         break
       fi

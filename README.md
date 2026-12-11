@@ -98,12 +98,14 @@ kasutuseks.
 
 ## Mida see projekt arhiveerib
 
+- **Eesti avalik veeb** – põhiseaduslikud institutsioonid (Riigikohus, president,
+  Riigikogu, õiguskantsler, riigikontroll), valitsus ja ministeeriumid, ametid ja
+  inspektsioonid, politsei ja piirivalve, prokuratuur ja vanglateenistus, kohtud,
+  riigi IT-majad, avalik-õiguslikud asutused, riigiosalusega äriühingud ja
+  sihtasutused ning maakonnad ja kohalikud omavalitsused (linnad ja vallad).
 - **Meediaväljaanded** – üleriigilised uudisteportaalid, maakonnalehed,
   kultuuri- ja erialaväljaanded, tele- ja raadiokanalid, ajakirjad ning
   vene- ja ingliskeelsed Eesti väljaanded.
-- **Avaliku sektori asutused** – ministeeriumid, ametid ja inspektsioonid,
-  kohtud, prokuratuur, riigi IT-majad, avalik-õiguslikud asutused ning
-  kohalikud omavalitsused (linnad ja vallad).
 - **Kogukonna lingid** – URL-id, mida kogukond [`community.txt`](community.txt)
   kaudu lisab.
 

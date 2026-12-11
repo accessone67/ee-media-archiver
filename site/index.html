@@ -296,6 +296,7 @@
   function parseHierarchy(text, isCommunity) {
     var map = {};
     var top = null, cohort = null, path = [];
+    var seq = 0;
     (text || "").split(/\r?\n/).forEach(function (raw) {
       var line = raw.trim();
       if (!line) return;
@@ -314,8 +315,8 @@
       if (!/^https?:\/\//.test(url)) return;
       var key = normUrl(url);
       map[key] = isCommunity
-        ? { top: "Kogukonna lingid", cohort: "Kogukond", path: [] }
-        : { top: top || "(määramata)", cohort: cohort || "", path: path.slice() };
+        ? { top: "Kogukonna lingid", cohort: "Kogukond", path: [], order: 1e9 }
+        : { top: top || "(määramata)", cohort: cohort || "", path: path.slice(), order: seq++ };
     });
     return map;
   }
@@ -437,17 +438,19 @@
     return null;
   }
   function buildTree(records) {
-    function mk() { return { children: {}, rows: [] }; }
+    function mk() { return { children: {}, rows: [], order: Infinity }; }
     var root = mk();
     records.forEach(function (r) {
       var g = r.group || { top: r.kategooria, cohort: "", path: [] };
       var keys = [g.top || r.kategooria];
       if (g.cohort) keys.push(g.cohort);
       keys = keys.concat(g.path || []);
+      var o = (g.order == null) ? Infinity : g.order;
       var n = root;
       keys.forEach(function (k) {
         if (!n.children[k]) n.children[k] = mk();
         n = n.children[k];
+        if (o < n.order) n.order = o;
       });
       n.rows.push(r);
     });
@@ -466,14 +469,23 @@
     var label = keys.length ? keys[keys.length - 1] : "";
     var self = label ? selfUrl(node, label) : null;
 
-    node.rows.forEach(function (r) {
+    var rows = node.rows.slice().sort(function (a, b) {
+      var oa = (a.group && a.group.order != null) ? a.group.order : Infinity;
+      var ob = (b.group && b.group.order != null) ? b.group.order : Infinity;
+      return oa - ob;
+    });
+    rows.forEach(function (r) {
       if (self && r.nimetus === label) return;
       h += '<li class="leaf"><span class="dot ' + dotClass(r.olek) + '"></span>' +
         '<a class="lname" href="' + esc(r.ava_koopia_url || r.url) + '" target="_blank" rel="noopener">' + esc(r.nimetus) + '</a>' +
         '<span class="ltime">' + esc(relTime(r.ajatempel_utc)) + '</span></li>';
     });
 
-    var labels = Object.keys(node.children).sort(function (a, b) { return size(node.children[b]) - size(node.children[a]); });
+    var labels = Object.keys(node.children).sort(function (a, b) {
+      var oa = node.children[a].order, ob = node.children[b].order;
+      if (oa !== ob) return oa - ob;
+      return a < b ? -1 : (a > b ? 1 : 0);
+    });
     h += labels.map(function (cl) {
       var child = node.children[cl];
       var key = keys.concat([cl]).join("||");
@@ -549,20 +561,18 @@
 
       var g = r.group || {};
       var path = g.path || [];
-      if (path.indexOf("Meediaväljaanded") >= 0) { media++; return; }
-      if (path[0] === "Riik") {
-        if (path[1] === "Maakonnad") {
-          var county = path[2] || "(määramata)";
-          if (!counties[county]) counties[county] = { n: 0, fresh: 0, stale: 0, fail: 0, pct: 0 };
-          var c = counties[county];
-          c.n++;
-          if (r.olek === "Värskelt salvestatud") c.fresh++;
-          else if (r.olek === "Eelmine koopia") c.stale++;
-          else if (r.olek === "Ajutine tõrge") c.fail++;
-          c.pct += (+r.onnestumine_protsent || 0);
-        } else {
-          riik++;
-        }
+      if (path.indexOf("Meedia") >= 0) { media++; return; }
+      if (path[0] === "Maakonnad") {
+        var county = path[1] || "(määramata)";
+        if (!counties[county]) counties[county] = { n: 0, fresh: 0, stale: 0, fail: 0, pct: 0 };
+        var c = counties[county];
+        c.n++;
+        if (r.olek === "Värskelt salvestatud") c.fresh++;
+        else if (r.olek === "Eelmine koopia") c.stale++;
+        else if (r.olek === "Ajutine tõrge") c.fail++;
+        c.pct += (+r.onnestumine_protsent || 0);
+      } else {
+        riik++;
       }
     });
 
