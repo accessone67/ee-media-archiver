@@ -724,11 +724,14 @@
       if (state.category && r.kategooria !== state.category) return false;
       if (state.subcat) {
         var g = r.group || {};
+        var path = g.path || [];
         if (state.subcat.indexOf("G:") === 0) {
-          if ((g.cohort || "") !== state.subcat.slice(2)) return false;
+          var wantPrefix = state.subcat.slice(2);
+          var prefix = path.slice(0, Math.min(2, path.length)).join("||");
+          if (prefix !== wantPrefix) return false;
         } else {
           var want = state.subcat.indexOf("S:") === 0 ? state.subcat.slice(2) : state.subcat;
-          if (subOf(r) !== want) return false;
+          if (path.join("||") !== want && subOf(r) !== want) return false;
         }
       }
       if (state.olek && r.olek !== state.olek) return false;
@@ -784,11 +787,13 @@
     records.forEach(function (r) {
       cats[r.kategooria] = 1;
       var g = r.group || {};
-      var cohort = g.cohort || "(määramata)";
-      var sub = (g.path && g.path.length) ? g.path.join(" › ") : "";
-      if (sub) {
-        if (!subs[cohort]) subs[cohort] = {};
-        subs[cohort][sub] = 1;
+      var path = g.path || [];
+      if (!path.length) return;
+      var prefix = path.slice(0, Math.min(2, path.length));
+      var prefixKey = prefix.join("||");
+      if (!subs[prefixKey]) subs[prefixKey] = { label: prefix.join(" - "), leaves: {} };
+      if (path.length >= 3) {
+        subs[prefixKey].leaves[path.slice(2).join(" - ")] = path.join("||");
       }
     });
     var catSel = document.getElementById("category");
@@ -799,11 +804,12 @@
     catSel.value = state.category;
     var subSel = document.getElementById("subcat");
     while (subSel.options.length > 1) subSel.remove(1);
-    Object.keys(subs).sort().forEach(function (cohort) {
-      var og = document.createElement("optgroup"); og.label = cohort;
-      var oc = document.createElement("option"); oc.value = "G:" + cohort; oc.textContent = "Kogu grupp"; og.appendChild(oc);
-      Object.keys(subs[cohort]).sort().forEach(function (s) {
-        var o = document.createElement("option"); o.value = "S:" + s; o.textContent = s; og.appendChild(o);
+    Object.keys(subs).sort(function (a, b) { return subs[a].label < subs[b].label ? -1 : 1; }).forEach(function (prefixKey) {
+      var info = subs[prefixKey];
+      var og = document.createElement("optgroup"); og.label = info.label;
+      var oc = document.createElement("option"); oc.value = "G:" + prefixKey; oc.textContent = "Kogu grupp"; og.appendChild(oc);
+      Object.keys(info.leaves).sort().forEach(function (leaf) {
+        var o = document.createElement("option"); o.value = "S:" + info.leaves[leaf]; o.textContent = leaf; og.appendChild(o);
       });
       subSel.appendChild(og);
     });
