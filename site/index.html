@@ -842,13 +842,13 @@
   function visibleCols() {
     return COLS.filter(function (c) { return c.always || !hiddenCols[c.key]; });
   }
-  function rowHtml(r, idx) {
+  function rowHtml(r, idx, indent) {
     var cells = [];
     COLS.forEach(function (c) {
       if (!c.always && hiddenCols[c.key]) return;
       var h = "";
       if (c.key === "nimetus") {
-        h = '<td class="name"><a href="' + esc(r.ava_koopia_url || r.url) + '" target="_blank" rel="noopener" title="Ava arhiveeritud koopia">' + esc(r.nimetus) + '</a></td>';
+        h = '<td class="name"' + (indent ? ' style="padding-left:' + indent + 'px"' : "") + '><a href="' + esc(r.ava_koopia_url || r.url) + '" target="_blank" rel="noopener" title="Ava arhiveeritud koopia">' + esc(r.nimetus) + '</a></td>';
       } else if (c.key === "alagrupp") {
         h = "<td>" + esc(subOf(r)) + "</td>";
       } else if (c.key === "olek") {
@@ -913,7 +913,7 @@
     }
     function walk(n, keys, depth) {
       var h = "";
-      n.rows.forEach(function (r) { _rows[di] = r; h += rowHtml(r, di); di++; });
+      n.rows.forEach(function (r) { _rows[di] = r; h += rowHtml(r, di, 10 + depth * 14); di++; });
       Object.keys(n.children).sort(function (a, b) { return size(n.children[b]) - size(n.children[a]); }).forEach(function (label) {
         var child = n.children[label];
         var kp = keys.concat([label]);
