@@ -5,6 +5,8 @@ See leht näitab Eesti avaliku veebi automaatse arhiveerimise hetkeseisu. Iga le
 ![arhiivi seis](https://img.shields.io/badge/arhiivi%20seis-Aruanne%20%28REPORT_ONLY%29-blue) ![uuendatud EET/EEST](https://img.shields.io/badge/uuendatud%20EET%2FEEST-10.12.2026%2020%3A15%20EET-blue) ![arhiveeritud ok/kokku](https://img.shields.io/badge/arhiveeritud%20ok%20%2F%20kokku%20%28%25%29-436%2F656%20%2866%25%29-yellow) ![järgmine kontroll EET/EEST](https://img.shields.io/badge/j%C3%A4rgmine%20kontroll%20EET%2FEEST-11.12.2026%2003%3A41%20EET-lightgrey)
 
 <!-- ALGUS: ajakava hoiatus (haldab schedule-watchdog) -->
+> [!WARNING]
+> **Viimane arhiveerimisjooks ebaõnnestus** (`failure`); viimane edukas jooks: 2026-12-10T15:06:19Z (UTC). Andmed võivad olla aegunud – vaata [töövoo logi](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml).
 <!-- LÕPP: ajakava hoiatus -->
 
 ## Kiirtööriistad
