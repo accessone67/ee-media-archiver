@@ -8,7 +8,7 @@ kodanikukontrollis kasutada.
 
 | Andmekiht | Mis see on? | Uuenemise sagedus | Kust saab? |
 |---|---|---|---|
-| **Waybacki hetketõmmised** | Täpsed, ajatembeldatud koopiad igast jälgitavast leheküljest Internet Archive'is. | 1× ööpäevas (umbes 01:41 UTC) | Lingid leiad [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) ja Exceli tabelist. |
+| **Waybacki hetketõmmised** | Täpsed, ajatembeldatud koopiad igast jälgitavast leheküljest Internet Archive'is. | kuni 4× ööpäevas (01:41, 07:41, 13:41, 19:41 UTC) | Lingid leiad [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) ja Exceli tabelist. |
 | **STATUS.md** | Inimloetav aruanne: kokkuvõte, muudatused, kõik lehed valdkondade kaupa, tõrked. | Pärast iga jooksu | [STATUS.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/STATUS.md) |
 | **snapshots.csv** | Exceli-valmis tabel kõigi lehtede ja nende olekutega. | Pärast iga jooksu | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
 | **events.xml** | RSS/Atom voog sündmustest (kadunud, kolinud, taastunud lehed). | Pärast iga jooksu | [events.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/events.xml) |
@@ -54,7 +54,7 @@ Exceli tabelis on 14 veergu. Siin on igaühe selgitus ja näidisväärtus.
 - **Eesmärk:** näidata tagantjärele, kuidas väljaanne mõnd teemat või kriisi
   kajastas ja kuidas pealkirjad või rõhuasetused ajas muutusid.
 - **Fail/vaade:** Exceli tabel [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) ja *Ajalugu*-lingid.
-- **Sammud:** filtreeri `kategooria` järgi meediaväljaanded → ava huvipakkuva
+- **Sammud:** filtreeri `kategooria` järgi meedia → ava huvipakkuva
   väljaande *Ajalugu* link → vali kaks erineva kuupäevaga koopiat → võrdle
   esilehe pealkirju ja ülesehitust.
 

@@ -1,8 +1,8 @@
 # Eesti veebiarhiveerija – käsiraamat
 
 **Eesti veebiarhiveerija** on tasuta ja avalik arhiiv, mis salvestab Eesti
-meediaväljaandeid ning avaliku sektori kontakt- ja infolehti automaatselt üks
-kord ööpäevas. Iga lehekülg jõuab sõltumatu ajatempliga koopiana rahvusvahelise
+meediaväljaandeid ning avaliku sektori kontakt- ja infolehti automaatselt mitu
+korda ööpäevas. Iga lehekülg jõuab sõltumatu ajatempliga koopiana rahvusvahelise
 **Internet Archive'i** (Wayback Machine) arhiivi, nii et avalikku teavet ei saa
 hiljem vaikselt muuta ega kustutada. Selle käsiraamatu ja kõigi andmete
 kasutamiseks ei ole vaja ühtegi tehnilist oskust – piisab tavalisest
@@ -36,7 +36,7 @@ veebilehitsejast ja tabelitarkvarast.
 
 | Valdkond | Mida jälgime? | Näiteid |
 |---|---|---|
-| Meediaväljaanded | uudisteportaalid, maakonnalehed, tele-, raadio- ja kultuuriväljaanded | Delfi, ERR, Postimees, maakonnalehed |
+| Meedia | uudisteportaalid, maakonnalehed, tele-, raadio- ja kultuuriväljaanded | Delfi, ERR, Postimees, maakonnalehed |
 | Põhiseaduslikud institutsioonid | president, Riigikogu, õiguskantsler, riigikontroll, kohtud | president.ee, riigikogu.ee, riigikohus.ee |
 | Ministeeriumid | kõik ministeeriumide kontakt- ja infolehed | sm.ee, mkm.ee, hm.ee, kliimaministeerium.ee |
 | Ametid, kohtud ja IT-majad | ametid, inspektsioonid, kohtud, riigi IT-asutused | keskkonnaamet.ee, kohus.ee, ria.ee |

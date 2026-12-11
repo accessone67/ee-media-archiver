@@ -6,8 +6,8 @@ projekti alus – seepärast on kõik siin kirjeldatud reeglid avalikud.
 
 ## Kuidas automaatne arhiveerimine töötab
 
-- **Üks kord ööpäevas (öösel)** – süsteem käivitub Eesti aja järgi umbes kell
-  **03:41** (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**).
+- **Neli korda ööpäevas** – süsteem käivitub kell **01:41, 07:41, 13:41 ja
+  19:41 UTC** (Eesti aja järgi talvel **03:41, 09:41, 15:41, 21:41 EET**).
 - **Ajakava on parima pingutusega** – GitHub Actionsi ajastatud jooksud võivad
   kõrge koormuse ajal hilineda või sootuks vahele jääda, ilma et sellest jääks
   maha ebaõnnestunud jooksu. Seetõttu valvab eraldi töövoog (`schedule-watchdog.yml`)
@@ -18,7 +18,7 @@ projekti alus – seepärast on kõik siin kirjeldatud reeglid avalikud.
   `stale-run`. Järelevalve tagab, et arhiveerimine toimub kindlalt vähemalt kord
   24 tunni jooksul, mitte ei jää vahelejäänud jooksu järel ootama järgmist päeva.
 - **Vanim-enne järjekord** – lehti töödeldakse nii, et kõige kauem ilma uue
-  koopiata olnud lehed saavad järje esimesena; meediaväljaanded töödeldakse
+  koopiata olnud lehed saavad järje esimesena; meedia töödeldakse
   teadlikult viimastena, et avaliku sektori lehed saaksid esmajärjekorras
   arhiveeritud.
 - **Juhuslik nihe** – igale lehele lisatakse juhuslik ajavahemik, nii et

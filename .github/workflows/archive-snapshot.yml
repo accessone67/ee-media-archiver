@@ -4,6 +4,9 @@ on:
   schedule:
     # Käivitub 1× ööpäevas (öösel) Eesti aja järgi kell 03:41:
     #   01:41 UTC → 03:41 EET (talvel) / 04:41 EEST (suvel).
+    #   01:41, 07:41, 13:41, 19:41 UTC → 4× päevas, et suur nimekiri (825+ URL-i)
+    #   jõuaks mitme ajapiiranguga jooksuga lõpuni arhiveeritud; archive.sh
+    #   jätkab igal jooksul "vanim-enne" järjekorrast, kuhu eelmine jooks pooleli jäi.
     #
     # Miks :41 ja mitte täistund? GitHub dokumenteerib otsesõnu, et `schedule`
     # on "best effort": jooksud hilinevad ja mõnikord jäävad sootuks vahele
@@ -11,11 +14,11 @@ on:
     # Seetõttu: (a) väldime minutit 0, (b) vahelejäänud jooksud taastab
     # .github/workflows/schedule-watchdog.yml, mis kontrollib iga tund, kas
     # ajastatud jooks on jäänud vahele, ja käivitab selle töövoo
-    # workflow_dispatch'iga – nii ei jää arhiveerimine 24 h jagu seisma.
+    # workflow_dispatch'iga – nii ei jää arhiveerimine seisma.
     #
     # NB! Cron PEAB kattuma archive.sh väärtustega SCHEDULE_MINUTE_UTC (41) ja
-    # SCHEDULE_HOURS_UTC (1) – lint.yml kontrollib seda automaatselt.
-    - cron: '41 1 * * *'
+    # SCHEDULE_HOURS_UTC (1,7,13,19) – lint.yml kontrollib seda automaatselt.
+    - cron: '41 1,7,13,19 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,6 +31,16 @@ on:
         required: false
         type: string
         default: ''
+      shard_total:
+        description: 'Mitmeks osaks nimekiri jagada (1 = kogu nimekiri ühes jooksus)'
+        required: false
+        type: string
+        default: '1'
+      shard_index:
+        description: 'Millist osa see jooks töötleb (0-põhine; nt 0 ja 1 poolitavad)'
+        required: false
+        type: string
+        default: '0'
 
 # Ohutus: kui ajastatud ja käsitsi jooks satuvad kokku, ootab uus jooks
 # eelmise lõppu, selle asemel et kaks arhiveerimist korraga jooksutada.
@@ -39,7 +52,7 @@ concurrency:
 # Muutes cron'i, muuda ka siin ja archive.sh-s – lint.yml kontrollib kokkulangevust.
 env:
   SCHEDULE_MINUTE_UTC: '41'
-  SCHEDULE_HOURS_UTC: '1'
+  SCHEDULE_HOURS_UTC: '1,7,13,19'
 
 jobs:
   # 1) Arhiveerimine – põhitöö (dedupe + Waybacki hetktõmmised + commit/push).
@@ -73,6 +86,8 @@ jobs:
           IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
           DRY_RUN: ${{ inputs.dry_run == true && '1' || '0' }}
           MAX_RUNTIME: ${{ inputs.max_runtime }}
+          SHARD_TOTAL: ${{ inputs.shard_total }}
+          SHARD_INDEX: ${{ inputs.shard_index }}
         run: bash archive.sh
 
       - name: Koosta katvuse aruanne

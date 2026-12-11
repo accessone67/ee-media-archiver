@@ -48,7 +48,7 @@
 #   PARALLEL                – samaaegsete SPN2 capture-tööde arv (vaikimisi: 10;
 #                             1 = järjestikune käitumine)
 #   PRIORITY_LAST_CATEGORIES– kategooriad tühikuga eraldatult, mida töödeldakse
-#                             järjekorras viimastena (vaikimisi: Meediaväljaanded)
+#                             järjekorras viimastena (vaikimisi: Meedia)
 #   BACKOFF_BASE            – korduskatse taganemise algus sekundites (vaikimisi: 30)
 #   BACKOFF_MAX             – korduskatse viivituse ülempiir sekundites (vaikimisi: 300)
 #   CURL_TIMEOUT            – ühe päringu ajalimiit sekundites (vaikimisi: 120)
@@ -158,6 +158,13 @@ STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-180}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 MAX_RUNTIME="${MAX_RUNTIME:-20000}"
 CIRCUIT_BREAKER_LIMIT="${CIRCUIT_BREAKER_LIMIT:-10}"
+# Sharding: jaga nimekiri SHARD_TOTAL osaks ja töötle ainult oma osa
+# (SHARD_INDEX, 0-põhine). Vaikimisi 1/0 = kogu nimekiri ühes jooksus.
+# Näide kahe jooksuga poolitamiseks: 1. jooks SHARD_INDEX=0 SHARD_TOTAL=2,
+# 2. jooks SHARD_INDEX=1 SHARD_TOTAL=2. Jagamine on deterministlik (SHA-256
+# mod SHARD_TOTAL), nii et sama URL langeb alati samasse shardi.
+SHARD_TOTAL="${SHARD_TOTAL:-1}"
+SHARD_INDEX="${SHARD_INDEX:-0}"
 # Kategooriad, mis arhiveeritakse töötlusjärjekorras VIIMASTENA (tühikutega
 # eraldatud pealkirjad; sobib põhikategooria või alarühma pealkirja alamstring).
 # Meedia jäetakse tahtlikult lõppu, et avaliku sektori (juriidiliselt olulisemad)
@@ -214,7 +221,7 @@ STATUS_FILE="${STATUS_FILE:-STATUS.md}"
 # kõrge koormuse ajana, mil ajastatud jooksud hilinevad või jäävad sootuks
 # vahele. Vahelejäänud jooksud taastab .github/workflows/schedule-watchdog.yml.
 SCHEDULE_MINUTE_UTC="${SCHEDULE_MINUTE_UTC:-41}"
-SCHEDULE_HOURS_UTC="${SCHEDULE_HOURS_UTC:-1}"
+SCHEDULE_HOURS_UTC="${SCHEDULE_HOURS_UTC:-1,7,13,19}"
 # STATUS.md hoiatusriba märgised – nende vahele kirjutab schedule-watchdog
 # töövoog hoiatuse, kui ajastatud jooks jäi vahele. Iga uus jooks kirjutab
 # ploki tühjaks (andmed on värsked). Märgised peavad olema identsed failis
@@ -1210,12 +1217,20 @@ collect_urls() {
 # Töötlusjärjekord: vanim-enne + juhuslik nihe; PRIORITY_LAST_CATEGORIES lõppu.
 # -----------------------------------------------------------------------------
 build_queue() {
-  local url file rec last_unix jitter sort_key tier qf c
+  local url file rec last_unix jitter sort_key tier qf c _sh
   local -a PRIORITY_LAST_ARR=()
   qf="$(mktemp "${TMPDIR:-/tmp}/archive-queue.XXXXXX")"
   QUEUE_FILE="${qf}"
   read -ra PRIORITY_LAST_ARR <<< "${PRIORITY_LAST_CATEGORIES:-}"
   for url in "${!ACTIVE_URLS[@]}"; do
+    # Sharding: kui SHARD_TOTAL > 1, töötle ainult oma shardi URL-id.
+    # Hash on deterministlik (SHA-256 esimesed 8 hex numbrit mod SHARD_TOTAL),
+    # nii et sama URL langeb alati samasse shardi ja shardid on disjunktsed.
+    if (( SHARD_TOTAL > 1 )); then
+      _sh=$(printf '%s' "${url}" | sha256sum | cut -c1-8)
+      _sh=$((16#${_sh} % SHARD_TOTAL))
+      (( _sh == SHARD_INDEX )) || continue
+    fi
     file="${ACTIVE_URLS[$url]}"
     rec="${LAST_OK[$url]:-}"
     last_unix=0

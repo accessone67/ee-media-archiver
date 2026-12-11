@@ -42,7 +42,7 @@ on eemaldatud lõik või struktuuri kirjeldust on vaikselt muudetud.
 3. **Filtreeri valdkondi:** märgi päiserida ja vali **Data → Create a filter**
    (Google Sheets) või **Data → Filter** (Excel). Veeru `kategooria` järgi saad
    välja filtreerida näiteks kõik vallad, kõik ministeeriumid või ainult
-   meediaväljaanded.
+   meedia.
 4. **Leia aegunud või tõrkunud lehed:** filtreeri veergu `olek` väärtustega
    *Ajutine tõrge* või *Eelmine koopia*. Need on lehed, mis pole viimasel ajal
    uuendunud või mille värske salvestus ebaõnnestus.

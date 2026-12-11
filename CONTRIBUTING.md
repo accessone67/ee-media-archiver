@@ -56,7 +56,7 @@ https://www.riigikohus.ee/et/kontaktid # Riigikohus
 ## Õiguslik raamistik uute linkide lisamisel
 
 Arhiivi sobivad üksnes **avalikult, ilma sisselogimiseta kättesaadavad** lehed,
-millel on selge avalik huvi (avaliku sektori kontakt-/infolehed, meediaväljaanded,
+millel on selge avalik huvi (avaliku sektori kontakt-/infolehed, meedia,
 avalikud registrid). See tagab, et projekti tegevus jääb Avaliku teabe seaduse
 (AvTS) piiresse. Täpsemalt:
 

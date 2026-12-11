@@ -60,9 +60,9 @@ Seega on tulemus anonümiseeritud: muutuse **fakt** on avalikkusele nähtav,
 konkreetsed isikud aga mitte. Täpsemalt:
 [Isikkooseisu muudatuste jälgimine](Isikkooseisu-muudatuste-jalgimine).
 
-### 3. Meediaväljaanded – autoriõiguse reservatsiooniga
+### 3. Meedia – autoriõiguse reservatsiooniga
 
-Meediaväljaannete sisu on autoriõigusega kaitstud. Seadus nõuab, et teabe
+Meedia sisu on autoriõigusega kaitstud. Seadus nõuab, et teabe
 kasutamisel oleks tagatud **autoriõiguste kaitse** (AvTS § 3¹ lg 3, § 4 lg 3).
 Projekt vastab sellele:
 

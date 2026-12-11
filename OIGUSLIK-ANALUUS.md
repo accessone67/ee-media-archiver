@@ -116,7 +116,7 @@ loo ega avalda.
 ### 3.3 `detect_isikkooseis.py` + `roster_extract.py` – isikkooseisu muutuste tuvastamine
 
 1. Loeb sisendi `exports/snapshots.csv`-st (ainult kategooria
-   „Avaliku sektori asutused“).
+   „Eesti avalik veeb“).
 2. Laeb iga lehe toore HTML-i **Wayback Machine'i hetktõmmiselt**
    (`web.archive.org/web/<ajatempel>id_/<url>`), mitte kunagi originaalserverist.
 3. Ekstraheerib mälus lehe isikkooseisu (nimed + ametikohad) ja arvutab sellest
@@ -332,9 +332,9 @@ ja avalikkusele kasulik, kuid konkreetsed isikud ei ole väljundi kaudu
 tuvastatavad. See on kooskõlas AvTS § 4 lg 3, § 3¹ lg 7–8, § 35 lg 1 p 12 ja
 § 39 põhimõtetega.
 
-### 5.3 Meediaväljaannete arhiveerimine – LUBATUD, autoriõiguse reservatsiooniga
+### 5.3 Meedia arhiveerimine – LUBATUD, autoriõiguse reservatsiooniga
 
-Meediaväljaanded ei ole avalik sektor ning nende sisu on üldjuhul autoriõigusega
+Meedia ei ole avalik sektor ning nende sisu on üldjuhul autoriõigusega
 kaitstud. AvTS § 4 lg 3 ja § 3¹ lg 3 nõuavad, et teabe kasutamisel oleks tagatud
 autoriõiguste kaitse. Projekt vastab sellele järgmiselt:
 

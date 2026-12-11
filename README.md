@@ -37,8 +37,10 @@ käsitsi haldamist pole vaja.
 
 1. Nimekirjad [`master.txt`](master.txt) ja [`community.txt`](community.txt)
    sisaldavad jälgitavaid URL-e.
-2. Iga öö Eesti aja järgi kell **03:41** käivitab GitHub Actions töövoo, mis
-   arhiveerib lehed Wayback Machine'i (kuni 10 lehte korraga lennus).
+2. Neli korda ööpäevas (01:41, 07:41, 13:41, 19:41 UTC) käivitab GitHub Actions
+   töövoo, mis arhiveerib lehed Wayback Machine'i (kuni 10 lehte korraga lennus).
+   Suure nimekirja (825+ URL-i) korral jätkab iga jooks "vanim-enne" järjekorrast,
+   kuhu eelmine jooks ajapiirangu tõttu pooleli jäi.
 3. Tulemus kirjutatakse avalikku seisulehte [`STATUS.md`](STATUS.md) ja
    masinloetavatesse ekspordifailidesse ([`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports)).
 
@@ -103,9 +105,9 @@ kasutuseks.
   inspektsioonid, politsei ja piirivalve, prokuratuur ja vanglateenistus, kohtud,
   riigi IT-majad, avalik-õiguslikud asutused, riigiosalusega äriühingud ja
   sihtasutused ning maakonnad ja kohalikud omavalitsused (linnad ja vallad).
-- **Meediaväljaanded** – üleriigilised uudisteportaalid, maakonnalehed,
+- **Meedia** – üleriigilised uudisteportaalid, maakonnalehed,
   kultuuri- ja erialaväljaanded, tele- ja raadiokanalid, ajakirjad ning
-  vene- ja ingliskeelsed Eesti väljaanded.
+  vene- ja ingliskeelsed Eesti väljaanded (riigi puu all eraldi alamgrupina).
 - **Kogukonna lingid** – URL-id, mida kogukond [`community.txt`](community.txt)
   kaudu lisab.
 
@@ -185,23 +187,27 @@ eraldi otsima**:
 | Kõik töövood korraga (arhiveerimine, lint, wiki sünkroonimine, ajakava järelevalve) | [Actions'i avaleht](https://github.com/accessone67/eesti-veebiarhiveerija/actions) |
 | Kas andmed on värsked? Kas jooks jäi vahele või ebaõnnestus? | [`STATUS.md`](STATUS.md) hoiatusriba ja Issue silt [`stale-run`](https://github.com/accessone67/eesti-veebiarhiveerija/issues?q=label%3Astale-run) |
 
-Ajastatud jooks algab kord ööpäevas (öösel) Eesti aja järgi kell **03:41**
-(**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**)
-ja kestab tavaliselt **alla tunni** (paralleelne arhiveerimine; kuni 10 lehte
-korraga lennus). Seega vahetult pärast ajastatud aega on töövoog Actions'i
-lehel enamasti veel olekus *in progress* ning [`STATUS.md`](STATUS.md) uueneb
-alles jooksu **lõpus** – kui leht on mõne tunni vanune, ei tähenda see veel, et
-jooks ei tööta.
+Ajastatud jooks algab neli korda ööpäevas kell **01:41, 07:41, 13:41 ja
+19:41 UTC** (Eesti aja järgi talvel **03:41, 09:41, 15:41, 21:41 EET**)
+ja kestab sõltuvalt järjekorra pikkusest kuni ~5,5 tundi (paralleelne
+arhiveerimine; kuni 10 lehte korraga lennus). Seega vahetult pärast ajastatud
+aega on töövoog Actions'i lehel enamasti veel olekus *in progress* ning
+[`STATUS.md`](STATUS.md) uueneb alles jooksu **lõpus** – kui leht on mõne tunni
+vanune, ei tähenda see veel, et jooks ei tööta.
 
 ## Kuidas süsteem töötab ja töökindlus
 
-- **Ajastus** – töövoog käivitub 1× ööpäevas (öösel) Eesti aja järgi kell
-  **03:41** (**01:41 UTC**; talvel **03:41 EET**, suvel **04:41 EEST**). Minut
+- **Ajastus** – töövoog käivitub **4× ööpäevas** kell **01:41, 07:41, 13:41 ja
+  19:41 UTC** (Eesti aja järgi talvel 03:41, 09:41, 15:41, 21:41 EET). Minut
   ei ole juhuslik: GitHub dokumenteerib täistunni alguse GitHub Actionsi kõrge
   koormuse ajana, mil `schedule`-jooksud hilinevad või jäävad sootuks vahele.
   Iga jooksu toimumist ja seisu näed
   [Actions'i lehelt](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml);
   tulemus kirjutatakse alati [`STATUS.md`](STATUS.md)-i.
+- **Sharding (suure nimekirja poolitamine)** – kui ühe jooksu 6 h limiit jääb
+  väikeseks, saab nimekirja jagada `SHARD_TOTAL` osaks ja käivitada iga osa eraldi
+  (`SHARD_INDEX` 0-põhine, töövoos `shard_total` / `shard_index` sisendid).
+  Iga jooks töötleb ainult oma osa URL-e (deterministlik SHA-256 mod N jaotus).
 - **Ajakava järelevalve (24 h garantii)** – kuna ajastatud jooks võib vahele
   jääda nii, et maha ei jää ühtki ebaõnnestunud jooksu, kontrollib
   `schedule-watchdog.yml` igal tunnil, kas ajastatud jooks on tegelikult
@@ -215,7 +221,7 @@ jooks ei tööta.
   automaatset käivitust, kui viimane jooks ebaõnnestus vähem kui 6 tunni eest.
 - **Töötlemisjärjekord** – URL-id töödeldakse **LRU** põhimõttel (vanim-enne)
   koos **juhusliku nihkega**, nii et ühegi domeeni snapshotid ei satu alati
-  samale kellaajale; `Meediaväljaanded` töödeldakse teadlikult viimastena
+  samale kellaajale; `Meedia` töödeldakse teadlikult viimastena
   (`PRIORITY_LAST_CATEGORIES`).
 - **Paralleelne arhiveerimine** – korraga hoitakse lennus kuni **`PARALLEL`**
   (vaikimisi 10) SPN2 capture-tööd, nii et lehe salvestamise ooteaeg kattub
@@ -254,7 +260,7 @@ jooks ei tööta.
 |---|---|
 | [**`STATUS.md`**](STATUS.md) | **Peamine tulemusleht:** reaalajas arhiivi seis, iga lehe viimane koopia, õnnestumise % ja muudatused – genereeritakse automaatselt iga jooksu järel. |
 | [**`ISIKKOOSEIS-MUUDATUSED.md`**](ISIKKOOSEIS-MUUDATUSED.md) | Kumulatiivne isikkooseisu muudatuste logi (ainult viited Waybacki koopiatele ja originaallehtedele). |
-| [`master.txt`](master.txt) | Peamine nimekiri – avaliku sektori asutused ja meediaväljaanded (koondgruppide ja alakategooriate kaupa). |
+| [`master.txt`](master.txt) | Peamine nimekiri – avaliku sektori asutused, Päästeameti struktuur ja meedia (hierarhiline `Riik` / `Maakonnad` puu alammenüüdega). |
 | [`community.txt`](community.txt) | Kogukonna nimekiri – siia saab igaüks lisada oma URL-e. |
 | [`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports) | Ajakirjandusele: `snapshots.csv`, `events.xml` (RSS/Atom), `roster-muudatused.xml` (isikkooseisu RSS), `roster-muudatused.json`, `status.json` (sh `next_check_eest`), `coverage.json` (katvus). |
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
@@ -320,7 +326,7 @@ keskkonnamuutujad (kõik valikulised):
 |---|---|---|
 | `LINKS_FILES` | `master.txt community.txt` | Linkide failid tühikuga eraldatult. |
 | `PARALLEL` | `10` | Samaaegsete SPN2 capture-tööde arv (1 = järjestikune). |
-| `PRIORITY_LAST_CATEGORIES` | `Meediaväljaanded` | Kategooriad (tühikuga eraldatult), mida töödeldakse viimastena. |
+| `PRIORITY_LAST_CATEGORIES` | `Meedia` | Kategooriad (tühikuga eraldatult), mida töödeldakse viimastena. |
 | `DELAY` | `5` (autenditud) / `30` (anonüümne) | Paus sekundites esituste vahel. |
 | `MAX_RUNTIME` | `20000` | Pehme ajapiirang sekundites (≈ 5 h 33 min). |
 | `MAX_FAILURES` | `6` | Kordsete ebaõnnestumiste arv enne väljakommenteerimist. |

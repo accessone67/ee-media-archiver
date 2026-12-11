@@ -29,7 +29,7 @@ hoiavad arhiivi sihipärase ja usaldusväärsena.
 
 - **Avaliku sektori lehed** – ministeeriumid, ametid, kohtud, kohalikud
   omavalitsused, avalik-õiguslikud asutused.
-- **Meediaväljaanded** – uudisteportaalid, maakonnalehed, tele-, raadio- ja
+- **Meedia** – uudisteportaalid, maakonnalehed, tele-, raadio- ja
   kultuuriväljaanded.
 - **Avalikud registrid ja projektid** – otsinguteta kättesaadavad registrid,
   andmebaasid ja avaliku huviga projektid.

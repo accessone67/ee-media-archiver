@@ -10,6 +10,13 @@ standardit.
 
 ### Lisatud
 
+- **Päästeameti täielik kontaktstruktuur** – `master.txt`-sse lisati Päästeameti
+  kogu `/et/kontaktid/` üksuste puu (170 lehte: keskasutus, 4 päästekeskust,
+  päästepiirkonnad, komandod ja PK-üksused) ning Häirekeskus.
+- **Arhiveerimise sharding** – `archive.sh` toetab nüüd `SHARD_TOTAL` /
+  `SHARD_INDEX` keskkonnamuutujaid, millega nimekiri jaotatakse
+  deterministlikult (SHA-256 mod N) osadeks; töövoos on vastavad `shard_total` /
+  `shard_index` `workflow_dispatch` sisendid.
 - **Isikkooseisu muudatuste tuvastamine** – uus skript `detect_isikkooseis.py`
   käivitatakse automaatselt pärast Waybacki arhiveerimispipeline'i (`archive.sh`)
   lõppu. See võrdleb iga avaliku sektori lehe viimast arhiveeritud hetktõmmist
@@ -115,6 +122,16 @@ standardit.
 
 ### Muudetud
 
+- **`master.txt` hierarhiline ümberstruktureerimine** – kogu nimekiri on nüüd
+  kahe juurharu (`Riik` ja `Maakonnad`) all, sorteeritud riigi
+  toimepidevuse/julgeoleku vaatest kahanevalt; politsei prefektuurid on
+  prefektuurikeskuste maakondades, PPA staap ja Päästeamet on riigi harus.
+- **Arhiveerimise ajakava 4× ööpäevas** – cron `41 1 * * *` →
+  `41 1,7,13,19 * * *`; `SCHEDULE_HOURS_UTC` = `1,7,13,19`. Iga jooks jätkab
+  suure nimekirja korral "vanim-enne" järjekorrast, kuhu eelmine jooks
+  ajapiirangu tõttu pooleli jäi.
+- **Kategooria „Meediaväljaanded“ → „Meedia“** – üleriigiline meedia on nüüd
+  `Riik - Meedia` alarühmana; `PRIORITY_LAST_CATEGORIES` vaikeväärtus on `Meedia`.
 - **Veebivaade struktureeritud ümber ja täiustatud kasutajamugavuseks**: kolm
   vahekaarti (**Arhiiv · Muutused · Statistika**), kompaktne näitajate riba,
   kleepuv filtri-/otsingurida ja eemaldatud tabeli sisemine kerimisriba; lisatud
@@ -157,6 +174,11 @@ standardit.
 
 ### Parandatud
 
+- **Veebipuu orvukategooria „Avaliku sektori asutused“** – `site/index.html`
+  normaliseerib URL-e (`www.` eesliide, päringuosa) ja seob arhiivikirjed
+  `master.txt` alagruppidega ka nime järgi; varasemad 7 orbu (Õiguskantsler,
+  Rahandusministeerium, Päästeamet, ELVL, Lennuakadeemia, Lõuna-Eesti Haigla,
+  Hiiumaa Haigla) kuvatakse nüüd õigetes alagruppides (0 orbu).
 - **RSS `<description>`** saadeti varem topelt-eskeituna (feed-lugeja näitas
   tooreid HTML-silte). Nüüd on kirjeldus päris HTML, dünaamilised väärtused
   (nimed, URL-id) eskeitakse eraldi.

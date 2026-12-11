@@ -83,7 +83,7 @@ import roster_extract
 # Seaded
 # -----------------------------------------------------------------------------
 USER_AGENT = "eesti-veebiarhiveerija/1.0 (+https://github.com/accessone67/eesti-veebiarhiveerija)"
-DEFAULT_CATEGORY = "Avaliku sektori asutused"
+DEFAULT_CATEGORY = "Eesti avalik veeb"
 
 # Domeenid, mida vaikimisi ignoreeritakse (sama poliitika nagu allalaadimisskriptil).
 # Eesti.ee riigiportaal on SPA, mille kontaktandmed laetakse alles brauseris –
