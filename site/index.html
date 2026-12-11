@@ -198,14 +198,12 @@
          <a id="repoLink" href="#" target="_blank" rel="noopener">repositoorium</a><span id="headerLinks"></span></p>
     </div>
     <div class="toolbar">
-      <button id="btnColumns" title="Näita/peida veerge">☰ Veerud</button>
       <button id="btnExport" title="Laadi alla praegune (filtreeritud) vaade CSV-na">⬇ CSV</button>
       <button id="btnCopy" title="Kopeeri link sellele vaatele">🔗 Kopeeri link</button>
       <button id="btnRefresh" title="Laadi andmed uuesti">⟳ Värskenda</button>
       <button id="btnTheme" title="Tume/hele režiim">🌙</button>
     </div>
   </div>
-  <div id="colMenu" class="menu" hidden style="display:none"></div>
 </header>
 
 <main class="wrap">
@@ -353,11 +351,7 @@
     { key: "ajatempel", label: "Ajatempel", always: false, sortable: true },
     { key: "onnestumine", label: "Õnnestumine", always: false, sortable: true }
   ];
-  var hiddenCols = { umbersuunamine: true };
-  try {
-    var savedCols = localStorage.getItem("hiddenCols");
-    if (savedCols) hiddenCols = JSON.parse(savedCols);
-  } catch (e) {}
+  var hiddenCols = {};
 
   // ---------- abifunktsioonid ----------
   function parseCSV(text) {
@@ -1142,22 +1136,6 @@
   }
 
   // ---------- veerud ----------
-  function renderColMenu() {
-    var menu = document.getElementById("colMenu");
-    var html = COLS.filter(function (c) { return !c.always; }).map(function (c) {
-      return '<label><input type="checkbox" data-col="' + c.key + '"' + (hiddenCols[c.key] ? "" : " checked") + "> " + c.label + "</label>";
-    }).join("");
-    menu.innerHTML = html;
-    menu.querySelectorAll("input[data-col]").forEach(function (cb) {
-      cb.addEventListener("change", function () {
-        var k = cb.getAttribute("data-col");
-        if (cb.checked) delete hiddenCols[k]; else hiddenCols[k] = true;
-        try { localStorage.setItem("hiddenCols", JSON.stringify(hiddenCols)); } catch (e) {}
-        renderTable();
-      });
-    });
-  }
-
   // ---------- eksport / kopeeri / värskenda ----------
   function exportCSV() {
     var list = filteredSorted();
@@ -1278,16 +1256,6 @@
     document.getElementById("btnExport").addEventListener("click", exportCSV);
     document.getElementById("btnCopy").addEventListener("click", copyLink);
     document.getElementById("btnRefresh").addEventListener("click", init);
-    document.getElementById("btnColumns").addEventListener("click", function (e) {
-      var m = document.getElementById("colMenu");
-      var shown = m.style.display !== "none";
-      m.style.display = shown ? "none" : "block";
-      e.stopPropagation();
-    });
-    document.addEventListener("click", function (e) {
-      var m = document.getElementById("colMenu");
-      if (m.style.display !== "none" && !m.contains(e.target) && e.target.id !== "btnColumns") m.style.display = "none";
-    });
     window.addEventListener("hashchange", function () { applyHash(); renderTable(); renderChips(); });
   }
 
@@ -1295,7 +1263,6 @@
   function boot() {
     initTheme();
     applyHash();
-    renderColMenu();
     renderFooter();
     wireEvents();
     setSection(section);
