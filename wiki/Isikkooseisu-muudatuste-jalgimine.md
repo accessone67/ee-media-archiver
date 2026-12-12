@@ -24,6 +24,10 @@ struktuurimuutused).
 4. Kui sõrmejälg muutus, kirjutatakse sellest kumulatiivne märge koos
    **Wayback Machine'i viitega** ja **originaallehe lingiga**.
 
+Tuvastus **ei hõlma meediaväljaandeid** (uudised, tele/raadio, ajakirjad) –
+nende toimetus ei ole asutuse personalinimekiri, mida projekt jälgiks. Meedia
+jäetakse vaikimisi alarühma `Meedia` järgi välja.
+
 Wayback Machine'i päringud tehakse projekti Internet Archive'i **API-võtmega**
 (kõrgem limiit, väiksem blokeeringuoht) ja **rahuliku tempoga**
 (≈15 päringut/min), et mitte ületada Wayback Machine'i limiiti ega saada

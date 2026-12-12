@@ -300,6 +300,34 @@ class CsvReadTest(unittest.TestCase):
             self.assertEqual([e["final_url"] for e in entries], ["https://a.ee/kontakt"])
             self.assertEqual(entries[0]["wayback_ts"], "20260101120000")
 
+    def test_is_media_group(self):
+        self.assertTrue(detect.is_media_group("Riik - Meedia - Üleriigilised uudisteportaalid"))
+        self.assertTrue(detect.is_media_group("Maakonnad - Harjumaa - Meedia"))
+        self.assertFalse(detect.is_media_group("Riik - Ministeeriumid"))
+        self.assertFalse(detect.is_media_group(""))
+
+    def test_read_snapshot_entries_skips_media(self):
+        csv = (
+            "nimekiri,kategooria,alarühm,nimetus,url,final_url,ava_koopia_url,olek,ajatempel_eesti,vordle_muudatusi_url,ajalugu_url,onnestumine\n"
+            "master.txt,Eesti avalik veeb,Asutus,Asutus A,https://a.ee,https://a.ee,https://web.archive.org/web/20260101120000/https://a.ee,Värskelt salvestatud,01.01.2026 14:00 EET,,,100\n"
+            "master.txt,Eesti avalik veeb,Riik - Meedia - Üleriigilised uudisteportaalid,Delfi,https://www.delfi.ee/,https://www.delfi.ee/,https://web.archive.org/web/20260101120000/https://www.delfi.ee/,Värskelt salvestatud,01.01.2026 14:00 EET,,,100\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            p = self._write_csv(d, csv)
+            entries = detect.read_snapshot_entries(p, "Eesti avalik veeb")
+            self.assertEqual([e["final_url"] for e in entries], ["https://a.ee"])
+
+    def test_read_snapshot_entries_include_media_flag(self):
+        csv = (
+            "nimekiri,kategooria,alarühm,nimetus,url,final_url,ava_koopia_url,olek,ajatempel_eesti,vordle_muudatusi_url,ajalugu_url,onnestumine\n"
+            "master.txt,Eesti avalik veeb,Asutus,Asutus A,https://a.ee,https://a.ee,https://web.archive.org/web/20260101120000/https://a.ee,Värskelt salvestatud,01.01.2026 14:00 EET,,,100\n"
+            "master.txt,Eesti avalik veeb,Riik - Meedia - Üleriigilised uudisteportaalid,Delfi,https://www.delfi.ee/,https://www.delfi.ee/,https://web.archive.org/web/20260101120000/https://www.delfi.ee/,Värskelt salvestatud,01.01.2026 14:00 EET,,,100\n"
+        )
+        with tempfile.TemporaryDirectory() as d:
+            p = self._write_csv(d, csv)
+            entries = detect.read_snapshot_entries(p, "Eesti avalik veeb", skip_media=False)
+            self.assertEqual(len(entries), 2)
+
     def test_read_all_watched_urls(self):
         with tempfile.TemporaryDirectory() as d:
             p = self._write_csv(d, self.CSV)

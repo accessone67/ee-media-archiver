@@ -37,6 +37,10 @@ Kasutus
     python3 detect_isikkooseis.py --limit 5               # ainult 5 lehte (test)
     python3 detect_isikkooseis.py --max-runtime 1500      # graatsiline peatus + osalised tulemused
     python3 detect_isikkooseis.py --timeout 20            # lühem võrguaeg (vaikimisi 20 s)
+    python3 detect_isikkooseis.py --include-media         # kaasa ka meediaväljaanded
+
+Meediaväljaanded (alarühmas 'Meedia') jäetakse vaikimisi vahele – nende toimetus
+ei ole asutuse personalinimekiri, mida projekt jälgiks.
 
 Timeoutikindlus: skript salvestab tulemusi jooksvalt (--checkpoint-interval,
 vaikimisi 25) ning lõpetab SIGTERM/SIGINT või --max-runtime saabudes graatsiliselt,
@@ -92,11 +96,22 @@ DEFAULT_CATEGORY = "Eesti avalik veeb"
 # toor-Waybacki HTML on tühi ja sellest pole midagi võrrelda.
 IGNORED_DOMAINS = ("eesti.ee",)
 
+# Alarühmade nimetuskomponent, mille korral isikkooseisu EI tuvastata.
+# Meediaväljaanded (uudised, tele/raadio, ajakirjad) pole personalinimekirjadega
+# asutused – nende "isikkooseis" oleks toimetus, mida me ei jälgi.
+MEDIA_GROUP_MARKERS = ("Meedia",)
+
 
 def is_ignored_domain(url: str) -> bool:
     """Kas URL-i host on (või kuulub) ignoreeritud domeeni alla."""
     host = (urllib.parse.urlsplit(url).hostname or "").lower()
     return any(host == d or host.endswith("." + d) for d in IGNORED_DOMAINS)
+
+
+def is_media_group(subgroup: str) -> bool:
+    """Kas alarühm märgib meediaväljaannet (nt 'Riik - Meedia - ...')."""
+    parts = [p.strip() for p in (subgroup or "").split("-")]
+    return any(p in MEDIA_GROUP_MARKERS for p in parts)
 
 
 class RateLimiter:
@@ -632,11 +647,14 @@ def _atomic_write_text(path: str, text: str) -> None:
 # -----------------------------------------------------------------------------
 # Sisendi lugemine
 # -----------------------------------------------------------------------------
-def read_snapshot_entries(csv_path: str, category: str, skip_ignored: bool = True) -> list[dict]:
+def read_snapshot_entries(csv_path: str, category: str, skip_ignored: bool = True,
+                          skip_media: bool = True) -> list[dict]:
     """Loeb snapshots.csv-st ainult eduka Wayback-URL-iga kategooria lehed.
 
     `skip_ignored=True` jätab vahele IGNORED_DOMAINS-is olevad domeenid (nt
     eesti.ee riigiportaal, mis on SPA ja toor-HTML-is tühi).
+    `skip_media=True` jätab vahele meediaväljaanded (alarühmas 'Meedia') –
+    nende toimetust ei jälgita isikkooseisuna.
     """
     entries = []
     with open(csv_path, encoding="utf-8-sig", newline="") as fh:
@@ -650,6 +668,8 @@ def read_snapshot_entries(csv_path: str, category: str, skip_ignored: bool = Tru
             if not final_url.startswith("http"):
                 continue
             if skip_ignored and is_ignored_domain(final_url):
+                continue
+            if skip_media and is_media_group(row.get("alarühm") or ""):
                 continue
             entries.append({
                 "nimetus": (row.get("nimetus") or "").strip() or final_url,
@@ -1184,6 +1204,8 @@ def main() -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--no-default-ignore", action="store_true",
                     help="ära ignoreeri vaikimisi domeene (nt eesti.ee)")
+    ap.add_argument("--include-media", action="store_true",
+                    help="kaasa ka meediaväljaanded (vaikimisi jäetakse need isikkooseisu tuvastusest välja)")
     ap.add_argument("--local-current", default=None, help="kohalik praeguse päeva HTML-kaust (test)")
     ap.add_argument("--local-previous", default=None, help="kohalik eelmise päeva HTML-kaust (test)")
     args = ap.parse_args()
@@ -1208,7 +1230,9 @@ def main() -> int:
             args.local_current, args.local_previous, args.snapshots_csv)
     else:
         current = read_snapshot_entries(
-            args.snapshots_csv, args.category, skip_ignored=not args.no_default_ignore)
+            args.snapshots_csv, args.category,
+            skip_ignored=not args.no_default_ignore,
+            skip_media=not args.include_media)
         previous = {}
 
     total_watched = len(current)

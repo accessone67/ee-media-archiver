@@ -19,12 +19,13 @@ kodanikukontrollis kasutada.
 
 ## snapshots.csv veergude kirjeldus
 
-Exceli tabelis on 14 veergu. Siin on igaühe selgitus ja näidisväärtus.
+Exceli tabelis on 15 veergu. Siin on igaühe selgitus ja näidisväärtus.
 
 | Veerg | Selgitus | Näidisväärtus |
 |---|---|---|
 | `nimekiri` | Millisest nimekirjast leht pärineb: põhinimekiri või kogukonna nimekiri. | `master.txt` |
-| `kategooria` | Valdkond, kuhu leht kuulub (näiteks meedia, omavalitsus, ministeerium). | `Kohalikud omavalitsused` |
+| `kategooria` | Põhikategooria (nimekirja tippsektsioon), kuhu leht kuulub. | `Eesti avalik veeb` |
+| `alarühm` | Alarühm nimekirjas, nt meedia, omavalitsus, ministeerium; media puhul sisaldab `Meedia`. | `Riik - Meedia - Üleriigilised uudisteportaalid` |
 | `nimetus` | Inimloetav asutuse või väljaande nimi. | `Riigikohus` |
 | `url` | Algne jälgitav aadress. | `https://www.riigikohus.ee/et/kontaktid` |
 | `final_url` | Lõplik aadress pärast kõiki ümbersuunamisi; kui ümbersuunamisi pole, on sama mis `url`. | `https://www.riigikohus.ee/et/kontaktid` |

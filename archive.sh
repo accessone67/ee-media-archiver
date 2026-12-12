@@ -1589,20 +1589,21 @@ xml_escape() {
 # Ekspordifailid ajakirjandusele ja kogukonnale
 # -----------------------------------------------------------------------------
 write_csv() {
-  local tmp rows u file cat name final wayback unix redirect olek ee ut
+  local tmp rows u file cat sub name final wayback unix redirect olek ee ut
   local ava changes history rec rest
   local srec attempts successes pct ok_fraktsioon
   tmp="$(mktemp "$(dirname "${CSV_FILE}")/.csv.XXXXXX")"
   rows="$(mktemp "$(dirname "${CSV_FILE}")/.csvrows.XXXXXX")"
 
   printf '\xEF\xBB\xBF' > "${tmp}"
-  csv_row "nimekiri" "kategooria" "nimetus" "url" "final_url" "umbersuunamine" "olek" "ajatempel_eesti" "ajatempel_utc" "ava_koopia_url" "vordle_muudatusi_url" "ajalugu_url" "onnestumine_protsent" "onnestumine" >> "${tmp}"
+  csv_row "nimekiri" "kategooria" "alarühm" "nimetus" "url" "final_url" "umbersuunamine" "olek" "ajatempel_eesti" "ajatempel_utc" "ava_koopia_url" "vordle_muudatusi_url" "ajalugu_url" "onnestumine_protsent" "onnestumine" >> "${tmp}"
 
   : > "${rows}"
   for u in "${!ACTIVE_URLS[@]}"; do
     file="${ACTIVE_URLS[$u]}"
     cat="${URL_CATEGORY[$u]:-}"
     [[ -z "${cat}" ]] && cat="Muu"
+    sub="${URL_GROUP[$u]:-}"
     name="${URL_LABEL[$u]:-$(default_label "${u}")}"
 
     wayback=""; final="${u}"; unix=""; olek="Ootel"
@@ -1653,7 +1654,7 @@ write_csv() {
       fi
     fi
 
-    csv_row "${file}" "${cat}" "${name}" "${u}" "${final}" "${redirect}" "${olek}" "${ee}" "${ut}" "${ava}" "${changes}" "${history}" "${pct}" "${ok_fraktsioon}" >> "${rows}"
+    csv_row "${file}" "${cat}" "${sub}" "${name}" "${u}" "${final}" "${redirect}" "${olek}" "${ee}" "${ut}" "${ava}" "${changes}" "${history}" "${pct}" "${ok_fraktsioon}" >> "${rows}"
   done
 
   LC_ALL=C sort "${rows}" >> "${tmp}"

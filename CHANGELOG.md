@@ -53,6 +53,11 @@ standardit.
   kasutud kordused põletasid varem kogu jooksu eelarve (üks jooks jõudis vaid
   31/785 leheni). Lisaks prindib skript nüüd iga õnnestunud lehe kohta
   `✓ <nimetus>`, sest varem olid logis näha ainult tõrked.
+- **Isikkooseisu tuvastust ei tehta meediaväljaannetele** – `snapshots.csv`
+  sai uue `alarühm` veeru ning `detect_isikkooseis.py` jätab vaikimisi vahele
+  lehed, mille alarühm sisaldab `Meedia` (uudised, tele/raadio, ajakirjad).
+  Meedia toimetus ei ole personalinimekiri, mida projekt jälgiks. Vajadusel
+  saab meedia taas sisse lülitada lipuga `--include-media`.
 
 ### Lisatud
 
