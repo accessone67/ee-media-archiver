@@ -1,11 +1,11 @@
 {
   "repository": "accessone67/eesti-veebiarhiveerija",
-  "generated_at_utc": "2026-12-12T17:59:58Z",
-  "generated_at_eest": "12.12.2026 20:00 EET",
+  "generated_at_utc": "2026-12-12T19:36:24Z",
+  "generated_at_eest": "12.12.2026 21:36 EET",
   "next_check_eest": "13.12.2026 03:41 EET",
   "run_status": "Täielik",
   "last_run": {
-    "duration_seconds": 964,
+    "duration_seconds": 1038,
     "success": 0,
     "failed": 18,
     "queued": 0,
@@ -15,7 +15,7 @@
   },
   "totals": {
     "first_run_utc": "2026-12-07T18:01:01Z",
-    "total_runs": 10,
+    "total_runs": 11,
     "total_snapshots": 2519,
     "healthy_streak": 0
   },
