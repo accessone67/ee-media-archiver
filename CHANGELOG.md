@@ -37,6 +37,13 @@ standardit.
   võtmed, mida kasutab `archive.sh`) ja töövoog käivitab selle
   `--workers 1 --delay 4.0` (≈15 päringut/min). Võtmete puudumisel või
   aegumisel langeb skript automaatselt anonüümsele režiimile.
+- **Jooks ei lähe enam punaseks väikese jääkpartii pärast** – `archive.sh`
+  tervisekontroll (`exit 1`) käivitub nüüd ainult siis, kui KOGU aktiivne
+  nimekiri vajas arhiveerimist ja ükski snapshot ei õnnestunud ega jäänud
+  järjekorda. Kui vaid üksikud eelmiste jooksude jäägid ebaõnnestuvad ajutiselt
+  (nt Waybacki rate-limit), jääb jooks roheliseks ja need lehed proovitakse
+  järgmises jooksus uuesti. Lisaks logib `poll_capture_once` nüüd SPN2
+  `status: error` põhjuse, et sellised juhtumid oleksid logist diagnoositavad.
 
 ### Lisatud
 

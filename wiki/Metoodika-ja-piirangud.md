@@ -58,6 +58,11 @@ kas mõne asutuse **isikkooseis** (kontaktide/personali nimekiri) on muutunud:
   proovib süsteem hiljem uuesti ega märgi lehte kadunuks. Jooksu lõpus proovitakse
   ajutiselt ebaõnnestunud lehti veel üks kord uuesti; püsivaid linkivigu ja
   tulemüüri/`robots.txt` blokeeringuid uuesti ei proovita.
+- **Jooksu tervisekontroll on konservatiivne** – jooks läheb punaseks ainult
+  siis, kui kogu aktiivne nimekiri vajas arhiveerimist ja ükski leht ei
+  õnnestunud ega jäänud järjekorda. Üksikute eelmiste jooksude jääkide ajutine
+  ebaõnnestumine jätab jooksu roheliseks; tõrked on endiselt `STATUS.md`-s näha
+  ja lehti proovitakse järgmises jooksus uuesti.
 - **Püsiva vea korral paus** – kui leht ebaõnnestub korduvalt (6 järjestikust
   kontrolli, ligikaudu 6 päeva), pannakse see automaatselt pausile.
 - **Taastamiskatse** – pausil olevaid lehti proovitakse pärast vähemalt **7 päeva**

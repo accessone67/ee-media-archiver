@@ -861,6 +861,7 @@ poll_capture_once() {
     status_ext=$(jq -r '.status_ext // empty' "${BODY_FILE}")
     message=$(jq -r '.message // empty' "${BODY_FILE}")
     G_ERR="Snapshoti viga: ${status_ext:-${message:-teadmata}}"
+    echo "    Snapshoti viga: ${status_ext:-${message:-teadmata}}"
     classify_error "${status_ext}"
     rc=$?
     G_COUNT=0
@@ -2894,9 +2895,14 @@ echo "Olek: ${RUN_STATUS}"
 echo "Failid: ${STATE_FILE} | ${DEAD_FILE} | ${LAST_FILE} | ${STATUS_FILE}"
 echo "Ekspordid: ${CSV_FILE} | ${XML_FILE} | ${JSON_FILE}"
 
-# Tervisekontroll: kui tööd oli, aga ükski snapshot ei õnnestunud ega jäänud
-# järjekorda, siis teavita sellest GitHub Actions'i annotatsiooniga.
-if (( TOTAL_URLS > 0 && SUCCESS == 0 && QUEUED == 0 )); then
+# Tervisekontroll: jooks läheb punaseks AINULT siis, kui kogu aktiivne nimekiri
+# vajas täna arhiveerimist ja ükski snapshot ei õnnestunud ega jäänud järjekorda
+# – see viitab süsteemsele veale (nt Wayback täiesti maas). Kui aga ainult väike
+# osa (eelmiste jooksude jäägid) ebaõnnestus ajutiselt, EI tohi kogu jooks
+# punaseks minna: need lehed proovitakse järgmises jooksus uuesti ja STATUS.md
+# kajastab tõrget niikuinii. (Jälgime seda, sest punane jooks pärsib ka
+# schedule-watchdog'i taastamist ~6 tunniks.)
+if (( TOTAL_URLS > 0 && SUCCESS == 0 && QUEUED == 0 && TOTAL_URLS == TOTAL_ACTIVE )); then
   echo "::error::Arhiveerimine ebaõnnestus täielikult: ${TOTAL_URLS} URL-i, 0 õnnestumist (olek: ${RUN_STATUS})." >&2
   exit 1
 fi

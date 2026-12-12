@@ -253,6 +253,11 @@ veel, et jooks ei tööta.
 - **Taastamiskatse** – jooksu lõpus proovitakse ajutiselt ebaõnnestunud lehti
   (taristuviga, rate-limit, pending-timeout) üks kord uuesti; püsivaid linkivigu
   ja tulemüüri/`robots.txt` blokeeringuid uuesti ei proovita.
+- **Jooksu tervisekontroll** – jooks läheb punaseks ainult siis, kui **kogu**
+  aktiivne nimekiri vajas arhiveerimist ja ükski leht ei õnnestunud ega jäänud
+  järjekorda. Kui vaid üksikud eelmiste jooksude jäägid ebaõnnestuvad ajutiselt
+  (nt Waybacki rate-limit), jääb jooks roheliseks ja need lehed proovitakse
+  järgmises jooksus uuesti.
 - **Duplikaadid** – `dedupe.sh` eemaldab korduvad URL-id igal jooksul
   (single-pass, atomaarne; esimene kirje jääb alles).
 - **Kategooriad ja nimetused** – nimekirjad toetavad kolme taset
