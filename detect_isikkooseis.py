@@ -61,9 +61,11 @@ import hashlib
 import html
 import json
 import os
+import random
 import re
 import shutil
 import signal
+import ssl
 import subprocess
 import sys
 import threading
@@ -112,6 +114,26 @@ def is_media_group(subgroup: str) -> bool:
     """Kas alarühm märgib meediaväljaannet (nt 'Riik - Meedia - ...')."""
     parts = [p.strip() for p in (subgroup or "").split("-")]
     return any(p in MEDIA_GROUP_MARKERS for p in parts)
+
+
+def _skip_if_checked_today(prev_row: dict | None, wayback_ts: str,
+                           today_utc: str) -> bool:
+    """Kas leht tuleb selles jooksus vahele jätta (juba täna tehtud).
+
+    Sama loogika nagu `archive.sh` ööpäevane tsükkel: ankur on **UTC
+    kalendripäeval**, mitte libiseval 24 h aknal (libisev aken triivib).
+    Leht on "täna juba tehtud", kui tema viimane edukas kontroll
+    (`viimane_kontroll_iso`) jääb tänasesse UTC päeva. Lisaks kehtib
+    idempotentsus: sama hetktõmmist ei võrrelda kunagi uuesti.
+    """
+    if prev_row is None:
+        return False
+    if (prev_row.get("wayback_ts") or "") == (wayback_ts or ""):
+        return True
+    checked_iso = (prev_row.get("viimane_kontroll_iso") or "").strip()
+    if checked_iso and checked_iso[:10] == today_utc:
+        return True
+    return False
 
 
 class RateLimiter:
@@ -343,16 +365,76 @@ def _is_connection_refused(err: Exception) -> bool:
     return False
 
 
+def _is_ssl_handshake_error(err: Exception) -> bool:
+    """Kas tegu on TLS-kätluse tõrkega (nt 'handshake operation timed out').
+
+    Ka see on ühenduse loomise tõrge, mitte lehe sisu probleem – seda ei tasu
+    samas jooksus korduvalt uuesti proovida.
+    """
+    if isinstance(err, urllib.error.URLError):
+        return isinstance(err.reason, ssl.SSLError)
+    return isinstance(err, ssl.SSLError)
+
+
+def _should_fail_fast(err: Exception) -> bool:
+    """Ühenduse loomise tõrked → ära põleta eelarvet kasututele kordustele."""
+    return _is_connection_refused(err) or _is_ssl_handshake_error(err)
+
+
+def _failure_kind(err: Exception | None) -> str:
+    """Liigitab vea lühikeseks sildiks (ainult diagnostika jaoks)."""
+    if err is None:
+        return "unknown"
+    if isinstance(err, urllib.error.HTTPError):
+        return "http_%d" % err.code
+    if isinstance(err, urllib.error.URLError):
+        reason = err.reason
+        if isinstance(reason, ConnectionRefusedError) or (
+                isinstance(reason, OSError) and getattr(reason, "errno", None) == 111):
+            return "connection_refused"
+        if isinstance(reason, ssl.SSLError):
+            return "ssl_handshake"
+        if isinstance(reason, TimeoutError):
+            return "timeout"
+        return "url_error"
+    if isinstance(err, ssl.SSLError):
+        return "ssl_handshake"
+    if isinstance(err, TimeoutError):
+        return "timeout"
+    return "other"
+
+
+# Veatüüpide loendurid (AINULT arvud, mitte lehe sisu ega isikuandmed).
+_FAILURE_COUNTS: dict[str, int] = {}
+_FAILURE_LOCK = threading.Lock()
+
+
+def _count_failure(kind: str) -> None:
+    with _FAILURE_LOCK:
+        _FAILURE_COUNTS[kind] = _FAILURE_COUNTS.get(kind, 0) + 1
+
+
+def _failure_summary() -> str:
+    with _FAILURE_LOCK:
+        if not _FAILURE_COUNTS:
+            return "tõrkeid: 0"
+        parts = sorted(_FAILURE_COUNTS.items(), key=lambda kv: -kv[1])
+        return "tõrkeid: " + ", ".join("%s=%d" % (k, v) for k, v in parts)
+
+
 def http_get(url: str, timeout: int, retries: int = 4, delay: float = 4.0,
-             limiter: "RateLimiter | None" = None) -> bytes | None:
+             limiter: "RateLimiter | None" = None, budget: float = 90.0) -> bytes | None:
     """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine).
 
-    Ajutisi tõrkeid (429/5xx, connection refused, timeout) korratakse kasvava
-    taganemisega. Järjestikused tõrked käivitavad kaitselüliti (vt RateLimiter),
-    mis paneb pikema pausi, et mitte uputada hetkeks maas olevat serverit.
+    Ajutisi tõrkeid (429/5xx, 403, timeout) korratakse kasvava taganemisega
+    (koos jitter'iga). Ühenduse loomise tõrked (connection refused, TLS-kätlus)
+    ebaõnnestuvad kiiresti – neid ei korrata samas jooksus. Järjestikused tõrked
+    käivitavad kaitselüliti (vt RateLimiter). Kogu katse on piiratud `budget`
+    sekundiga, et ükski leht ei sööks ebaproportsionaalselt aega.
     """
     last_err: Exception | None = None
     use_auth = bool(_auth_header())
+    started = time.monotonic()
     for attempt in range(retries):
         if limiter is not None:
             limiter.acquire()
@@ -373,18 +455,16 @@ def http_get(url: str, timeout: int, retries: int = 4, delay: float = 4.0,
             if e.code == 401 and use_auth:
                 use_auth = False
                 continue
-            # 429/5xx on taristu – proovi uuesti; 403/404 jätame rahule.
-            if e.code not in (429, 500, 502, 503, 504):
-                return None
+            # 403/429/5xx on taristu – proovi uuesti; 404/410/451 jätame rahule.
+            if e.code not in (403, 429, 500, 502, 503, 504):
+                break
             if e.code == 429 and limiter is not None:
                 limiter.penalize(delay * (attempt + 1) * 2)
         except Exception as e:  # URLError (sh connection refused), timeout jne
             last_err = e
-            refused = _is_connection_refused(e)
-            # Kui urllib sai ühenduse keelamise (nt Waybacki soft-ban), proovi
-            # sama päringut esimesel katsel korra curl-iga – sama transport,
-            # mida kasutab archive.sh. See on nii parandus kui diagnostika:
-            # logist on näha, kas curl jõuab läbi seal, kus urllib ei jõudnud.
+            # Kui urllib sai ühenduse loomise tõrke (soft-ban/TLS), proovi sama
+            # päringut esimesel katsel korra curl-iga – sama transport, mida
+            # kasutab archive.sh. Logist on näha, kas curl jõuab läbi.
             if attempt == 0:
                 curled = _curl_get(url, timeout)
                 if curled is not None:
@@ -392,10 +472,9 @@ def http_get(url: str, timeout: int, retries: int = 4, delay: float = 4.0,
                     if limiter is not None:
                         limiter.register_success()
                     return _decode_content(curled)
-            # Connection refused on IP-blokk, mitte hetkeline kõikumine:
-            # ära põleta jooksu eelarvet kasutute korduskatsete + kaitselüliti
-            # pausidega – jäta see leht järgmisse jooksu ja liigu edasi.
-            if refused:
+            # Ühenduse loomise tõrge on IP-blokk/TLS-tõrge, mitte hetkeline
+            # kõikumine: ära põleta eelarvet kasututele kordustele.
+            if _should_fail_fast(e):
                 break
 
         # Ajutine tõrge: loenda järjestikused tõrked ja vajadusel rakenda
@@ -403,9 +482,13 @@ def http_get(url: str, timeout: int, retries: int = 4, delay: float = 4.0,
         if limiter is not None:
             limiter.register_failure()
             limiter.maybe_circuit_break()
+        if time.monotonic() - started > budget:
+            break
         if attempt < retries - 1:
-            time.sleep(min(30.0, delay * (2 ** attempt)))
+            # Jitter väldib sünkroonset uuesti-tabamist (thundering herd).
+            time.sleep(min(30.0, delay * (2 ** attempt)) * random.uniform(0.7, 1.3))
 
+    _count_failure(_failure_kind(last_err))
     sys.stderr.write("  ! allalaadimine ebaõnnestus: %s (%s)\n" % (url, last_err))
     return None
 
@@ -427,9 +510,16 @@ def cdx_previous(final_url: str, current_ts: str, timeout: int,
                  delay: float = 0.5, limiter: "RateLimiter | None" = None) -> tuple[str, str] | None:
     """Leiab CDX API-st kõige värskema õnnestunud hetktõmmise ENNE current_ts.
 
-    Tagastab (wayback_ts, original) või None.
+    Tagastab (wayback_ts, original) või None. Tulemus hoitakse vahemälus
+    (AINULT URL + ajatemplid), et esimesel jooksul CDX-päringuid mitte korrata.
     """
-    q = urllib.parse.quote(strip_fragment(final_url), safe="")
+    key = strip_fragment(final_url)
+    with _CDX_CACHE_LOCK:
+        cached = _CDX_CACHE.get(key)
+    if cached is not None:
+        return cached
+
+    q = urllib.parse.quote(key, safe="")
     url = ("https://web.archive.org/cdx/search/cdx?url=%s&output=json"
            "&fl=timestamp,original&filter=statuscode:200&limit=-5" % q)
     data = http_get(url, timeout, retries=4, delay=delay, limiter=limiter)
@@ -447,6 +537,8 @@ def cdx_previous(final_url: str, current_ts: str, timeout: int,
             continue
         ts, original = str(row[0]), str(row[1])
         if ts.isdigit() and ts < current_ts and original.startswith("http"):
+            with _CDX_CACHE_LOCK:
+                _CDX_CACHE[key] = (ts, original)
             return ts, original
     return None
 
@@ -573,6 +665,46 @@ def save_baseline(path: str, data: dict[str, dict]) -> None:
                 b["ametite_sha"], int(b["isikute_arv"] or 0), b["meetod"],
                 b["viimane_kontroll_iso"]))
     os.replace(tmp, path)
+
+
+# -----------------------------------------------------------------------------
+# CDX vahemälu (AINULT URL-id + ajatemplid – MITTE isikuandmed ega lehe HTML).
+# Väldib kallite CDX-päringute kordamist esimesel jooksul (baasi veel pole).
+# -----------------------------------------------------------------------------
+CDX_CACHE_HEADER = (
+    "# final_url<TAB>wayback_ts<TAB>original\n"
+    "# AINULT arhiveeritavate lehtede URL-id ja Waybacki ajatemplid – isikuandmeid ei salvestata.\n"
+)
+
+
+def load_cdx_cache(path: str) -> dict[str, tuple[str, str]]:
+    out: dict[str, tuple[str, str]] = {}
+    if not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8") as fh:
+        for line in fh:
+            if not line.strip() or line.startswith("#"):
+                continue
+            cols = line.rstrip("\n").split("\t")
+            if len(cols) >= 3 and cols[0].startswith("http"):
+                out[cols[0]] = (cols[1], cols[2])
+    return out
+
+
+def save_cdx_cache(path: str, data: dict[str, tuple[str, str]]) -> None:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(CDX_CACHE_HEADER)
+        for url in sorted(data):
+            ts, orig = data[url]
+            fh.write("%s\t%s\t%s\n" % (url, ts, orig))
+    os.replace(tmp, path)
+
+
+# Käesoleva jooksu vahemälu (laetakse main() alguses, salvestatakse lõpus).
+_CDX_CACHE: dict[str, tuple[str, str]] = {}
+_CDX_CACHE_LOCK = threading.Lock()
 
 
 def baseline_row(url: str, wayback_ts: str, fp: dict) -> dict:
@@ -1181,6 +1313,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Tuvasta isikkooseisu muutused Waybacki hetktõmmistelt.")
     ap.add_argument("--snapshots-csv", default="exports/snapshots.csv")
     ap.add_argument("--baseline", default="state/roster-baseline.tsv")
+    ap.add_argument("--cdx-cache", default="state/roster-cdx-cache.tsv",
+                    help="CDX tulemuste vahemälu (ainult URL-id + ajatemplid)")
     ap.add_argument("--changelog", default="ISIKKOOSEIS-MUUDATUSED.md")
     ap.add_argument("--json", default="exports/roster-muudatused.json")
     ap.add_argument("--rss", default="exports/roster-muudatused.xml")
@@ -1224,6 +1358,10 @@ def main() -> int:
     existing_ids = {it.get("id") for it in history.get("items", []) if it.get("id")}
     new_items: list[dict] = []
 
+    # CDX vahemälu (ainult URL-id + ajatemplid) laetakse jooksu alguses.
+    global _CDX_CACHE
+    _CDX_CACHE = load_cdx_cache(args.cdx_cache)
+
     # 1) Sisend: tootmisrežiim (CSV + Wayback) või kohalik testimisrežiim.
     if args.local_current:
         current, previous = read_local_entries(
@@ -1246,13 +1384,18 @@ def main() -> int:
     #     kontrollitud – neid ei laadi uuesti alla. See muudab tuvastuse
     #     idempotentseks ja laseb kolme ööpäevase jooksu peale kogu nimekirja
     #     lõpuni läbi töötada ka siis, kui üks jooks ajapiirangusse jääb.
+    #
+    #     Lisaks jäetakse vahele lehed, millel on juba TÄNA (UTC kalendripäev)
+    #     üks edukas kontroll tehtud (baseline'i `viimane_kontroll_iso`) – sama
+    #     kalendripäeva ankur nagu archive.sh arhiveerimistsüklis. Iga leht saab
+    #     ööpäevas ühe eduka kontrolli ja juba tehtud lehti uuesti alla ei laeta.
     already_done = 0
     if not args.local_current:
         todo = []
+        today_utc = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         for entry in current:
-            prev_row = baseline.get(entry["final_url"])
-            if (prev_row is not None
-                    and (prev_row.get("wayback_ts") or "") == (entry.get("wayback_ts") or "")):
+            if _skip_if_checked_today(baseline.get(entry["final_url"]),
+                                      entry.get("wayback_ts") or "", today_utc):
                 already_done += 1
                 continue
             todo.append(entry)
@@ -1402,6 +1545,8 @@ def main() -> int:
     changed = 0
     skipped = 0
     checkpoint_every = max(1, args.checkpoint_interval)
+    checkpoint_interval_sec = 300.0  # ka aja järgi: iga 5 min, kui ridu vähe
+    last_checkpoint = time.monotonic()
 
     if args.workers > 1 and not args.local_current:
         # Libiseva aknaga paralleeltöö: korraga lendu <= workers päringut, nii et
@@ -1437,8 +1582,10 @@ def main() -> int:
                     nxt = next(idx_iter, None)
                     if nxt is not None and not should_stop():
                         pending[ex.submit(analyze_entry, current[nxt], baseline, previous, args, limiter)] = nxt
-                if processed and processed % checkpoint_every == 0:
+                if processed and (processed % checkpoint_every == 0
+                                  or time.monotonic() - last_checkpoint >= checkpoint_interval_sec):
                     checkpoint()
+                    last_checkpoint = time.monotonic()
         finally:
             # Ära jää ootama järelejäänud töid: tühista järjekord. Lendu jäänud
             # lõimud lõpetavad taustal (nad ei puuduta baasi/ajalugu).
@@ -1456,8 +1603,9 @@ def main() -> int:
             if s:
                 skipped += 1
             processed += 1
-            if processed % checkpoint_every == 0:
+            if processed % checkpoint_every == 0 or time.monotonic() - last_checkpoint >= checkpoint_interval_sec:
                 checkpoint()
+                last_checkpoint = time.monotonic()
 
     if should_stop() and processed < len(current):
         print("Ajapiirang/signaal – lõpetasin graatsiliselt (töödeldud %d/%d)." % (processed, len(current)))
@@ -1503,6 +1651,7 @@ def main() -> int:
     else:
         save_baseline(args.baseline, baseline)
         save_history(args.json, history)
+        save_cdx_cache(args.cdx_cache, _CDX_CACHE)
         _atomic_write_text(
             args.changelog,
             render_md(history, feed_url, tracked=total_watched, repo_url=repo_url))
@@ -1513,6 +1662,7 @@ def main() -> int:
 
     print("Töödeldud lehti: %d | juba kontrollitud: %d | muutusi: %d | kahtlaseid/vahele jäetud: %d" % (
         processed, already_done, changed, skipped))
+    print("Veatüübid: %s" % _failure_summary())
 
     # GitHub Actions'i step-summary nähtavuseks.
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -1524,6 +1674,7 @@ def main() -> int:
                 fh.write("- Juba kontrollitud (eelmistest jooksudest): %d\n" % already_done)
                 fh.write("- Muutusi: %d\n" % changed)
                 fh.write("- Kahtlaseid/vahele jäetud: %d\n" % skipped)
+                fh.write("- Veatüübid: %s\n" % _failure_summary())
                 muutused = [i for i in new_items if i.get("staatus") == "muutus"]
                 if muutused:
                     fh.write("\n### Tuvastatud muutused\n\n")

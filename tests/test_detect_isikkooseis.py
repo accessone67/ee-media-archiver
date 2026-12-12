@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """detect_isikkooseis.py ühiktestid (käivitamine: python3 -m unittest discover -s tests)."""
 import gzip
-import hashlib
 import json
 import os
+import ssl
 import sys
 import tempfile
 import unittest
@@ -241,6 +241,13 @@ class PersistenceTest(unittest.TestCase):
     def test_baseline_missing_file(self):
         self.assertEqual(detect.load_baseline("/puudub/baseline.tsv"), {})
 
+    def test_cdx_cache_roundtrip(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "cdx.tsv")
+            detect.save_cdx_cache(p, {"https://naide.ee": ("20260101120000", "https://naide.ee/")})
+            loaded = detect.load_cdx_cache(p)
+            self.assertEqual(loaded["https://naide.ee"], ("20260101120000", "https://naide.ee/"))
+
     def test_history_roundtrip(self):
         with tempfile.TemporaryDirectory() as d:
             p = os.path.join(d, "history.json")
@@ -342,6 +349,38 @@ class CsvReadTest(unittest.TestCase):
             lookup = detect.read_status_lookup(p)
             self.assertEqual(lookup["https://a.ee/kontakt"]["olek"], "Värskelt salvestatud")
             self.assertEqual(lookup["https://a.ee/kontakt"]["onnestumine"], "100")
+
+
+# ---------------------------------------------------------------------------
+# 24 h vahelejätmine (üks edukas jooks lehe kohta päevas)
+# ---------------------------------------------------------------------------
+class SkipCheckedTest(unittest.TestCase):
+    TODAY = "2026-01-02"
+
+    def test_no_previous(self):
+        self.assertFalse(detect._skip_if_checked_today(None, "20260102120000", self.TODAY))
+
+    def test_same_snapshot_skipped(self):
+        prev = {"wayback_ts": "20260102120000", "viimane_kontroll_iso": "2020-01-01T00:00:00Z"}
+        self.assertTrue(detect._skip_if_checked_today(prev, "20260102120000", self.TODAY))
+
+    def test_checked_today_skipped(self):
+        prev = {"wayback_ts": "20260101120000", "viimane_kontroll_iso": "2026-01-02T06:00:00Z"}
+        self.assertTrue(detect._skip_if_checked_today(prev, "20260102120000", self.TODAY))
+
+    def test_checked_yesterday_not_skipped(self):
+        # Kalendripäeva ankur: eile (isegi 23:59) tehtud kontroll EI blokeeri
+        # tänast jooksu – iga leht saab uue kontrolli uuel UTC päeval.
+        prev = {"wayback_ts": "20260101120000", "viimane_kontroll_iso": "2026-01-01T23:59:00Z"}
+        self.assertFalse(detect._skip_if_checked_today(prev, "20260102120000", self.TODAY))
+
+    def test_empty_checked_iso_not_skipped(self):
+        prev = {"wayback_ts": "20260101120000", "viimane_kontroll_iso": ""}
+        self.assertFalse(detect._skip_if_checked_today(prev, "20260102120000", self.TODAY))
+
+    def test_invalid_checked_iso_not_skipped(self):
+        prev = {"wayback_ts": "20260101120000", "viimane_kontroll_iso": "pole-kuupäev"}
+        self.assertFalse(detect._skip_if_checked_today(prev, "20260102120000", self.TODAY))
 
 
 # ---------------------------------------------------------------------------
@@ -465,6 +504,12 @@ class RenderTest(unittest.TestCase):
 # Võrguabi (mockitud)
 # ---------------------------------------------------------------------------
 class NetworkTest(unittest.TestCase):
+    def setUp(self):
+        # Testide isoleerimiseks: CDX vahemälu ja vealoendurid ei tohi
+        # ühest testist teise lekkida.
+        detect._CDX_CACHE.clear()
+        detect._FAILURE_COUNTS.clear()
+
     def _ok(self, data: bytes):
         resp = mock.MagicMock()
         resp.__enter__.return_value.read.return_value = data
@@ -532,6 +577,33 @@ class NetworkTest(unittest.TestCase):
         self.assertEqual(urlopen.call_count, 1)
         curl_get.assert_called_once()
         sleep.assert_not_called()
+
+    @mock.patch("detect_isikkooseis.time.sleep")
+    @mock.patch("detect_isikkooseis.urllib.request.urlopen")
+    def test_http_get_403_retries(self, urlopen, sleep):
+        urlopen.side_effect = [self._http_err(403), self._ok(b"abc")]
+        self.assertEqual(detect.http_get("https://naide.ee", timeout=10, retries=2, delay=0.01), b"abc")
+
+    @mock.patch("detect_isikkooseis.time.sleep")
+    @mock.patch("detect_isikkooseis._curl_get")
+    @mock.patch("detect_isikkooseis.urllib.request.urlopen")
+    def test_http_get_ssl_handshake_fails_fast(self, urlopen, curl_get, sleep):
+        urlopen.side_effect = detect.urllib.error.URLError(ssl.SSLError("handshake operation timed out"))
+        curl_get.return_value = None
+        self.assertIsNone(detect.http_get("https://naide.ee", timeout=10, retries=2, delay=0.01))
+        self.assertEqual(urlopen.call_count, 1)
+        sleep.assert_not_called()
+
+    def test_failure_kind_connection_refused(self):
+        err = detect.urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+        self.assertEqual(detect._failure_kind(err), "connection_refused")
+
+    def test_failure_kind_ssl_handshake(self):
+        err = detect.urllib.error.URLError(ssl.SSLError("handshake operation timed out"))
+        self.assertEqual(detect._failure_kind(err), "ssl_handshake")
+
+    def test_failure_kind_http(self):
+        self.assertEqual(detect._failure_kind(self._http_err(404)), "http_404")
 
     @mock.patch("detect_isikkooseis.http_get")
     def test_download_snapshot_rejects_missing_marker(self, http_get):
@@ -661,6 +733,7 @@ class MainLocalTest(unittest.TestCase):
                         ["Jüri Tamm", "Mari Kask"])
 
             baseline = os.path.join(d, "baseline.tsv")
+            cdx_cache = os.path.join(d, "cdx-cache.tsv")
             jfile = os.path.join(d, "history.json")
             rss = os.path.join(d, "feed.xml")
             md = os.path.join(d, "CHANGELOG.md")
@@ -669,6 +742,7 @@ class MainLocalTest(unittest.TestCase):
                 "--local-current", cur,
                 "--local-previous", prev,
                 "--baseline", baseline,
+                "--cdx-cache", cdx_cache,
                 "--json", jfile,
                 "--rss", rss,
                 "--changelog", md,

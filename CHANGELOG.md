@@ -58,6 +58,24 @@ standardit.
   lehed, mille alarühm sisaldab `Meedia` (uudised, tele/raadio, ajakirjad).
   Meedia toimetus ei ole personalinimekiri, mida projekt jälgiks. Vajadusel
   saab meedia taas sisse lülitada lipuga `--include-media`.
+- **Üks edukas tuvastusjooks lehe kohta ööpäevas (UTC kalendripäeva ankur)** –
+  `detect_isikkooseis.py` jätab nüüd vahele lehed, millel on juba **täna**
+  (UTC kalendripäev) üks edukas kontroll tehtud (baseline'i
+  `viimane_kontroll_iso`) – sama kalendripäeva ankur nagu `archive.sh`
+  arhiveerimistsüklis, mitte libisev 24 h aken. Lisaks kehtib sama hetktõmmise
+  idempotentsus. Nii ei laeta juba tehtud lehti uuesti alla, kui töövoog käib
+  päevas mitu korda.
+- **Isikkooseisu tuvastuse töökindlus ja vaadeldavus** –
+  `detect_isikkooseis.py` sai mitu täiendust: TLS-kätluse tõrked (nt
+  "handshake operation timed out") ebaõnnestuvad nüüd kiiresti nagu
+  `Connection refused`; HTTP 403 loetakse ajutiseks ja proovitakse uuesti;
+  korduskatse taganemisele lisati jitter; iga lehe katsele kehtib ajaeelarve
+  (vaikimisi 90 s); checkpoint salvestatakse nüüd ka aja järgi (iga 5 min,
+  mitte ainult iga 25 lehe järel); CDX-tulemused pannakse vahemällu
+  `state/roster-cdx-cache.tsv` (AINULT URL-id ja ajatemplid – isikuandmeid ei
+  salvestata); lõpus trükitakse ja kirjutatakse GITHUB_STEP_SUMMARY-sse
+  veatüüpide arvestus. Töövoog toetab nüüd ka valikulist `HTTPS_PROXY`/
+  `HTTP_PROXY` secretit, et Wayback päringud ei läheks GitHubi datacenter-IP-lt.
 
 ### Lisatud
 

@@ -253,6 +253,11 @@ jobs:
         # `--max-runtime` peab jääma `timeout` alla, et skript jõuaks osalised
         # tulemused graatsiliselt salvestada.
         #
+        # Ajaeelarve on viidud GitHubi runneri limiidi (job `timeout-minutes: 75`)
+        # lähedale: `timeout 4260` (71 min) + `--max-runtime 4200` (70 min) jätab
+        # ~4 min checkout'ile, commit'ile ja cleanup'ile. Nii jõuab üks jooks
+        # võimalikult palju lehti läbi, ilma et GitHub job-i tapaks.
+        #
         # NB! Wayback Machine soft-banib (firewall: "Connection refused") liiga
         # kiire anonüümse kliendi. Seetõttu: --workers 1 (järjestikune) +
         # --delay 4 (≈15 päringut/min) + IA LOW-autentimine (tõstab limiiti).
@@ -264,7 +269,12 @@ jobs:
           # väldib soft-bani). Samad võtmed, mida kasutab archive job.
           IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
           IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
-        run: timeout 3000 python3 detect_isikkooseis.py --workers 1 --delay 4.0 --max-runtime 2940
+          # Valikuline proxy (nt VPS), et Wayback päringud EI läheks GitHubi
+          # datacenter-IP-lt (mida IA sageli soft-banib). Secret puudumisel on
+          # väärtus tühi ja urllib/curl käituvad nagu enne (otseühendus).
+          HTTPS_PROXY: ${{ secrets.HTTPS_PROXY }}
+          HTTP_PROXY: ${{ secrets.HTTP_PROXY }}
+        run: timeout 4260 python3 detect_isikkooseis.py --workers 1 --delay 4.0 --max-runtime 4200
 
       - name: Committi ja pushi isikkooseisu muudatused
         if: (success() || failure()) && steps.checkout.outcome == 'success'
@@ -283,6 +293,7 @@ jobs:
           existing=()
           for f in ISIKKOOSEIS-MUUDATUSED.md \
                    state/roster-baseline.tsv \
+                   state/roster-cdx-cache.tsv \
                    exports/roster-muudatused.json \
                    exports/roster-muudatused.xml; do
             [[ -f "${f}" ]] && existing+=("${f}")
@@ -339,6 +350,7 @@ jobs:
           path: |
             ISIKKOOSEIS-MUUDATUSED.md
             state/roster-baseline.tsv
+            state/roster-cdx-cache.tsv
             exports/roster-muudatused.json
             exports/roster-muudatused.xml
           if-no-files-found: ignore

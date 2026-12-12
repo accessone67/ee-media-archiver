@@ -28,11 +28,23 @@ Tuvastus **ei hõlma meediaväljaandeid** (uudised, tele/raadio, ajakirjad) –
 nende toimetus ei ole asutuse personalinimekiri, mida projekt jälgiks. Meedia
 jäetakse vaikimisi alarühma `Meedia` järgi välja.
 
+**Iga leht teeb ühe eduka kontrolli ööpäevas** (UTC kalendripäeva ankur, sama
+loogika nagu arhiveerimistsüklis): lehed, mida on juba **täna** edukalt
+kontrollitud, jäetakse vahele ja neid ei laeta uuesti alla – nii ei korrata
+sama päeva jooksul juba tehtud tööd.
+
 Wayback Machine'i päringud tehakse projekti Internet Archive'i **API-võtmega**
 (kõrgem limiit, väiksem blokeeringuoht) ja **rahuliku tempoga**
 (≈15 päringut/min), et mitte ületada Wayback Machine'i limiiti ega saada
 ajutist "Connection refused" blokeeringut. Võtme puudumisel või aegumisel
-jätkub töö automaatselt anonüümselt.
+jätkub töö automaatselt anonüümselt. Soovi korral saab töövoo käima panna ka
+läbi **proxy** (`HTTPS_PROXY`/`HTTP_PROXY` secretid), kui Internet Archive
+GitHubi datacenter-IP-d blokib.
+
+**Privaatsus:** giti salvestatakse ainult räsid, arvud, URL-id ja ajatemplid.
+CDX-vahemälu (`state/roster-cdx-cache.tsv`) sisaldab **ainult** lehtede URL-e
+ja Waybacki ajatempleid – sinna ei kirjutata lehtede HTML-i, nimesid, ametikohti
+ega muid isikuandmeid.
 
 > ℹ️ **Mis jääb alles?** Ainult viide muutusele: asutuse nimi, muutuse tüüp,
 > isikute arvu muutus (enne → pärast) ning lingid arhiveeritud koopiatele ja
