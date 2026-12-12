@@ -6,7 +6,7 @@ See leht näitab Eesti avaliku veebi automaatse arhiveerimise hetkeseisu. Iga le
 
 <!-- ALGUS: ajakava hoiatus (haldab schedule-watchdog) -->
 > [!WARNING]
-> **Ajastatud arhiveerimisjooks on vahele jäänud või andmed aegunud.** Viimane edukas jooks: 2026-12-10T15:06:19Z (UTC), vanus ~34.5 h (künnis 30 h). Järelevalvetöövoog käivitas uue jooksu automaatselt; andmed uuenevad selle lõppedes (~4-5 h).
+> **Ajastatud arhiveerimisjooks on vahele jäänud või andmed aegunud.** Viimane edukas jooks: 2026-12-10T15:06:19Z (UTC), vanus ~41.1 h (künnis 30 h). Järelevalvetöövoog käivitas uue jooksu automaatselt; andmed uuenevad selle lõppedes (~4-5 h).
 >
 > Vaata [töövoo jooksusid](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml). Üksikasjad: Issue sildiga `stale-run`.
 <!-- LÕPP: ajakava hoiatus -->
