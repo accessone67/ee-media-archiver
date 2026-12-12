@@ -58,7 +58,9 @@ import html
 import json
 import os
 import re
+import shutil
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -284,6 +286,48 @@ def _auth_header() -> dict:
     return {}
 
 
+def _curl_get(url: str, timeout: int) -> bytes | None:
+    """Varuallalaadimine curl-iga (sama transport, mida kasutab archive.sh).
+
+    Kasutatakse siis, kui urllib saab Waybackilt "Connection refused" (soft-ban):
+    curl läbiräägib ühenduse teistmoodi ja on GitHub Actions'i runneritel sageli
+    usaldusväärsem. Tagastab toored baidid või None (curl puudub / ebaõnnestus).
+    """
+    if shutil.which("curl") is None:
+        return None
+    acc = os.environ.get("IA_ACCESS_KEY", "").strip()
+    sec = os.environ.get("IA_SECRET_KEY", "").strip()
+    cmd = ["curl", "-sS", "-4", "-L", "--fail",
+           "--connect-timeout", "15",
+           "--max-time", str(timeout),
+           "-H", "User-Agent: %s" % USER_AGENT]
+    if acc and sec:
+        cmd += ["-H", "Authorization: LOW %s:%s" % (acc, sec)]
+    cmd += ["--", url]
+    try:
+        proc = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout + 10)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if proc.returncode != 0:
+        return None
+    return proc.stdout
+
+
+def _is_connection_refused(err: Exception) -> bool:
+    """Kas tegu on TCP-taseme "Connection refused" (Errno 111) veaga.
+
+    See on Waybacki soft-ban/IP-bloki sümptom, mitte hetkeline kõikumine:
+    sekundite-minutite jooksul uuesti proovimine seda ei lahenda.
+    """
+    if isinstance(err, urllib.error.URLError):
+        reason = err.reason
+        if isinstance(reason, ConnectionRefusedError):
+            return True
+        if isinstance(reason, OSError) and getattr(reason, "errno", None) == 111:
+            return True
+    return False
+
+
 def http_get(url: str, timeout: int, retries: int = 4, delay: float = 4.0,
              limiter: "RateLimiter | None" = None) -> bytes | None:
     """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine).
@@ -321,6 +365,23 @@ def http_get(url: str, timeout: int, retries: int = 4, delay: float = 4.0,
                 limiter.penalize(delay * (attempt + 1) * 2)
         except Exception as e:  # URLError (sh connection refused), timeout jne
             last_err = e
+            refused = _is_connection_refused(e)
+            # Kui urllib sai ühenduse keelamise (nt Waybacki soft-ban), proovi
+            # sama päringut esimesel katsel korra curl-iga – sama transport,
+            # mida kasutab archive.sh. See on nii parandus kui diagnostika:
+            # logist on näha, kas curl jõuab läbi seal, kus urllib ei jõudnud.
+            if attempt == 0:
+                curled = _curl_get(url, timeout)
+                if curled is not None:
+                    sys.stderr.write("  ↪ urllib ebaõnnestus (%s) – curl fallback õnnestus: %s\n" % (last_err, url))
+                    if limiter is not None:
+                        limiter.register_success()
+                    return _decode_content(curled)
+            # Connection refused on IP-blokk, mitte hetkeline kõikumine:
+            # ära põleta jooksu eelarvet kasutute korduskatsete + kaitselüliti
+            # pausidega – jäta see leht järgmisse jooksu ja liigu edasi.
+            if refused:
+                break
 
         # Ajutine tõrge: loenda järjestikused tõrked ja vajadusel rakenda
         # kaitselüliti (pikk paus), enne järgmist katset.
@@ -1341,6 +1402,8 @@ def main() -> int:
                     except Exception as exc:  # turvavõrk lõime tasemel
                         sys.stderr.write("  ! töö lõpetas erindiga %s: %s\n" % (entry["final_url"], exc))
                         cur, prev, prev_ts = None, None, ""
+                    if cur is not None:
+                        print("  ✓ %s" % (entry.get("nimetus") or entry["final_url"]))
                     c, s = apply_result(entry, cur, prev, prev_ts)
                     if c:
                         changed += 1
@@ -1361,6 +1424,8 @@ def main() -> int:
             if should_stop():
                 break
             cur, prev, prev_ts = analyze_entry(entry, baseline, previous, args, limiter)
+            if cur is not None:
+                print("  ✓ %s" % (entry.get("nimetus") or entry["final_url"]))
             c, s = apply_result(entry, cur, prev, prev_ts)
             if c:
                 changed += 1

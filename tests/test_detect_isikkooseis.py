@@ -485,6 +485,26 @@ class NetworkTest(unittest.TestCase):
         second_req = urlopen.call_args_list[1][0][0]
         self.assertIsNone(second_req.get_header("Authorization"))
 
+    @mock.patch("detect_isikkooseis._curl_get")
+    @mock.patch("detect_isikkooseis.urllib.request.urlopen")
+    def test_http_get_curl_fallback_on_connection_refused(self, urlopen, curl_get):
+        urlopen.side_effect = detect.urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+        curl_get.return_value = b"abc"
+        self.assertEqual(detect.http_get("https://naide.ee", timeout=10, retries=2), b"abc")
+        curl_get.assert_called_once()
+
+    @mock.patch("detect_isikkooseis.time.sleep")
+    @mock.patch("detect_isikkooseis._curl_get")
+    @mock.patch("detect_isikkooseis.urllib.request.urlopen")
+    def test_http_get_fails_fast_when_curl_also_fails(self, urlopen, curl_get, sleep):
+        urlopen.side_effect = detect.urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
+        curl_get.return_value = None
+        self.assertIsNone(detect.http_get("https://naide.ee", timeout=10, retries=2, delay=0.01))
+        # Connection refused = IP-blokk: ära korda katset samas jooksus.
+        self.assertEqual(urlopen.call_count, 1)
+        curl_get.assert_called_once()
+        sleep.assert_not_called()
+
     @mock.patch("detect_isikkooseis.http_get")
     def test_download_snapshot_rejects_missing_marker(self, http_get):
         http_get.return_value = b"Wayback Machine has not archived that URL"

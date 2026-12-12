@@ -44,6 +44,15 @@ standardit.
   (nt Waybacki rate-limit), jääb jooks roheliseks ja need lehed proovitakse
   järgmises jooksus uuesti. Lisaks logib `poll_capture_once` nüüd SPN2
   `status: error` põhjuse, et sellised juhtumid oleksid logist diagnoositavad.
+- **Isikkooseisu tuvastus: curl-fallback, fail-fast ja nähtavad õnnestumised** –
+  kui urllib saab Waybackilt `Connection refused` (error 111), proovib
+  `detect_isikkooseis.py` nüüd sama päringut esimesel katsel **curl-iga** (sama
+  transport, mida kasutab `archive.sh`) ning logib, kui curl läbi saab. Kui ka
+  curl ebaõnnestub, **ei korrata katset ega jääda kaitselüliti pausile** –
+  `Connection refused` on IP-bloki sümptom, mitte hetkeline kõikumine, nii et
+  kasutud kordused põletasid varem kogu jooksu eelarve (üks jooks jõudis vaid
+  31/785 leheni). Lisaks prindib skript nüüd iga õnnestunud lehe kohta
+  `✓ <nimetus>`, sest varem olid logis näha ainult tõrked.
 
 ### Lisatud
 
