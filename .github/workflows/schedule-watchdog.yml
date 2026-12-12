@@ -220,6 +220,19 @@ jobs:
               return "-" if t is None else t.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+          try:
+              from zoneinfo import ZoneInfo
+              TZ_EET = ZoneInfo("Europe/Tallinn")
+          except Exception:  # pragma: no cover – fallback, kui tzdata puudub
+              TZ_EET = datetime.timezone(datetime.timedelta(hours=2))
+
+
+          def eet(t):
+              if t is None:
+                  return "-"
+              return t.astimezone(TZ_EET).strftime("%d.%m.%Y %H:%M %Z")
+
+
           values = {
               "stale": str(stale),
               "data_stale": str(data_stale),
@@ -232,6 +245,9 @@ jobs:
               "last_finished": iso(hist),
               "last_created": iso(max(created) if created else None),
               "last_slot": iso(last_slot),
+              "last_finished_eet": eet(hist),
+              "last_created_eet": eet(max(created) if created else None),
+              "last_slot_eet": eet(last_slot),
               "last_conclusion": last_conclusion,
               "recent_failure": str(recent_failure),
           }
@@ -276,6 +292,9 @@ jobs:
           LAST_FINISHED: ${{ steps.age.outputs.last_finished }}
           LAST_CREATED: ${{ steps.age.outputs.last_created }}
           LAST_SLOT: ${{ steps.age.outputs.last_slot }}
+          LAST_FINISHED_EET: ${{ steps.age.outputs.last_finished_eet }}
+          LAST_CREATED_EET: ${{ steps.age.outputs.last_created_eet }}
+          LAST_SLOT_EET: ${{ steps.age.outputs.last_slot_eet }}
           ACTIVE: ${{ steps.age.outputs.active }}
           DISPATCHED: ${{ steps.dispatch.outputs.dispatch }}
           RECENT_FAILURE: ${{ steps.age.outputs.recent_failure }}
@@ -305,9 +324,9 @@ jobs:
 
           | Näitaja | Väärtus |
           |---|---|
-          | Viimane edukas jooks | \`${LAST_FINISHED}\` |
-          | Viimane käivitatud jooks | \`${LAST_CREATED}\` |
-          | Viimane ajastatud aeg | \`${LAST_SLOT}\` |
+          | Viimane edukas jooks | ${LAST_FINISHED_EET} (\`${LAST_FINISHED}\` UTC) |
+          | Viimane käivitatud jooks | ${LAST_CREATED_EET} (\`${LAST_CREATED}\` UTC) |
+          | Viimane ajastatud aeg | ${LAST_SLOT_EET} (\`${LAST_SLOT}\` UTC) |
           | Andmete vanus | ~${AGE_HOURS} h (künnis ${THRESHOLD_HOURS} h) |
           | Viimase tegevuse vanus | ~${QUIET_HOURS} h |
           | Käimasolevaid jooksusid | ${ACTIVE} |
@@ -324,7 +343,7 @@ jobs:
           )"
 
           gh issue create \
-            --title "Ajastatud arhiveerimisjooks jäi vahele (viimane: ${LAST_FINISHED})" \
+            --title "Ajastatud arhiveerimisjooks jäi vahele (viimane: ${LAST_FINISHED_EET})" \
             --label stale-run \
             --body "${body}"
 
