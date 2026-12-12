@@ -1,6 +1,6 @@
 # Isikkooseisu muudatuste logi
 
-![uuendatud](https://img.shields.io/badge/uuendatud-12.12.2026-blue) ![muudatusi kokku](https://img.shields.io/badge/muudatusi%20kokku-16-brightgreen) ![jälgitavaid lehti](https://img.shields.io/badge/j%C3%A4lgitavaid%20lehti-819-lightgrey)
+![uuendatud](https://img.shields.io/badge/uuendatud-12.12.2026-blue) ![muudatusi kokku](https://img.shields.io/badge/muudatusi%20kokku-19-brightgreen) ![jälgitavaid lehti](https://img.shields.io/badge/j%C3%A4lgitavaid%20lehti-819-lightgrey)
 
 > Automaatne, **kumulatiivne** register avaliku sektori asutuste **isikkooseisu**
 > (personali) muutustest. Muutus tuvastatakse **Wayback Machine'i** arhiveeritud
@@ -9,8 +9,8 @@
 
 | | |
 |---|---|
-| 🕒 **Viimati uuendatud** | 12.12.2026 16:13 EET |
-| 📊 **Muudatusi kokku** | 16 |
+| 🕒 **Viimati uuendatud** | 12.12.2026 20:50 EET |
+| 📊 **Muudatusi kokku** | 19 |
 | 🔔 **RSS-voog** | [roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml) · [tellimise juhend](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Isikkooseisu-muudatuste-jalgimine#kuidas-rss-voogu-tellida) |
 | 📋 **Kõik arhiveeritud lehed** | [snapshots.csv](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/snapshots.csv) |
 | 📖 **Lugemisjuhend** | [Wiki: Isikkooseisu muudatuste jälgimine](https://github.com/accessone67/eesti-veebiarhiveerija/wiki/Isikkooseisu-muudatuste-jalgimine) |
@@ -19,24 +19,27 @@
 
 ## 📌 Viimased muudatused
 
+- **12.12.2026 17:55** · 👥 **Anne & Stiil** — koosseis muutus (5 → 3 isikut; lisandus 0, lahkus 2)
+  - Arhiiv: [enne](https://web.archive.org/web/20261209094308/https://annestiil.delfi.ee/) → [pärast](https://web.archive.org/web/20261212155554/https://annestiil.delfi.ee/) · [Originaal](https://annestiil.delfi.ee/)
+- **12.12.2026 18:23** · 👥 **Delfi Arvamus** — koosseis muutus (9 → 5 isikut; lisandus 0, lahkus 4)
+  - Arhiiv: [enne](https://web.archive.org/web/20261212000538/https://arvamus.delfi.ee/) → [pärast](https://web.archive.org/web/20261212162349/https://arvamus.delfi.ee/) · [Originaal](https://arvamus.delfi.ee/)
+- **12.12.2026 18:02** · 👥 **Hiiu Leht** — koosseis muutus (12 → 9 isikut; lisandus 1, lahkus 4)
+  - Arhiiv: [enne](https://web.archive.org/web/20261210232614/https://hiiuleht.ee/) → [pärast](https://web.archive.org/web/20261212160216/https://hiiuleht.ee/) · [Originaal](https://hiiuleht.ee/)
 - **12.12.2026 05:53** · 👥 **Regionaal- ja Põllumajandusministeerium** — koosseis muutus (238 → 237 isikut; lisandus 0, lahkus 1)
   - Arhiiv: [enne](https://web.archive.org/web/20261209190003/https://agri.ee/kontakt) → [pärast](https://web.archive.org/web/20261212035317/https://agri.ee/kontakt) · [Originaal](https://agri.ee/kontakt)
 - **10.12.2026 16:59** · 👥 **Anija Vallavalitsus** — koosseis muutus (42 → 41 isikut; lisandus 0, lahkus 1)
   - Arhiiv: [enne](https://web.archive.org/web/20261209175059/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) → [pärast](https://web.archive.org/web/20261210145940/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) · [Originaal](https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/)
-- **09.12.2026 11:10** · 👥 **Anija Vallavalitsus** — koosseis muutus (42 → 43 isikut; lisandus 1, lahkus 0)
-  - Arhiiv: [enne](https://web.archive.org/web/20261208120952/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) → [pärast](https://web.archive.org/web/20261209091049/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) · [Originaal](https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/)
-- **09.12.2026 11:14** · 👥 **Rahandusministeerium** — koosseis muutus (240 → 241 isikut; lisandus 1, lahkus 0)
-  - Arhiiv: [enne](https://web.archive.org/web/20261208055737/https://fin.ee/kontakt) → [pärast](https://web.archive.org/web/20261209091447/https://fin.ee/kontakt) · [Originaal](https://fin.ee/kontakt)
-- **09.12.2026 11:58** · 👥 **Haapsalu Linnavalitsus** — koosseis muutus (46 → 47 isikut; lisandus 1, lahkus 0)
-  - Arhiiv: [enne](https://web.archive.org/web/20261208124352/https://haapsalu.ee/linn-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/) → [pärast](https://web.archive.org/web/20261209095856/https://haapsalu.ee/linn-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/) · [Originaal](https://haapsalu.ee/linn-uudised-ja-kontakt/uudised-ja-kontakt/kontakt/)
 
 ## 📜 Kogu ajalugu
 
 <details>
-<summary>Näita kõiki 16 kirjet</summary>
+<summary>Näita kõiki 19 kirjet</summary>
 
 | Kuupäev (Eesti aeg) | Asutus | Muutus | Isikuid (enne → pärast) | Arhiveeritud koopiad (Wayback) | Originaal |
 |---|---|---|---|---|---|
+| 12.12.2026 17:55 | **Anne & Stiil** | 👥 koosseis | 5 → 3 (lisandus 0, lahkus 2) | [enne](https://web.archive.org/web/20261209094308/https://annestiil.delfi.ee/) → [pärast](https://web.archive.org/web/20261212155554/https://annestiil.delfi.ee/) | [Anne & Stiil](https://annestiil.delfi.ee/) |
+| 12.12.2026 18:23 | **Delfi Arvamus** | 👥 koosseis | 9 → 5 (lisandus 0, lahkus 4) | [enne](https://web.archive.org/web/20261212000538/https://arvamus.delfi.ee/) → [pärast](https://web.archive.org/web/20261212162349/https://arvamus.delfi.ee/) | [Delfi Arvamus](https://arvamus.delfi.ee/) |
+| 12.12.2026 18:02 | **Hiiu Leht** | 👥 koosseis | 12 → 9 (lisandus 1, lahkus 4) | [enne](https://web.archive.org/web/20261210232614/https://hiiuleht.ee/) → [pärast](https://web.archive.org/web/20261212160216/https://hiiuleht.ee/) | [Hiiu Leht](https://hiiuleht.ee/) |
 | 12.12.2026 05:53 | **Regionaal- ja Põllumajandusministeerium** | 👥 koosseis | 238 → 237 (lisandus 0, lahkus 1) | [enne](https://web.archive.org/web/20261209190003/https://agri.ee/kontakt) → [pärast](https://web.archive.org/web/20261212035317/https://agri.ee/kontakt) | [Regionaal- ja Põllumajandusministeerium](https://agri.ee/kontakt) |
 | 10.12.2026 16:59 | **Anija Vallavalitsus** | 👥 koosseis | 42 → 41 (lisandus 0, lahkus 1) | [enne](https://web.archive.org/web/20261209175059/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) → [pärast](https://web.archive.org/web/20261210145940/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) | [Anija Vallavalitsus](https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) |
 | 09.12.2026 11:10 | **Anija Vallavalitsus** | 👥 koosseis | 42 → 43 (lisandus 1, lahkus 0) | [enne](https://web.archive.org/web/20261208120952/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) → [pärast](https://web.archive.org/web/20261209091049/https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) | [Anija Vallavalitsus](https://anija.ee/vald-uudised-ja-kontakt/valla-info/kontakt/) |
