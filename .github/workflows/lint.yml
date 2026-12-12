@@ -311,7 +311,7 @@ jobs:
             echo "Viga: snapshots.csv ei alga UTF-8 BOM-iga (${bom})." >&2
             exit 1
           fi
-          head -1 exports/snapshots.csv | grep -q 'nimekiri,kategooria,nimetus'
+          head -1 exports/snapshots.csv | grep -q 'nimekiri,kategooria,alarühm,nimetus'
           head -1 exports/snapshots.csv | grep -q 'onnestumine_protsent,onnestumine'
 
           # exports/events.xml peab olema kehtiv XML.
