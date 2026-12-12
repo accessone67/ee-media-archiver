@@ -346,6 +346,55 @@ class RecordResultTest(ArchiveFnTest):
         self.assertIn("STATS=1\t0", r.stdout)
 
 
+class IsFreshTest(ArchiveFnTest):
+    """is_fresh: viimase eduka koopia vanus (FRESH_WINDOW) määrab rohelise oleku."""
+
+    def test_recent(self):
+        r = self.run_fn(
+            'declare -A LAST_OK=(); FRESH_WINDOW=86400; now=$(date -u +%s); '
+            'LAST_OK["https://a.ee"]="$((now-21600))\t20260101120000\thttps://a.ee"; '
+            'is_fresh "https://a.ee" && echo FRESH || echo STALE')
+        self.assertEqual(r.stdout.strip(), "FRESH")
+
+    def test_old(self):
+        r = self.run_fn(
+            'declare -A LAST_OK=(); FRESH_WINDOW=86400; now=$(date -u +%s); '
+            'LAST_OK["https://a.ee"]="$((now-90000))\t20260101120000\thttps://a.ee"; '
+            'is_fresh "https://a.ee" && echo FRESH || echo STALE')
+        self.assertEqual(r.stdout.strip(), "STALE")
+
+    def test_no_record(self):
+        r = self.run_fn(
+            'declare -A LAST_OK=(); FRESH_WINDOW=86400; '
+            'is_fresh "https://a.ee" && echo FRESH || echo STALE')
+        self.assertEqual(r.stdout.strip(), "STALE")
+
+
+class WriteCsvOlekTest(ArchiveFnTest):
+    """write_csv: mitme jooksu vahel jagatud päev jääb roheliseks 24 h."""
+
+    def test_fresh_and_stale(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = os.path.join(d, "snapshots.csv")
+            r = self.run_fn(
+                'declare -A ACTIVE_URLS=(); declare -A URL_CATEGORY=(); '
+                'declare -A URL_LABEL=(); declare -A URL_STATS=(); '
+                'declare -A LAST_OK=(); declare -A RUN_OK=(); '
+                'declare -A QUEUE_SET=(); declare -A FAIL_SET=(); '
+                'FRESH_WINDOW=86400; CSV_FILE="${C}"; now=$(date -u +%s); '
+                'ACTIVE_URLS["https://a.ee"]="master.txt"; '
+                'ACTIVE_URLS["https://b.ee"]="master.txt"; '
+                'URL_CATEGORY["https://a.ee"]="Test"; URL_CATEGORY["https://b.ee"]="Test"; '
+                'LAST_OK["https://a.ee"]="$((now-21600))\t20260101120000\thttps://a.ee"; '
+                'LAST_OK["https://b.ee"]="$((now-90000))\t20260101120000\thttps://b.ee"; '
+                'write_csv; cat "${C}";', {"C": c})
+            out = r.stdout
+            line_a = next(l for l in out.splitlines() if "https://a.ee" in l)
+            line_b = next(l for l in out.splitlines() if "https://b.ee" in l)
+            self.assertIn("Värskelt salvestatud", line_a)
+            self.assertIn("Eelmine koopia", line_b)
+
+
 class AddEventTest(ArchiveFnTest):
     def test_add_event_newest_first(self):
         r = self.run_fn(

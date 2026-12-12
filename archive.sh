@@ -69,6 +69,12 @@
 #                             jääb tänasesse UTC päeva. Nii saab iga leht päevas
 #                             täpselt ühe koopia ja ükski leht ei jää vahele, isegi
 #                             kui nimekiri jookseb läbi kauem kui ööpäev.
+#   FRESH_WINDOW            – mitu sekundit loetakse viimast edukat koopiat
+#                             "värskelt salvestatuks" (roheline) aruannetes ja
+#                             GitHub Pagesi vaates (vaikimisi: 86400 = 24 h).
+#                             Lubab kogu nimekirja päevase tsükli mitme jooksu
+#                             peale jagada ilma, et esimese jooksu snapid
+#                             muutuksid teise jooksu järel kohe kollaseks.
 #   CIRCUIT_BREAKER_LIMIT   – mitu järjestikust taristuviga enne seiskamist (vaikimisi: 10)
 #   MAX_DEAD_RETRIES_PER_RUN– mitu surnud linki tohib ühes jooksus proovida (vaikimisi: 15)
 #   CAPTURE_ALL             – 1 = saada capture_all=1 (vaikimisi: 0)
@@ -169,6 +175,7 @@ STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-180}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 MAX_RUNTIME="${MAX_RUNTIME:-20000}"
 SNAPSHOT_MIN_INTERVAL="${SNAPSHOT_MIN_INTERVAL:-0}"
+FRESH_WINDOW="${FRESH_WINDOW:-86400}"
 CIRCUIT_BREAKER_LIMIT="${CIRCUIT_BREAKER_LIMIT:-10}"
 # Sharding: jaga nimekiri SHARD_TOTAL osaks ja töötle ainult oma osa
 # (SHARD_INDEX, 0-põhine). Vaikimisi 1/0 = kogu nimekiri ühes jooksus.
@@ -254,6 +261,7 @@ for pair in \
   "MAX_FAILURES:${MAX_FAILURES}" \
   "MAX_RUNTIME:${MAX_RUNTIME}" \
   "SNAPSHOT_MIN_INTERVAL:${SNAPSHOT_MIN_INTERVAL}" \
+  "FRESH_WINDOW:${FRESH_WINDOW}" \
   "CIRCUIT_BREAKER_LIMIT:${CIRCUIT_BREAKER_LIMIT}" \
   "MAX_DEAD_RETRIES_PER_RUN:${MAX_DEAD_RETRIES_PER_RUN}" \
   "CAPTURE_ALL:${CAPTURE_ALL}" \
@@ -542,6 +550,20 @@ url_stats_add() {
     successes=$((10#$successes + 1))
   fi
   URL_STATS["${url}"]="${attempts}"$'\t'"${successes}"
+}
+
+# Kas lehe viimane edukas koopia on "värske" (roheline) – st tehtud viimase
+# FRESH_WINDOW sekundi jooksul (vaikimisi 86400 = 24 h). Kasutab LAST_OK
+# ajatemplit, MITTE ainult käesoleva jooksu RUN_OK-t: nii jäävad kõik päeva
+# jooksul tehtud hetktõmmised roheliseks ka siis, kui nimekiri jaguneb mitme
+# jooksu vahel, ning iga koopia püsib roheline 24 h.
+is_fresh() {
+  local u="$1" rec last_unix
+  rec="${LAST_OK[$u]:-}"
+  [[ -n "${rec}" ]] || return 1
+  last_unix="${rec%%$'\t'*}"
+  [[ "${last_unix}" =~ ^[0-9]+$ ]] || return 1
+  (( $(date -u +%s) - last_unix < FRESH_WINDOW ))
 }
 
 # Sündmuse tüübi inimloetav nimetus.
@@ -1583,21 +1605,18 @@ write_csv() {
     name="${URL_LABEL[$u]:-$(default_label "${u}")}"
 
     wayback=""; final="${u}"; unix=""; olek="Ootel"
-    if [[ -n "${RUN_OK[$u]:-}" ]]; then
-      olek="Värskelt salvestatud"
-      wayback="${RUN_OK[$u]%%$'\t'*}"
-      final="${RUN_OK[$u]#*$'\t'}"
-      [[ -z "${final}" ]] && final="${u}"
-      rec="${LAST_OK[$u]:-}"
-      unix="${rec%%$'\t'*}"
-    elif [[ -n "${LAST_OK[$u]:-}" ]]; then
-      olek="Eelmine koopia"
+    if [[ -n "${LAST_OK[$u]:-}" ]]; then
       rec="${LAST_OK[$u]}"
       unix="${rec%%$'\t'*}"
       rest="${rec#*$'\t'}"
       wayback="${rest%%$'\t'*}"
       final="${rest#*$'\t'}"
       [[ -z "${final}" ]] && final="${u}"
+      if is_fresh "${u}"; then
+        olek="Värskelt salvestatud"
+      else
+        olek="Eelmine koopia"
+      fi
     elif [[ -n "${QUEUE_SET[$u]:-}" ]]; then
       olek="Järjekorras"
     elif [[ -n "${FAIL_SET[$u]:-}" ]]; then
@@ -1720,13 +1739,13 @@ render_link_row() {
     name_cell="[**$(md_text "${name}")**]($(md_url "$u"))"
   fi
   final="$u"; wayback=""; unix=""; fresh=0
-  if [[ -n "${RUN_OK[$u]:-}" ]]; then
-    fresh=1; icon="🟢"
-    wayback="${RUN_OK[$u]%%$'\t'*}"; final="${RUN_OK[$u]#*$'\t'}"; [[ -z "$final" ]] && final="$u"
-    rec="${LAST_OK[$u]:-}"; unix="${rec%%$'\t'*}"
-  elif [[ -n "${LAST_OK[$u]:-}" ]]; then
-    icon="🟡"
+  if [[ -n "${LAST_OK[$u]:-}" ]]; then
     rec="${LAST_OK[$u]}"; unix="${rec%%$'\t'*}"; rest="${rec#*$'\t'}"; wayback="${rest%%$'\t'*}"; final="${rest#*$'\t'}"; [[ -z "$final" ]] && final="$u"
+    if is_fresh "${u}"; then
+      fresh=1; icon="🟢"
+    else
+      icon="🟡"
+    fi
   elif [[ -n "${QUEUE_SET[$u]:-}" ]]; then
     icon="⏳"
   elif [[ -n "${FAIL_SET[$u]:-}" ]]; then
@@ -2066,7 +2085,7 @@ write_status() {
       [[ "${URL_CATEGORY[$u]:-Muu}" == "$cat" ]] || continue
       url_list+=("$u")
       total=$((total+1))
-      [[ -n "${RUN_OK[$u]:-}" ]] && fresh_cnt=$((fresh_cnt+1))
+      is_fresh "${u}" && fresh_cnt=$((fresh_cnt+1))
       g="${URL_GROUP[$u]:-}"
       if [[ -z "$g" ]]; then
         # URL-il puudub alarühm – see kuulub otse kategooriasse.
@@ -2135,7 +2154,7 @@ write_status() {
           [[ "${SUBCAT_COHORT[$ug]:-Muud allikad}" == "${grp}" ]] || continue
         fi
         grp_total=$((grp_total+1))
-        [[ -n "${RUN_OK[$u]:-}" ]] && grp_fresh=$((grp_fresh+1))
+        is_fresh "${u}" && grp_fresh=$((grp_fresh+1))
       done
 
       {
