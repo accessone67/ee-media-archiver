@@ -46,10 +46,10 @@ käsitsi haldamist pole vaja.
 
 1. Nimekirjad [`master.txt`](master.txt) ja [`community.txt`](community.txt)
    sisaldavad jälgitavaid URL-e.
-2. Neli korda ööpäevas (01:41, 07:41, 13:41, 19:41 UTC) käivitab GitHub Actions
+2. Kolm korda ööpäevas (01:41, 09:41, 17:41 UTC) käivitab GitHub Actions
    töövoo, mis arhiveerib lehed Wayback Machine'i (kuni 10 lehte korraga lennus).
-   Suure nimekirja (825+ URL-i) korral jätkab iga jooks "vanim-enne" järjekorrast,
-   kuhu eelmine jooks ajapiirangu tõttu pooleli jäi.
+   Iga leht saab ööpäevas täpselt ühe koopia: jooks jätkab eelmise poolelijäänud
+   tööst ("vanim-enne") ja lõpetab kohe, kui kõik lehed on 100% läbi proovitud.
 3. Tulemus kirjutatakse avalikku seisulehte [`STATUS.md`](STATUS.md) ja
    masinloetavatesse ekspordifailidesse ([`exports/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/exports)).
 
@@ -198,18 +198,18 @@ eraldi otsima**:
 | Kõik töövood korraga (arhiveerimine, lint, wiki sünkroonimine, ajakava järelevalve) | [Actions'i avaleht](https://github.com/accessone67/eesti-veebiarhiveerija/actions) |
 | Kas andmed on värsked? Kas jooks jäi vahele või ebaõnnestus? | [`STATUS.md`](STATUS.md) hoiatusriba ja Issue silt [`stale-run`](https://github.com/accessone67/eesti-veebiarhiveerija/issues?q=label%3Astale-run) |
 
-Ajastatud jooks algab neli korda ööpäevas kell **01:41, 07:41, 13:41 ja
-19:41 UTC** (Eesti aja järgi talvel **03:41, 09:41, 15:41, 21:41 EET**)
-ja kestab sõltuvalt järjekorra pikkusest kuni ~5,5 tundi (paralleelne
-arhiveerimine; kuni 10 lehte korraga lennus). Seega vahetult pärast ajastatud
-aega on töövoog Actions'i lehel enamasti veel olekus *in progress* ning
-[`STATUS.md`](STATUS.md) uueneb alles jooksu **lõpus** – kui leht on mõne tunni
-vanune, ei tähenda see veel, et jooks ei tööta.
+Ajastatud jooks algab kolm korda ööpäevas kell **01:41, 09:41 ja 17:41 UTC**
+(Eesti aja järgi talvel **03:41, 11:41, 19:41 EET**) ja kestab sõltuvalt
+ootel olevate lehtede arvust kuni ~5,5 tundi (paralleelne arhiveerimine; kuni
+10 lehte korraga lennus). Seega vahetult pärast ajastatud aega on töövoog
+Actions'i lehel enamasti veel olekus *in progress* ning [`STATUS.md`](STATUS.md)
+uueneb alles jooksu **lõpus** – kui leht on mõne tunni vanune, ei tähenda see
+veel, et jooks ei tööta.
 
 ## Kuidas süsteem töötab ja töökindlus
 
-- **Ajastus** – töövoog käivitub **4× ööpäevas** kell **01:41, 07:41, 13:41 ja
-  19:41 UTC** (Eesti aja järgi talvel 03:41, 09:41, 15:41, 21:41 EET). Minut
+- **Ajastus** – töövoog käivitub **3× ööpäevas** kell **01:41, 09:41 ja
+  17:41 UTC** (Eesti aja järgi talvel 03:41, 11:41, 19:41 EET). Minut
   ei ole juhuslik: GitHub dokumenteerib täistunni alguse GitHub Actionsi kõrge
   koormuse ajana, mil `schedule`-jooksud hilinevad või jäävad sootuks vahele.
   Iga jooksu toimumist ja seisu näed
@@ -230,6 +230,10 @@ vanune, ei tähenda see veel, et jooks ei tööta.
   jooksul – vahelejäänud jooksu järel ei jää süsteem ootama järgmist päeva,
   vaid parandab end ~1–2 tunni jooksul ise. Tõrketsükli vältimiseks ei korrata
   automaatset käivitust, kui viimane jooks ebaõnnestus vähem kui 6 tunni eest.
+- **Ööpäevane tsükkel (kalendripäeva ankur)** – iga leht arhiveeritakse päevas
+  **täpselt ühe korra**. Tsükkel on ankurdatud UTC kalendripäevale, mitte
+  libisevale 24 h aknale: jooks jätkab eelmise poolelijäänud tööst ja lõpetab,
+  kui kõik lehed on läbi proovitud, nii et ükski leht ei jää triivi tõttu vahele.
 - **Töötlemisjärjekord** – URL-id töödeldakse **LRU** põhimõttel (vanim-enne)
   koos **juhusliku nihkega**, nii et ühegi domeeni snapshotid ei satu alati
   samale kellaajale; `Meedia` töödeldakse teadlikult viimastena
@@ -277,7 +281,7 @@ vanune, ei tähenda see veel, et jooks ei tööta.
 | [`wiki/`](https://github.com/accessone67/eesti-veebiarhiveerija/wiki) | Käsiraamatu lähtelehed – sünkroonitakse automaatselt GitHub Wiki-sse. |
 | [`site/`](site) | GitHub Pages'i veebivaate lähtefail (`index.html`) – avaldatakse töövooga `pages.yml`. |
 | [`state/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/state) | Masinloetavad olekufailid (jooksu ajalugu, sündmused, loendurid). |
-| [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), [`dead-links-alert.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/dead-links-alert.yml) (surnud linkide hoiatus), `lint.yml` (bash/python + ShellCheck + ruff + mypy), `test.yml` (164 testi + katvus), `sonarcloud.yml`, `wiki-sync.yml`, `pages.yml`, `dependabot-auto-merge.yml`. |
+| [`.github/workflows/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/workflows) | Töövood: [`archive-snapshot.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/archive-snapshot.yml) (arhiveerimine), [`schedule-watchdog.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/schedule-watchdog.yml) (ajakava järelevalve), [`dead-links-alert.yml`](https://github.com/accessone67/eesti-veebiarhiveerija/actions/workflows/dead-links-alert.yml) (surnud linkide hoiatus), `lint.yml` (bash/python + ShellCheck + ruff + mypy), `test.yml` (167 testi + katvus), `sonarcloud.yml`, `wiki-sync.yml`, `pages.yml`, `dependabot-auto-merge.yml`. |
 | [`.github/ISSUE_TEMPLATE/`](https://github.com/accessone67/eesti-veebiarhiveerija/tree/main/.github/ISSUE_TEMPLATE) | Vormid: uue lehe soovitamine (`lisa-url.yml`) ja eemaldamistaotlus (`eemaldamistaotlus.yml`). |
 | [`archive.sh`](archive.sh) | Peamine arhiveerimisskript. |
 | [`detect_isikkooseis.py`](detect_isikkooseis.py) | Isikkooseisu muutuste tuvastamine Waybacki hetktõmmistelt (käivitatakse arhiveerimisjooksu järel). |
@@ -285,7 +289,7 @@ vanune, ei tähenda see veel, et jooks ei tööta.
 | [`dedupe.sh`](dedupe.sh) | Duplikaatide kontroll ja eemaldamine. |
 | [`mirror_archive_today.sh`](mirror_archive_today.sh) | Valikuline best-effort peegeldus archive.today-sse (mitteametlik sisestuspunkt, käsitsi käivitatav). |
 | [`coverage_report.py`](coverage_report.py) | Katvuse aruanne: URL-id valdkondade/koondgruppide kaupa (`exports/coverage.json`) – käivitub automaatselt arhiveerimisjooksus. |
-| [`tests/`](tests) | Ühiktestid (164 testi: `archive.sh`, `detect_isikkooseis.py`, `roster_extract.py`, `coverage_report.py`, `site/index.html`, `dedupe.sh`) – CI töövoog `test.yml`. |
+| [`tests/`](tests) | Ühiktestid (167 testi: `archive.sh`, `detect_isikkooseis.py`, `roster_extract.py`, `coverage_report.py`, `site/index.html`, `dedupe.sh`) – CI töövoog `test.yml`. |
 | [`TEAVITUSED.md`](TEAVITUSED.md) | Vabatahtlike teavituste logi – kellele ja millal on projekti olemasolust teavitatud (ainult originaalrepositooriumi autori tegevuse kohta). |
 | [`AUTORLUS.md`](AUTORLUS.md) | Autorluse tõend – GPG-allkirjastatav deklaratsioon autorlusest. |
 | [`verify_autorsus.sh`](verify_autorsus.sh) | Autorluse tõendi kontrollskript (GPG-allkiri + commit'ide allkirjad). |

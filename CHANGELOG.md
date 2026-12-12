@@ -8,6 +8,24 @@ standardit.
 
 ## [Avaldamata]
 
+### Muudetud
+
+- **Ööpäevane arhiveerimistsükkel (kalendripäeva ankur)** – `archive.sh`
+  arhiveerib nüüd iga lehe ööpäevas täpselt ühe korra. Tsükkel on ankurdatud
+  UTC kalendripäevale (mitte libisevale 24 h aknale), nii et ükski leht ei jää
+  triivi tõttu vahele isegi siis, kui nimekiri jookseb läbi kauem kui ööpäev.
+  Jooks jätkab eelmise poolelijäänud tööst ("vanim-enne") ja lõpetab kohe, kui
+  kõik lehed on 100% läbi proovitud; töövoog käivitub **3× ööpäevas**
+  (`41 1,9,17 * * *`).
+- **Isikkooseisu tuvastus on nüüd jätkuv ja tõrkekindlam** –
+  `detect_isikkooseis.py` jätab vahele lehed, mille praegune hetktõmmis on juba
+  baasis (`roster-baseline.tsv`), ja võtab järgmises jooksus sealt edasi.
+  `http_get` kordab ajutisi tõrkeid kasvava taganemisega ning `RateLimiter`
+  sai kaitselüliti: pärast mitut järjestikust tõrget (nt Waybacki
+  "Connection refused") tehakse lühem paus, et mitte põletada kogu jooksu
+  eelarvet maas oleva serveri pihta. Töövoo detect-jobi `timeout` ja
+  `--workers` on suurendatud.
+
 ### Lisatud
 
 - **Autorluse tõend** – uus `AUTORLUS.md` (GPG-allkirjastatav autorlusdeklaratsioon,

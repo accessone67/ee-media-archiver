@@ -103,12 +103,22 @@ class RateLimiter:
     Garanteerib, et kahe Waybacki päringu alguse vahel jääb vähemalt
     `min_interval` sekundit – see kehtib ka paralleelsete töölõimede korral,
     nii et `--workers` kiirendab, aga serverit ei uputata.
+
+    Lisaks peab arvet järjestikuste tõrgete kohta (connection refused,
+    429/5xx, timeout). Kui neid koguneb üle `circuit_break_limit`, tehakse
+    korraks pikem paus (cooldown) – nii ei põleta jooks kogu oma eelarvet
+    serveri pihta, mis on hetkeks maas (nt Wayback Machine'i "Connection
+    refused"), ja taastub kohe, kui server jälle vastab.
     """
 
-    def __init__(self, min_interval: float) -> None:
+    def __init__(self, min_interval: float,
+                 circuit_break_limit: int = 8, circuit_cooldown: float = 60.0) -> None:
         self.min_interval = max(0.0, min_interval)
+        self.circuit_break_limit = max(1, circuit_break_limit)
+        self.circuit_cooldown = max(0.0, circuit_cooldown)
         self._lock = threading.Lock()
         self._next = 0.0
+        self._consecutive_failures = 0
 
     def acquire(self) -> None:
         with self._lock:
@@ -124,6 +134,29 @@ class RateLimiter:
             target = time.monotonic() + max(wait_seconds, self.min_interval)
             if target > self._next:
                 self._next = target
+
+    def register_success(self) -> None:
+        """Õnnestunud päring lähtestab tõrgete loenduri."""
+        with self._lock:
+            self._consecutive_failures = 0
+
+    def register_failure(self) -> None:
+        with self._lock:
+            self._consecutive_failures += 1
+
+    def maybe_circuit_break(self) -> bool:
+        """Kui tõrkeid on liiga palju järjest, lükka järgmine päring kaugemale.
+
+        Tagastab True, kui kaitselüliti rakendus (ja loendur lähtestati).
+        """
+        with self._lock:
+            if self._consecutive_failures >= self.circuit_break_limit:
+                self._consecutive_failures = 0
+                target = time.monotonic() + self.circuit_cooldown
+                if target > self._next:
+                    self._next = target
+                return True
+            return False
 
 # Wayback Machine'i vealehed, mida ei tohi päris HTML-ina parsida.
 WAYBACK_MISSING_MARKERS = (
@@ -236,9 +269,14 @@ def _decode_content(data: bytes) -> bytes:
     return data
 
 
-def http_get(url: str, timeout: int, retries: int = 2, delay: float = 0.3,
+def http_get(url: str, timeout: int, retries: int = 4, delay: float = 0.3,
              limiter: "RateLimiter | None" = None) -> bytes | None:
-    """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine)."""
+    """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine).
+
+    Ajutisi tõrkeid (429/5xx, connection refused, timeout) korratakse kasvava
+    taganemisega. Järjestikused tõrked käivitavad kaitselüliti (vt RateLimiter),
+    mis paneb korraks pikema pausi, et mitte uputada hetkeks maas olevat serverit.
+    """
     last_err: Exception | None = None
     for attempt in range(retries):
         if limiter is not None:
@@ -246,7 +284,10 @@ def http_get(url: str, timeout: int, retries: int = 2, delay: float = 0.3,
         try:
             req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
             with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return _decode_content(resp.read())
+                data = _decode_content(resp.read())
+                if limiter is not None:
+                    limiter.register_success()
+                return data
         except urllib.error.HTTPError as e:
             last_err = e
             # 429/5xx on taristu – proovi uuesti; 403/404 jätame rahule.
@@ -254,10 +295,17 @@ def http_get(url: str, timeout: int, retries: int = 2, delay: float = 0.3,
                 return None
             if e.code == 429 and limiter is not None:
                 limiter.penalize(delay * (attempt + 1) * 2)
-        except Exception as e:  # URLError, timeout jne
+        except Exception as e:  # URLError (sh connection refused), timeout jne
             last_err = e
+
+        # Ajutine tõrge: loenda järjestikused tõrked ja vajadusel rakenda
+        # kaitselüliti (pikk paus), enne järgmist katset.
+        if limiter is not None:
+            limiter.register_failure()
+            limiter.maybe_circuit_break()
         if attempt < retries - 1:
-            time.sleep(delay * (attempt + 1) * 2)
+            time.sleep(min(30.0, delay * (2 ** attempt)))
+
     sys.stderr.write("  ! allalaadimine ebaõnnestus: %s (%s)\n" % (url, last_err))
     return None
 
@@ -284,7 +332,7 @@ def cdx_previous(final_url: str, current_ts: str, timeout: int,
     q = urllib.parse.quote(strip_fragment(final_url), safe="")
     url = ("https://web.archive.org/cdx/search/cdx?url=%s&output=json"
            "&fl=timestamp,original&filter=statuscode:200&limit=-5" % q)
-    data = http_get(url, timeout, retries=2, delay=delay, limiter=limiter)
+    data = http_get(url, timeout, retries=4, delay=delay, limiter=limiter)
     if data is None:
         return None
     try:
@@ -1076,11 +1124,34 @@ def main() -> int:
             args.snapshots_csv, args.category, skip_ignored=not args.no_default_ignore)
         previous = {}
 
+    total_watched = len(current)
+
     if args.limit > 0:
         current = current[:args.limit]
+        total_watched = len(current)
+
+    # 1b) Jätkamine eelmisest jooksust (resume): lehed, mille praegune
+    #     hetktõmmis (wayback_ts) on juba baasis, on selles ööpäevatsüklis juba
+    #     kontrollitud – neid ei laadi uuesti alla. See muudab tuvastuse
+    #     idempotentseks ja laseb kolme ööpäevase jooksu peale kogu nimekirja
+    #     lõpuni läbi töötada ka siis, kui üks jooks ajapiirangusse jääb.
+    already_done = 0
+    if not args.local_current:
+        todo = []
+        for entry in current:
+            prev_row = baseline.get(entry["final_url"])
+            if (prev_row is not None
+                    and (prev_row.get("wayback_ts") or "") == (entry.get("wayback_ts") or "")):
+                already_done += 1
+                continue
+            todo.append(entry)
+        current = todo
 
     if not current:
-        print("Pole ühtegi võrreldavat lehte – lõpetan.")
+        if already_done:
+            print("Kõik lehed on selles tsüklis juba kontrollitud (%d) – uut tööd pole." % already_done)
+        else:
+            print("Pole ühtegi võrreldavat lehte – lõpetan.")
         return 0
 
     # 2) Laadi alla ja sõrmejäljesta lehed ning töötle tulemusi INKREMENTAALSELT.
@@ -1319,13 +1390,14 @@ def main() -> int:
         save_history(args.json, history)
         _atomic_write_text(
             args.changelog,
-            render_md(history, feed_url, tracked=len(current), repo_url=repo_url))
+            render_md(history, feed_url, tracked=total_watched, repo_url=repo_url))
         status_lookup = read_status_lookup(args.snapshots_csv)
         _atomic_write_text(
             args.rss,
             render_rss(history, feed_url, repo_url, status_lookup=status_lookup))
 
-    print("Töödeldud lehti: %d | muutusi: %d | kahtlaseid/vahele jäetud: %d" % (processed, changed, skipped))
+    print("Töödeldud lehti: %d | juba kontrollitud: %d | muutusi: %d | kahtlaseid/vahele jäetud: %d" % (
+        processed, already_done, changed, skipped))
 
     # GitHub Actions'i step-summary nähtavuseks.
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -1334,6 +1406,7 @@ def main() -> int:
             with open(summary, "a", encoding="utf-8") as fh:
                 fh.write("## Isikkooseisu muutuste tuvastamine\n\n")
                 fh.write("- Töödeldud lehti: %d\n" % processed)
+                fh.write("- Juba kontrollitud (eelmistest jooksudest): %d\n" % already_done)
                 fh.write("- Muutusi: %d\n" % changed)
                 fh.write("- Kahtlaseid/vahele jäetud: %d\n" % skipped)
                 muutused = [i for i in new_items if i.get("staatus") == "muutus"]

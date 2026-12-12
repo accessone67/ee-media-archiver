@@ -2,11 +2,14 @@ name: Wayback arhiveerimine
 
 on:
   schedule:
-    # Käivitub 1× ööpäevas (öösel) Eesti aja järgi kell 03:41:
-    #   01:41 UTC → 03:41 EET (talvel) / 04:41 EEST (suvel).
-    #   01:41, 07:41, 13:41, 19:41 UTC → 4× päevas, et suur nimekiri (825+ URL-i)
-    #   jõuaks mitme ajapiiranguga jooksuga lõpuni arhiveeritud; archive.sh
-    #   jätkab igal jooksul "vanim-enne" järjekorrast, kuhu eelmine jooks pooleli jäi.
+    # Käivitub 3× ööpäevas Eesti aja järgi kell 03:41, 11:41 ja 19:41:
+    #   01:41, 09:41, 17:41 UTC → 03:41, 11:41, 19:41 EET (talvel) / +1 h EEST.
+    #   Suur nimekiri (825+ URL-i) ei mahu ühte ajapiiranguga jooksu, seega on
+    #   ööpäevas kolm jooksu. archive.sh hoiab ööpäevast tsüklit UTC
+    #   kalendripäeva ankruga: iga leht saab päevas täpselt ühe koopia,
+    #   järgmine jooks jätkab eelmise poolelijäänud tööst ja lõpetab kohe, kui
+    #   kõik lehed on 100% läbi proovitud. Kolmas jooks on turvavõrk tõrgete
+    #   (rate-limit, ajutised serverivead) korral.
     #
     # Miks :41 ja mitte täistund? GitHub dokumenteerib otsesõnu, et `schedule`
     # on "best effort": jooksud hilinevad ja mõnikord jäävad sootuks vahele
@@ -17,8 +20,8 @@ on:
     # workflow_dispatch'iga – nii ei jää arhiveerimine seisma.
     #
     # NB! Cron PEAB kattuma archive.sh väärtustega SCHEDULE_MINUTE_UTC (41) ja
-    # SCHEDULE_HOURS_UTC (1,7,13,19) – lint.yml kontrollib seda automaatselt.
-    - cron: '41 1,7,13,19 * * *'
+    # SCHEDULE_HOURS_UTC (1,9,17) – lint.yml kontrollib seda automaatselt.
+    - cron: '41 1,9,17 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -52,7 +55,7 @@ concurrency:
 # Muutes cron'i, muuda ka siin ja archive.sh-s – lint.yml kontrollib kokkulangevust.
 env:
   SCHEDULE_MINUTE_UTC: '41'
-  SCHEDULE_HOURS_UTC: '1,7,13,19'
+  SCHEDULE_HOURS_UTC: '1,9,17'
 
 jobs:
   # 1) Arhiveerimine – põhitöö (dedupe + Waybacki hetktõmmised + commit/push).
@@ -209,7 +212,7 @@ jobs:
   detect-isikkooseis:
     needs: archive
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     # Tuvastus on arhiveerimise kõrval teisejärguline lisaväärtus: isegi kui
     # siin midagi ebaõnnestub (nt commit/push), ei tohi kogu töövoog punaseks
     # minna – arhiveerimine on juba õnnestunud ja selle tervis peab jääma
@@ -243,11 +246,17 @@ jobs:
         # maas, ei jää job lõputult rippuma. continue-on-error tagab, et isegi
         # tuvastuse ebaõnnestumisel (nt timeout) commititakse osalised tulemused
         # ja arhiveerimistöövoo lõpptulemus jääb roheliseks.
+        #
+        # Tuvastus on JÄTKUV üle ööpäeva kolme jooksu: detect_isikkooseis.py
+        # jätab vahele lehed, mille praegune hetktõmmis on juba baasis
+        # (state/roster-baseline.tsv), ja võtab järgmises jooksus sealt jätkata.
+        # `--workers 8` kiirendab, `--max-runtime` peab jääma `timeout` alla,
+        # et skript jõuaks osalised tulemused graatsiliselt salvestada.
         env:
           # HMAC-võti isikkooseisu räsidele (valikuline). Secret puudumisel jääb
           # käitumine varasemaga samaks (tavaline SHA-256). Vt OIGUSLIK p 8.4.
           ROSTER_HMAC_KEY: ${{ secrets.ROSTER_HMAC_KEY }}
-        run: timeout 1800 python3 detect_isikkooseis.py
+        run: timeout 3000 python3 detect_isikkooseis.py --workers 8 --max-runtime 2940
 
       - name: Committi ja pushi isikkooseisu muudatused
         if: (success() || failure()) && steps.checkout.outcome == 'success'

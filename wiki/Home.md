@@ -1,8 +1,8 @@
 # Eesti veebiarhiveerija – käsiraamat
 
 **Eesti veebiarhiveerija** on tasuta ja avalik arhiiv, mis salvestab Eesti
-meediaväljaandeid ning avaliku sektori kontakt- ja infolehti automaatselt mitu
-korda ööpäevas. Iga lehekülg jõuab sõltumatu ajatempliga koopiana rahvusvahelise
+meediaväljaandeid ning avaliku sektori kontakt- ja infolehti automaatselt – iga
+leht **üks kord ööpäevas**. Iga lehekülg jõuab sõltumatu ajatempliga koopiana rahvusvahelise
 **Internet Archive'i** (Wayback Machine) arhiivi, nii et avalikku teavet ei saa
 hiljem vaikselt muuta ega kustutada. Selle käsiraamatu ja kõigi andmete
 kasutamiseks ei ole vaja ühtegi tehnilist oskust – piisab tavalisest

@@ -14,6 +14,10 @@
 #    ning masinloetavad ekspordifailid exports/ alla (CSV, Atom/RSS, JSON).
 # 8. Peab arvet viimase eduka snapshoti kohta (state/archive-last.tsv) ja töötleb
 #    URL-e vanim-enne põhimõttel juhusliku nihkega (PRIORITY_LAST_CATEGORIES lõppu).
+#    Ööpäevane tsükkel on ankurdatud UTC kalendripäevale: iga leht saab päevas
+#    täpselt ühe koopia; jooks jätkab eelmise poolelijäänud tööst ja lõpetab,
+#    kui kõik tehtud (kui nimekiri jookseb läbi kauem kui ööpäev, ei jää ükski
+#    leht triivi tõttu vahele).
 # 9. Peab sündmuste logi (state/archive-events.tsv) ja jooksu ajaloo ringpuhvreid
 #    (state/archive-history.tsv, state/archive-monthly.tsv, state/archive-totals.json).
 #
@@ -58,6 +62,13 @@
 #   MAX_FAILURES            – mitu kordset ebaõnnestumist enne väljakommenteerimist
 #                             (vaikimisi: 6)
 #   MAX_RUNTIME             – pehme ajapiirang sekundites (vaikimisi: 20000 ≈ 5 h 33 min)
+#   SNAPSHOT_MIN_INTERVAL   – valikuline miinimumpaus sekundites sama lehe kahe
+#                             snapshoti vahel (vaikimisi: 0 = väljas). Ööpäevane
+#                             tsükkel on ankurdatud UTC kalendripäevale: leht on
+#                             täna juba tehtud, kui tema viimane õnnestunud koopia
+#                             jääb tänasesse UTC päeva. Nii saab iga leht päevas
+#                             täpselt ühe koopia ja ükski leht ei jää vahele, isegi
+#                             kui nimekiri jookseb läbi kauem kui ööpäev.
 #   CIRCUIT_BREAKER_LIMIT   – mitu järjestikust taristuviga enne seiskamist (vaikimisi: 10)
 #   MAX_DEAD_RETRIES_PER_RUN– mitu surnud linki tohib ühes jooksus proovida (vaikimisi: 15)
 #   CAPTURE_ALL             – 1 = saada capture_all=1 (vaikimisi: 0)
@@ -157,6 +168,7 @@ STATUS_POLL_INTERVAL="${STATUS_POLL_INTERVAL:-10}"
 STATUS_MAX_WAIT="${STATUS_MAX_WAIT:-180}"
 MAX_FAILURES="${MAX_FAILURES:-6}"
 MAX_RUNTIME="${MAX_RUNTIME:-20000}"
+SNAPSHOT_MIN_INTERVAL="${SNAPSHOT_MIN_INTERVAL:-0}"
 CIRCUIT_BREAKER_LIMIT="${CIRCUIT_BREAKER_LIMIT:-10}"
 # Sharding: jaga nimekiri SHARD_TOTAL osaks ja töötle ainult oma osa
 # (SHARD_INDEX, 0-põhine). Vaikimisi 1/0 = kogu nimekiri ühes jooksus.
@@ -221,7 +233,7 @@ STATUS_FILE="${STATUS_FILE:-STATUS.md}"
 # kõrge koormuse ajana, mil ajastatud jooksud hilinevad või jäävad sootuks
 # vahele. Vahelejäänud jooksud taastab .github/workflows/schedule-watchdog.yml.
 SCHEDULE_MINUTE_UTC="${SCHEDULE_MINUTE_UTC:-41}"
-SCHEDULE_HOURS_UTC="${SCHEDULE_HOURS_UTC:-1,7,13,19}"
+SCHEDULE_HOURS_UTC="${SCHEDULE_HOURS_UTC:-1,9,17}"
 # STATUS.md hoiatusriba märgised – nende vahele kirjutab schedule-watchdog
 # töövoog hoiatuse, kui ajastatud jooks jäi vahele. Iga uus jooks kirjutab
 # ploki tühjaks (andmed on värsked). Märgised peavad olema identsed failis
@@ -241,6 +253,7 @@ for pair in \
   "STATUS_MAX_WAIT:${STATUS_MAX_WAIT}" \
   "MAX_FAILURES:${MAX_FAILURES}" \
   "MAX_RUNTIME:${MAX_RUNTIME}" \
+  "SNAPSHOT_MIN_INTERVAL:${SNAPSHOT_MIN_INTERVAL}" \
   "CIRCUIT_BREAKER_LIMIT:${CIRCUIT_BREAKER_LIMIT}" \
   "MAX_DEAD_RETRIES_PER_RUN:${MAX_DEAD_RETRIES_PER_RUN}" \
   "CAPTURE_ALL:${CAPTURE_ALL}" \
@@ -293,6 +306,7 @@ RECOVERED=0
 STILL_DEAD=0
 QUEUED=0
 UNPROCESSED=0
+NOT_DUE=0
 RUN_STATUS="Täielik"
 STOP_REQUESTED=0
 CIRCUIT_FAILURES=0
@@ -1217,8 +1231,10 @@ collect_urls() {
 # Töötlusjärjekord: vanim-enne + juhuslik nihe; PRIORITY_LAST_CATEGORIES lõppu.
 # -----------------------------------------------------------------------------
 build_queue() {
-  local url file rec last_unix jitter sort_key tier qf c _sh
+  local url file rec last_unix jitter sort_key tier qf c _sh now today_utc last_day
   local -a PRIORITY_LAST_ARR=()
+  now=$(date -u +%s)
+  today_utc=$(date -u -d "@${now}" +%Y-%m-%d 2>/dev/null || true)
   qf="$(mktemp "${TMPDIR:-/tmp}/archive-queue.XXXXXX")"
   QUEUE_FILE="${qf}"
   read -ra PRIORITY_LAST_ARR <<< "${PRIORITY_LAST_CATEGORIES:-}"
@@ -1237,6 +1253,25 @@ build_queue() {
     if [[ -n "${rec}" ]]; then
       last_unix="${rec%%$'\t'*}"
       [[ "${last_unix}" =~ ^[0-9]+$ ]] || last_unix=0
+    fi
+    # Ööpäevane tsükkel on ankurdatud UTC kalendripäevale (MITTE libisevale
+    # 24 h aknale). Libisev aken triivib: kui nimekiri jookseb läbi kauem kui
+    # ööpäev, muutuks tsükli alguses tehtud leht uuesti "vanaks" enne, kui
+    # jõutakse tsükli lõppu, ja osa lehti võiks seetõttu üldse tegemata jääda.
+    # Kalendripäeva ankur garanteerib, et iga leht on täna tehtud siis, kui
+    # tema viimane koopia jääb tänasesse UTC päeva.
+    if (( last_unix > 0 )); then
+      last_day=$(date -u -d "@${last_unix}" +%Y-%m-%d 2>/dev/null || true)
+      if [[ -n "${today_utc}" && -n "${last_day}" && "${last_day}" == "${today_utc}" ]]; then
+        NOT_DUE=$((NOT_DUE + 1))
+        continue
+      fi
+      # Valikuline miinimumpaus: isegi uuel päeval ei tehta väga värsket lehte
+      # kohe uuesti (nt 01:41 jooks pärast 23:59 eilset koopiat).
+      if (( SNAPSHOT_MIN_INTERVAL > 0 )) && (( now - last_unix < SNAPSHOT_MIN_INTERVAL )); then
+        NOT_DUE=$((NOT_DUE + 1))
+        continue
+      fi
     fi
     jitter=$(( RANDOM % 14400 ))
     sort_key=$(( last_unix + jitter ))
@@ -1930,6 +1965,8 @@ write_status() {
     echo "|---|---|---|---|---|---|"
     echo "| ${TOTAL_ACTIVE} | ${SUCCESS} | ${FAILED} | ${#DEAD[@]} | ${TOTALS_SNAPS} | ${rel30}% |"
     echo ""
+    echo "_Juba värske (selle jooksu jaoks vahele jäetud): ${NOT_DUE} · veel ootel järgmistesse jooksudesse: ${UNPROCESSED}._"
+    echo ""
 
     # Mermaid xychart-beta – ainult siis, kui ajalugu on vähemalt 2 jooksu.
     if (( ${#HISTORY_ROWS[@]} >= 2 )); then
@@ -2526,7 +2563,7 @@ fi
 build_queue
 TOTAL_URLS=${#ENTRIES[@]}
 TOTAL_ACTIVE=${#ACTIVE_URLS[@]}
-echo "Kokku ${TOTAL_URLS} URL-i (vanim-enne järjekorras; viimased: ${PRIORITY_LAST_CATEGORIES})."
+echo "Kokku ${TOTAL_URLS} URL-i ootel (${NOT_DUE} juba värske; vanim-enne järjekorras; viimased: ${PRIORITY_LAST_CATEGORIES})."
 echo "-------------------------------------------"
 
 # Aruanderežiim (REPORT_ONLY=1): taasesita aruanne olemasolevast olekust ilma
@@ -2731,7 +2768,13 @@ else
   PROCESSED=$(( SUCCESS + FAILED + QUEUED ))
 fi
 PCT=0
-(( PROCESSED > 0 )) && PCT=$(( SUCCESS * 100 / PROCESSED ))
+if (( PROCESSED > 0 )); then
+  PCT=$(( SUCCESS * 100 / PROCESSED ))
+else
+  # Midagi polnud töödelda (kõik täna juba värsked) – tõrkeid ka ei olnud,
+  # seega on töökindlus 100%, mitte "0/0".
+  PCT=100
+fi
 ISO_NOW=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
 
 if (( REPORT_ONLY == 0 )); then
@@ -2770,7 +2813,9 @@ if [[ -z "${TOTALS_FIRST}" ]]; then
 fi
 TOTALS_RUNS=$((TOTALS_RUNS + 1))
 TOTALS_SNAPS=$((TOTALS_SNAPS + SUCCESS))
-if (( SUCCESS > 0 && FAILED == 0 && QUEUED == 0 )); then
+# Tervislik jooks = ei tõrkeid ega järjekorda jäänuid; töö puudumine
+# (kõik täna juba värsked) loeb samuti tervislikuks, mitte veaks.
+if (( FAILED == 0 && QUEUED == 0 )); then
   TOTALS_STREAK=$((TOTALS_STREAK + 1))
 else
   TOTALS_STREAK=0
@@ -2814,6 +2859,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "- Olek: ${RUN_STATUS}"
     echo "- Õnnestus: ${SUCCESS} · Ebaõnnestus: ${FAILED} · Järjekorras: ${QUEUED}"
     echo "- Taastatud: ${RECOVERED} · Endiselt surnud: ${STILL_DEAD} · Töötlemata: ${UNPROCESSED}"
+    echo "- Juba värske (ei arhiveerita uuesti): ${NOT_DUE}"
     echo "- Vahele jäetud (vigane rida): ${SKIPPED}"
   } >> "${GITHUB_STEP_SUMMARY}"
 fi
@@ -2821,7 +2867,8 @@ fi
 echo ""
 echo "-------------------------------------------"
 echo "Kokkuvõte: õnnestus ${SUCCESS}, ebaõnnestus ${FAILED}, järjekorras ${QUEUED},"
-echo "           vahele jäetud ${SKIPPED}, töötlemata ${UNPROCESSED}."
+echo "           vahele jäetud ${SKIPPED}, töötlemata ${UNPROCESSED},"
+echo "           juba värske ${NOT_DUE}."
 echo "           automaatselt kommenteeritud ${#COMMENT_OUT[@]}."
 echo "           surnud linke taastatud ${RECOVERED}, endiselt surnud ${STILL_DEAD}."
 echo "Olek: ${RUN_STATUS}"
