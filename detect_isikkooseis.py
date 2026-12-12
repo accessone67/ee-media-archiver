@@ -30,9 +30,9 @@ Ohutusreeglid (võrreldes eelmisega):
 
 Kasutus
 -------
-    python3 detect_isikkooseis.py                         # tootmisrežiim (4 lõime)
-    python3 detect_isikkooseis.py --workers 8             # rohkem paralleelsust
-    python3 detect_isikkooseis.py --workers 1             # järjestikune (konservatiivne)
+    python3 detect_isikkooseis.py                         # tootmisrežiim (vaikimisi 1 lõim, 4 s vahe)
+    python3 detect_isikkooseis.py --workers 8             # rohkem paralleelsust (NB! uputab Waybacki ja toob soft-bani)
+    python3 detect_isikkooseis.py --workers 1             # järjestikune (konservatiivne, soovitatav)
     python3 detect_isikkooseis.py --dry-run               # kuivkäivitus
     python3 detect_isikkooseis.py --limit 5               # ainult 5 lehte (test)
     python3 detect_isikkooseis.py --max-runtime 1500      # graatsiline peatus + osalised tulemused
@@ -106,13 +106,13 @@ class RateLimiter:
 
     Lisaks peab arvet järjestikuste tõrgete kohta (connection refused,
     429/5xx, timeout). Kui neid koguneb üle `circuit_break_limit`, tehakse
-    korraks pikem paus (cooldown) – nii ei põleta jooks kogu oma eelarvet
-    serveri pihta, mis on hetkeks maas (nt Wayback Machine'i "Connection
-    refused"), ja taastub kohe, kui server jälle vastab.
+    pikem paus (cooldown). Wayback Machine paneb liiga kiire kliendi
+    tulemüüri taha ja see paistab "Connection refused"-ina (soft-ban), mis
+    kestab minuteid – seepärast on cooldown vaikimisi 300 s, mitte sekundid.
     """
 
     def __init__(self, min_interval: float,
-                 circuit_break_limit: int = 8, circuit_cooldown: float = 60.0) -> None:
+                 circuit_break_limit: int = 8, circuit_cooldown: float = 300.0) -> None:
         self.min_interval = max(0.0, min_interval)
         self.circuit_break_limit = max(1, circuit_break_limit)
         self.circuit_cooldown = max(0.0, circuit_cooldown)
@@ -269,20 +269,39 @@ def _decode_content(data: bytes) -> bytes:
     return data
 
 
-def http_get(url: str, timeout: int, retries: int = 4, delay: float = 0.3,
+def _auth_header() -> dict:
+    """Internet Archive'i LOW-autentimispäis, kui IA võtmed on keskkonnas.
+
+    Wayback Machine tõstab autenditud päringute limiiti ja ei pane neid nii
+    kergesti tulemüüri taha ("Connection refused" soft-ban). Võtmed on samad,
+    mida kasutab archive.sh (IA_ACCESS_KEY / IA_SECRET_KEY); puudumisel jääb
+    käitumine anonüümseks nagu varem.
+    """
+    acc = os.environ.get("IA_ACCESS_KEY", "").strip()
+    sec = os.environ.get("IA_SECRET_KEY", "").strip()
+    if acc and sec:
+        return {"Authorization": "LOW %s:%s" % (acc, sec)}
+    return {}
+
+
+def http_get(url: str, timeout: int, retries: int = 4, delay: float = 4.0,
              limiter: "RateLimiter | None" = None) -> bytes | None:
     """Tagastab sisu baitidena (gzip lahti pakitud) või None (ebaõnnestumine).
 
     Ajutisi tõrkeid (429/5xx, connection refused, timeout) korratakse kasvava
     taganemisega. Järjestikused tõrked käivitavad kaitselüliti (vt RateLimiter),
-    mis paneb korraks pikema pausi, et mitte uputada hetkeks maas olevat serverit.
+    mis paneb pikema pausi, et mitte uputada hetkeks maas olevat serverit.
     """
     last_err: Exception | None = None
+    use_auth = bool(_auth_header())
     for attempt in range(retries):
         if limiter is not None:
             limiter.acquire()
+        headers = {"User-Agent": USER_AGENT}
+        if use_auth:
+            headers.update(_auth_header())
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 data = _decode_content(resp.read())
                 if limiter is not None:
@@ -290,6 +309,11 @@ def http_get(url: str, timeout: int, retries: int = 4, delay: float = 0.3,
                 return data
         except urllib.error.HTTPError as e:
             last_err = e
+            # 401 autenditud päringul = võtmed aegunud/valed: lange anonüümsele
+            # režiimile (nagu archive.sh), selle asemel et kõik päringud tappa.
+            if e.code == 401 and use_auth:
+                use_auth = False
+                continue
             # 429/5xx on taristu – proovi uuesti; 403/404 jätame rahule.
             if e.code not in (429, 500, 502, 503, 504):
                 return None
@@ -1080,10 +1104,12 @@ def main() -> int:
     ap.add_argument("--json", default="exports/roster-muudatused.json")
     ap.add_argument("--rss", default="exports/roster-muudatused.xml")
     ap.add_argument("--category", default=DEFAULT_CATEGORY)
-    ap.add_argument("--workers", type=int, default=4,
-                    help="paralleelsete allalaadimiste arv (1 = järjestikune; vaikimisi 4)")
-    ap.add_argument("--delay", type=float, default=0.3,
-                    help="minimaalne paus sekundites kahe Waybacki päringu vahel (globaalne piiraja)")
+    ap.add_argument("--workers", type=int, default=1,
+                    help="paralleelsete allalaadimiste arv (1 = järjestikune; vaikimisi 1). "
+                         "NB! paralleelsus on Waybacki soft-bani peamine põhjus.")
+    ap.add_argument("--delay", type=float, default=4.0,
+                    help="minimaalne paus sekundites kahe Waybacki päringu vahel "
+                         "(globaalne piiraja; vaikimisi 4 s ≈ 15 päringut/min)")
     ap.add_argument("--timeout", type=int, default=20,
                     help="ühe võrgupäringu timeout sekundites (vaikimisi 20)")
     ap.add_argument("--max-runtime", type=int, default=1500,

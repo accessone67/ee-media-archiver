@@ -87,8 +87,8 @@ Reaalajas aruandes on igal lehel olekut tähistav ikoon:
 
 | Ikoon | Tähendus |
 |---|---|
-| 🟢 | **Värskelt salvestatud** – leht arhiveeriti viimasel kontrollil edukalt; link avab täpse koopia. |
-| 🟡 | **Eelmine kehtiv koopia** – värsket salvestust ei õnnestunud teha, kuid varasem töötav koopia on alles. |
+| 🟢 | **Värskelt salvestatud** – viimane edukas koopia on noorem kui 24 h; link avab täpse koopia. |
+| 🟡 | **Eelmine kehtiv koopia** – viimane edukas koopia on vanem kui 24 h (või värsket salvestust ei õnnestunud teha); varasem töötav koopia on alles. |
 | ⏳ | **Järjekorras** – leht ootab käesolevas jooksus arhiveerimist. |
 | 🔴 | **Ajutine tõrge** – leht ei vastanud viimasel kontrollil; lehte sellepärast ei kustutata. |
 | 🕒 | **Üle 3 päeva ilma uue koopiata** – leht pole ammu värskendunud; võib vajada tähelepanu. |

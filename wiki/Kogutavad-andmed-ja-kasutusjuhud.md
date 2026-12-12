@@ -29,7 +29,7 @@ Exceli tabelis on 14 veergu. Siin on igaühe selgitus ja näidisväärtus.
 | `url` | Algne jälgitav aadress. | `https://www.riigikohus.ee/et/kontaktid` |
 | `final_url` | Lõplik aadress pärast kõiki ümbersuunamisi; kui ümbersuunamisi pole, on sama mis `url`. | `https://www.riigikohus.ee/et/kontaktid` |
 | `umbersuunamine` | Kas `url` ja `final_url` erinevad: `jah` või `ei`. | `ei` |
-| `olek` | Lehe hetkeseis: `Värskelt salvestatud`, `Eelmine koopia`, `Järjekorras`, `Ajutine tõrge` või `Ootel`. | `Värskelt salvestatud` |
+| `olek` | Lehe hetkeseis: `Värskelt salvestatud` (viimane edukas koopia on noorem kui 24 h), `Eelmine koopia` (viimane edukas koopia on vanem kui 24 h), `Järjekorras`, `Ajutine tõrge` või `Ootel`. | `Värskelt salvestatud` |
 | `ajatempel_eesti` | Viimase koopia aeg Eesti kohalikus ajas. | `07.12.2026 08:38 EET` |
 | `ajatempel_utc` | Sama aeg UTC ISO-vormingus. | `2026-12-07T06:38:00Z` |
 | `ava_koopia_url` | Otselink täpsele salvestatud koopiale. | `https://web.archive.org/web/20261207063800/https://www.riigikohus.ee/et/kontaktid` |

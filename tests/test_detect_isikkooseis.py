@@ -461,6 +461,30 @@ class NetworkTest(unittest.TestCase):
         urlopen.side_effect = [self._http_err(429), self._ok(b"abc")]
         self.assertEqual(detect.http_get("https://naide.ee", timeout=10, retries=2, delay=0.01), b"abc")
 
+    @mock.patch.dict(os.environ, {}, clear=True)
+    def test_auth_header_empty_without_env(self):
+        self.assertEqual(detect._auth_header(), {})
+
+    @mock.patch.dict(os.environ, {"IA_ACCESS_KEY": "ak", "IA_SECRET_KEY": "sk"}, clear=True)
+    def test_auth_header_present_with_env(self):
+        self.assertEqual(detect._auth_header(), {"Authorization": "LOW ak:sk"})
+
+    @mock.patch("detect_isikkooseis.urllib.request.urlopen")
+    @mock.patch.dict(os.environ, {"IA_ACCESS_KEY": "ak", "IA_SECRET_KEY": "sk"}, clear=True)
+    def test_http_get_sends_auth_header(self, urlopen):
+        urlopen.return_value = self._ok(b"abc")
+        self.assertEqual(detect.http_get("https://naide.ee", timeout=10, retries=1), b"abc")
+        req = urlopen.call_args[0][0]
+        self.assertEqual(req.get_header("Authorization"), "LOW ak:sk")
+
+    @mock.patch("detect_isikkooseis.urllib.request.urlopen")
+    @mock.patch.dict(os.environ, {"IA_ACCESS_KEY": "ak", "IA_SECRET_KEY": "sk"}, clear=True)
+    def test_http_get_401_falls_back_to_anonymous(self, urlopen):
+        urlopen.side_effect = [self._http_err(401), self._ok(b"abc")]
+        self.assertEqual(detect.http_get("https://naide.ee", timeout=10, retries=2), b"abc")
+        second_req = urlopen.call_args_list[1][0][0]
+        self.assertIsNone(second_req.get_header("Authorization"))
+
     @mock.patch("detect_isikkooseis.http_get")
     def test_download_snapshot_rejects_missing_marker(self, http_get):
         http_get.return_value = b"Wayback Machine has not archived that URL"

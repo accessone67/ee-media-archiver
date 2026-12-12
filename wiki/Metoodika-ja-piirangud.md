@@ -47,7 +47,10 @@ kas mõne asutuse **isikkooseis** (kontaktide/personali nimekiri) on muutunud:
   [ISIKKOOSEIS-MUUDATUSED.md](https://github.com/accessone67/eesti-veebiarhiveerija/blob/main/ISIKKOOSEIS-MUUDATUSED.md)-sse
   ja RSS-voo
   [roster-muudatused.xml](https://raw.githubusercontent.com/accessone67/eesti-veebiarhiveerija/main/exports/roster-muudatused.xml)
-  kaudu saab sellest automaatselt teada.
+  kaudu saab sellest automaatselt teada;
+- Wayback Machine'i päringud tehakse Internet Archive'i **API-võtmega** ja
+  **rahuliku tempoga** (≈15 päringut/min), et mitte ületada Wayback Machine'i
+  limiiti; võtme puudumisel või aegumisel jätkub töö automaatselt anonüümselt.
 
 ## Kuidas süsteem tõrkeid kohtleb
 

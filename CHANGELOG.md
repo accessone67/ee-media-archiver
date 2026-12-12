@@ -17,14 +17,26 @@ standardit.
   Jooks jätkab eelmise poolelijäänud tööst ("vanim-enne") ja lõpetab kohe, kui
   kõik lehed on 100% läbi proovitud; töövoog käivitub **3× ööpäevas**
   (`41 1,9,17 * * *`).
+- **Rohelised snapid püsivad rohelisena 24 h** – uus `FRESH_WINDOW`
+  (vaikimisi 86 400 s = 24 h). Aruanded ja GitHub Pagesi vaade loevad lehe
+  "värskelt salvestatuks" (roheliseks) seni, kuni viimane edukas koopia on
+  sellest aknast noorem – mitte ainult käesolevas jooksus tehtud. Nii ei lähe
+  esimese jooksu snapid teise jooksu järel enam kohe kollaseks, kui nimekiri
+  jaguneb mitme jooksu vahel.
 - **Isikkooseisu tuvastus on nüüd jätkuv ja tõrkekindlam** –
   `detect_isikkooseis.py` jätab vahele lehed, mille praegune hetktõmmis on juba
   baasis (`roster-baseline.tsv`), ja võtab järgmises jooksus sealt edasi.
   `http_get` kordab ajutisi tõrkeid kasvava taganemisega ning `RateLimiter`
   sai kaitselüliti: pärast mitut järjestikust tõrget (nt Waybacki
-  "Connection refused") tehakse lühem paus, et mitte põletada kogu jooksu
-  eelarvet maas oleva serveri pihta. Töövoo detect-jobi `timeout` ja
-  `--workers` on suurendatud.
+  "Connection refused") tehakse pikem paus (vaikimisi 300 s), et mitte põletada
+  kogu jooksu eelarvet maas oleva serveri pihta.
+- **Isikkooseisu tuvastus kasutab API-võtit ja rahulikku päringutempot** –
+  Wayback Machine soft-banib liiga kiire anonüümse kliendi (see paistab
+  "Connection refused", error 111). Seetõttu saadab `detect_isikkooseis.py`
+  nüüd IA `LOW`-autentimispäise (`IA_ACCESS_KEY` / `IA_SECRET_KEY` – samad
+  võtmed, mida kasutab `archive.sh`) ja töövoog käivitab selle
+  `--workers 1 --delay 4.0` (≈15 päringut/min). Võtmete puudumisel või
+  aegumisel langeb skript automaatselt anonüümsele režiimile.
 
 ### Lisatud
 
@@ -55,10 +67,11 @@ standardit.
 - **`state/roster-baseline.tsv`** – lehe kaupa viimase hea seisu sõrmejälg
   (räsi + arv + viide), et võrdlus oleks kiire ja ei nõuaks iga päev ajaloo
   uuesti allalaadimist.
-- **Paralleelne allalaadimine** – `detect_isikkooseis.py --workers N` laeb
-  hetktõmmised mitme lõimega (vaikimisi 4). Globaalne lõimeturvaline
-  `RateLimiter` hoiab Waybacki päringute vahel vähemalt `--delay` (vaikimisi
-  0,3 s) sekundit, nii et serverit ei uputata; 429 korral viivitus kasvab.
+- **Isikkooseisu allalaadimine** – `detect_isikkooseis.py --workers N` laeb
+  hetktõmmised vajadusel mitme lõimega (vaikimisi 1 ehk järjestikune).
+  Globaalne lõimeturvaline `RateLimiter` hoiab Waybacki päringute vahel
+  vähemalt `--delay` (vaikimisi 4,0 s ≈ 15 päringut/min), nii et serverit ei
+  uputata; 429/soft-bani korral viivitus kasvab.
 - **Baseline'i prügikoristus** – kui URL on `master.txt`/`community.txt`-st
   eemaldatud (kadunud ka `snapshots.csv`-st), eemaldatakse selle vananenud
   rida automaatselt `state/roster-baseline.tsv`-st.

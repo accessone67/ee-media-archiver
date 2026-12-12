@@ -24,6 +24,12 @@ struktuurimuutused).
 4. Kui sõrmejälg muutus, kirjutatakse sellest kumulatiivne märge koos
    **Wayback Machine'i viitega** ja **originaallehe lingiga**.
 
+Wayback Machine'i päringud tehakse projekti Internet Archive'i **API-võtmega**
+(kõrgem limiit, väiksem blokeeringuoht) ja **rahuliku tempoga**
+(≈15 päringut/min), et mitte ületada Wayback Machine'i limiiti ega saada
+ajutist "Connection refused" blokeeringut. Võtme puudumisel või aegumisel
+jätkub töö automaatselt anonüümselt.
+
 > ℹ️ **Mis jääb alles?** Ainult viide muutusele: asutuse nimi, muutuse tüüp,
 > isikute arvu muutus (enne → pärast) ning lingid arhiveeritud koopiatele ja
 > originaallehele. Konkreetseid nimesid, e-poste ega telefoninumbreid ei kopeerita.
